@@ -7027,10 +7027,10 @@ function WebClntCom010001Header({ userInfo, onLogoClick, onOpenReqModal, onScrol
                 React.createElement("div", { className: "w-12 h-12 rounded-full overflow-hidden shrink-0 cursor-pointer", onClick: onLogoClick },
                     React.createElement("img", { src: "/storage/sseuldakgo/logo/Logo_\uC4F8\uACE0\uB531\uACE0.jpg", alt: "\uC4F8\uACE0\uB2E6\uACE0 \uB85C\uACE0", className: "w-full h-full object-cover scale-150" })),
                 React.createElement("nav", { className: "hidden md:flex items-center gap-1" },
-                    React.createElement("button", { type: "button", onClick: () => onOpenReqModal?.('REGULAR'), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uC815\uAE30\uCCAD\uC18C"),
-                    React.createElement("button", { type: "button", onClick: () => onOpenReqModal?.('APPLIANCE'), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uACC4\uC808\uAC00\uC804 \uBD84\uD574\uCF00\uC5B4"),
-                    React.createElement("button", { type: "button", onClick: () => onOpenReqModal?.('MOVEOUT'), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uC785\uC8FC\u00B7\uC774\uC0AC \uCCAD\uC18C"),
-                    React.createElement("button", { type: "button", onClick: onScrollLiveMatching, className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uC2E4\uC2DC\uAC04 \uBC1C\uC8FC \uD604\uD669"),
+                    React.createElement("button", { type: "button", onClick: () => { window.scrollTo({ top: 0, behavior: 'smooth' }); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; document.querySelectorAll('main, .overflow-y-auto').forEach((el) => { el.scrollTop = 0; }); }, className: "px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer" }, "\uD648"),
+                    React.createElement("button", { type: "button", onClick: () => document.getElementById('section-core-services')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "3\uB300 \uCCAD\uC18C \uC601\uC5ED"),
+                    React.createElement("button", { type: "button", onClick: () => document.getElementById('section-how-it-works')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "4\uB2E8\uACC4 \uC774\uC6A9 \uC808\uCC28"),
+                    React.createElement("button", { type: "button", onClick: () => document.getElementById('section-live-matching')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uC2E4\uC2DC\uAC04 \uBC1C\uC8FC \uD604\uD669"),
                     React.createElement("button", { type: "button", onClick: onOpenAboutModal, className: "px-3 py-2 rounded-xl text-sm font-semibold text-primary hover:bg-primary-fixed/30 transition-colors cursor-pointer" }, "\uC4F8\uACE0 \uB531\uACE0 \uB780 ?"))),
             React.createElement("div", { className: "flex items-center gap-3" }, !userInfo?.isGuest ? (React.createElement("div", { className: "flex items-center gap-2" },
                 React.createElement("span", { className: "text-xs font-bold text-slate-800" },
@@ -7047,6 +7047,7 @@ function WebClntCom010201Header({ profile, onNavigate, onOpenReqModal, onOpenOrd
                 React.createElement("button", { type: "button", onClick: () => onNavigate?.('home'), className: "w-12 h-12 rounded-full overflow-hidden shrink-0 cursor-pointer" },
                     React.createElement("img", { alt: "\uC4F8\uACE0\uB2E6\uACE0 \uACF5\uC2DD \uB85C\uACE0", className: "w-full h-full object-cover scale-150", src: "/storage/sseuldakgo/logo/Logo_\uC4F8\uACE0\uB531\uACE0.jpg" })),
                 React.createElement("nav", { className: "hidden md:flex items-center gap-1" },
+                    React.createElement("button", { type: "button", onClick: () => onNavigate?.('WEB-CLNT-COM-010200'), className: "px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer" }, "\uD648"),
                     React.createElement("button", { type: "button", onClick: () => onOpenReqModal?.('REGULAR'), className: "px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer" },
                         React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "post_add"),
                         "\uCCAD\uC18C \uC6A9\uC5ED \uBC1C\uC8FC",
@@ -7076,16 +7077,32 @@ function WebClntCom010201Header({ profile, onNavigate, onOpenReqModal, onOpenOrd
                         React.createElement("span", { className: "text-[10px] text-slate-400" }, profile?.roleLabel)),
                     React.createElement("button", { type: "button", onClick: onLogout, className: "text-xs font-medium text-slate-400 hover:text-rose-600 px-2 py-1.5 rounded-lg hover:bg-rose-50 transition-all cursor-pointer" }, "\uB85C\uADF8\uC544\uC6C3"))))));
 }
-function WebSrvcCom010002Header({ userInfo, activeNavPath, onNavigate, unreadNotiCnt = 0, onOpenNotification, onLogout }) {
-    return (React.createElement("header", { className: "h-[70px] flex-shrink-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 flex items-center sticky top-0" },
+function WebSrvcCom010002Header({ userInfo, partnerHeaderProfile, onNavigate, onOpenBrandLogoModal, onOpenAboutModal, onLogout }) {
+    return (React.createElement("header", { className: "fixed top-0 left-0 right-0 z-50 h-[72px] bg-white/95 backdrop-blur-md border-b border-outline-variant/50 flex items-center" },
         React.createElement("div", { className: "max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin flex items-center justify-between" },
             React.createElement("div", { className: "flex items-center gap-6" },
-                React.createElement("button", { type: "button", onClick: () => onNavigate?.('WEB-SRVC-COM-010000'), className: "w-12 h-12 rounded-full overflow-hidden shrink-0 cursor-pointer" },
-                    React.createElement("img", { alt: "\uC4F8\uACE0\uB2E6\uACE0 \uACF5\uC2DD \uB85C\uACE0", className: "w-full h-full object-cover scale-150", src: "/storage/sseuldakgo/logo/Logo_\uC4F8\uACE0\uB531\uACE0.jpg" })),
+                React.createElement("div", { className: "w-12 h-12 rounded-full overflow-hidden shrink-0 cursor-pointer", onClick: () => onOpenBrandLogoModal?.() },
+                    React.createElement("img", { src: "/storage/sseuldakgo/logo/Logo_\uC4F8\uACE0\uB531\uACE0.jpg", alt: "\uC4F8\uACE0\uB2E6\uACE0 \uB85C\uACE0", className: "w-full h-full object-cover scale-150" })),
                 React.createElement("nav", { className: "hidden md:flex items-center gap-1" },
-                    React.createElement("button", { type: "button", onClick: () => onNavigate?.('WEB-SRVC-COM-010000'), className: "px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer" }, "\uD648"))),
-            React.createElement("div", { className: "flex items-center gap-3" },
-                React.createElement("button", { type: "button", onClick: onLogout, className: "text-xs font-medium text-slate-400 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition-all cursor-pointer" }, "\uB85C\uADF8\uC544\uC6C3")))));
+                    userInfo?.USER_ROLE_CD === 'S' && (React.createElement("button", { type: "button", onClick: () => onNavigate?.('WEB-SRVC-COM-010000'), className: "px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer" }, "\uD648")),
+                    React.createElement("button", { type: "button", onClick: () => { onNavigate?.('WEB-SRVC-COM-010000'); setTimeout(() => Array.from(document.querySelectorAll('h2,h3')).find((el) => el.textContent?.includes('통합 시공·청약 공정 관리'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }, className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uD1B5\uD569 \uC2DC\uACF5\u00B7\uCCAD\uC57D \uACF5\uC815 \uAD00\uB9AC"),
+                    React.createElement("button", { type: "button", onClick: () => { onNavigate?.('WEB-SRVC-COM-010000'); setTimeout(() => Array.from(document.querySelectorAll('h2,h3')).find((el) => el.textContent?.includes('내 활동 내역'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }, className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uB0B4 \uD65C\uB3D9 \uB0B4\uC5ED"),
+                    React.createElement("button", { type: "button", onClick: () => onNavigate?.('WEB-SRVC-STT-010000'), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uB0B4 \uD65C\uB3D9 \uD1B5\uACC4"),
+                    React.createElement("button", { type: "button", onClick: () => onNavigate?.('WEB-SRVC-MYP-020100'), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uB0B4 \uC815\uBCF4 \uAD00\uB9AC"),
+                    React.createElement("button", { type: "button", onClick: () => onNavigate?.('WEB-SRVC-MYP-020200'), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uC9C1\uC6D0/\uD300 \uAD00\uB9AC"),
+                    React.createElement("button", { type: "button", onClick: () => onOpenAboutModal?.(), className: "px-3 py-2 rounded-xl text-sm font-semibold text-primary hover:bg-primary-fixed/30 transition-colors cursor-pointer" }, "\uC4F8\uACE0 \uB531\uACE0 \uB780 ?"))),
+            React.createElement("div", { className: "flex items-center gap-6" },
+                React.createElement("div", { className: "flex items-center gap-2" },
+                    React.createElement("div", { className: "flex items-center gap-space-sm pl-2" },
+                        React.createElement("div", { className: "w-8 h-8 rounded-full bg-primary flex items-center justify-center overflow-hidden shrink-0" }, userInfo?.USER_ROLE_CD === 'S' && (partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL) ? (React.createElement("img", { src: partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL, alt: "\uC2DC\uACF5\uC0AC \uB85C\uACE0", className: "w-full h-full object-cover" })) : (React.createElement("span", { className: "material-symbols-outlined text-on-primary text-[18px]" }, "person"))),
+                        React.createElement("div", { className: "flex flex-col leading-tight" },
+                            React.createElement("div", { className: "flex items-center gap-1" },
+                                React.createElement("span", { className: "font-label-md text-label-md text-on-surface", "data-field": "USER_NM" },
+                                    userInfo?.USER_ROLE_CD === 'S' && partnerHeaderProfile?.ceoNm ? partnerHeaderProfile.ceoNm : userInfo?.USER_NM,
+                                    "\uB2D8"),
+                                React.createElement("span", { className: "font-caption text-caption px-1.5 py-0.2 bg-secondary-fixed text-on-secondary-fixed-variant rounded font-semibold" }, "\uC778\uC99D\uD68C\uC6D0")),
+                            React.createElement("span", { className: "font-caption text-caption text-outline font-mono", "data-field": "USER_NO" }, userInfo?.USER_ROLE_CD === 'S' && partnerHeaderProfile?.compNm ? partnerHeaderProfile.compNm : userInfo?.USER_NO)),
+                        React.createElement("button", { className: "font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface px-2.5 py-1.5 rounded-lg transition-colors ml-1 cursor-pointer", onClick: onLogout, type: "button" }, "\uB85C\uADF8\uC544\uC6C3")))))));
 }
 function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
     const [dateFrom, setDateFrom] = useState('2025.11.20');
@@ -7239,9 +7256,38 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
 }
 function WebClntCom010000({ onNavigate }) {
     // 1. 필수 상태 관리 (요구사항 명세 100% 반영)
-    const [feedList, setFeedList] = useState(INITIAL_FEED_LIST);
+    const [feedList, setFeedList] = useState([]);
     const [liveFeedFilter, setLiveFeedFilter] = useState('ALL');
     const [liveFeedPage, setLiveFeedPage] = useState(1);
+    const [liveFeedTotalPages, setLiveFeedTotalPages] = useState(1);
+    const [isLiveFeedLoading, setIsLiveFeedLoading] = useState(false);
+    const [lastLiveFeedUpdatedAt, setLastLiveFeedUpdatedAt] = useState('');
+    const fetchLiveFeed = useCallback(async (targetPage = liveFeedPage, targetSort = liveFeedFilter, showFeedback = false) => {
+        setIsLiveFeedLoading(true);
+        try {
+            const qs = new URLSearchParams({
+                page: String(targetPage),
+                pageSize: '10',
+                sortOrder: targetSort,
+            });
+            const res = await fetch(`/api/clnt/com/010000?${qs.toString()}&_t=${Date.now()}`, { cache: 'no-store' });
+            const json = await res.json();
+            if (res.ok && json?.success && json?.data) {
+                setFeedList(Array.isArray(json.data.items) ? json.data.items : []);
+                setLiveFeedTotalPages(Math.max(1, Number(json.data.totalPages || 1)));
+                setLastLiveFeedUpdatedAt(new Date().toLocaleTimeString('ko-KR', { hour12: false }));
+            }
+        }
+        catch (e) {
+            console.error('실시간 발주 현황 조회 오류:', e);
+        }
+        finally {
+            setIsLiveFeedLoading(false);
+        }
+    }, [liveFeedPage, liveFeedFilter]);
+    useEffect(() => {
+        fetchLiveFeed(liveFeedPage, liveFeedFilter);
+    }, [liveFeedPage, liveFeedFilter, fetchLiveFeed]);
     const [regionInfo, setRegionInfo] = useState(INITIAL_REGION_INFO);
     const [isReqModalOpen, setIsReqModalOpen] = useState(false);
     const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -7418,50 +7464,38 @@ function WebClntCom010000({ onNavigate }) {
         .text-on-primary-fixed { color: #001c3b; }
         .text-on-primary-fixed-variant { color: #1d477b; }
       `),
-        React.createElement("header", { className: "fixed top-0 left-0 right-0 z-50 h-[72px] bg-white/95 backdrop-blur-md border-b border-outline-variant/50 flex items-center" },
-            React.createElement("div", { className: "max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin flex items-center justify-between" },
-                React.createElement("div", { className: "flex items-center gap-6" },
-                    React.createElement("div", { className: "w-12 h-12 rounded-full overflow-hidden shrink-0 cursor-pointer", onClick: () => setIsBrandLogoModalOpen(true) },
-                        React.createElement("img", { src: "/storage/sseuldakgo/logo/Logo_\uC4F8\uACE0\uB531\uACE0.jpg", alt: "\uC4F8\uACE0\uB2E6\uACE0 \uB85C\uACE0", className: "w-full h-full object-cover scale-150" })),
-                    React.createElement("nav", { className: "hidden md:flex items-center gap-1" },
-                        userInfo?.USER_ROLE_CD === 'S' && (React.createElement("button", { type: "button", onClick: () => setActiveNavPath('WEB-SRVC-COM-010000'), className: "px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer" }, "\uD648")),
-                        React.createElement("button", { type: "button", onClick: () => { setActiveNavPath('WEB-SRVC-COM-010000'); setTimeout(() => Array.from(document.querySelectorAll('h2,h3')).find((el) => el.textContent?.includes('통합 시공·청약 공정 관리'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }, className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uD1B5\uD569 \uC2DC\uACF5\u00B7\uCCAD\uC57D \uACF5\uC815 \uAD00\uB9AC"),
-                        React.createElement("button", { type: "button", onClick: () => { setActiveNavPath('WEB-SRVC-COM-010000'); setTimeout(() => Array.from(document.querySelectorAll('h2,h3')).find((el) => el.textContent?.includes('내 활동 내역'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }, className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uB0B4 \uD65C\uB3D9 \uB0B4\uC5ED"),
-                        React.createElement("button", { type: "button", onClick: () => setActiveNavPath('WEB-SRVC-STT-010000'), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uB0B4 \uD65C\uB3D9 \uD1B5\uACC4"),
-                        React.createElement("button", { type: "button", onClick: () => setActiveNavPath('WEB-SRVC-MYP-020100'), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uB0B4 \uC815\uBCF4 \uAD00\uB9AC"),
-                        React.createElement("button", { type: "button", onClick: () => setIsAboutModalOpen(true), className: "px-3 py-2 rounded-xl text-sm font-semibold text-primary hover:bg-primary-fixed/30 transition-colors cursor-pointer" }, "\uC4F8\uACE0 \uB531\uACE0 \uB780 ?"))),
-                React.createElement("div", { className: "flex items-center gap-6" }, !userInfo.isGuest ? (React.createElement("div", { className: "flex items-center gap-2" },
-                    React.createElement("div", { className: "flex items-center gap-space-sm pl-2" },
-                        React.createElement("div", { className: "w-8 h-8 rounded-full bg-primary flex items-center justify-center overflow-hidden shrink-0" }, userInfo.USER_ROLE_CD === 'S' && (partnerHeaderProfile.logoUrl || userInfo.PROFILE_IMG_URL) ? (React.createElement("img", { src: partnerHeaderProfile.logoUrl || userInfo.PROFILE_IMG_URL, alt: "\uC2DC\uACF5\uC0AC \uB85C\uACE0", className: "w-full h-full object-cover" })) : (React.createElement("span", { className: "material-symbols-outlined text-on-primary text-[18px]" }, "person"))),
-                        React.createElement("div", { className: "flex flex-col leading-tight" },
-                            React.createElement("div", { className: "flex items-center gap-1" },
-                                React.createElement("span", { className: "font-label-md text-label-md text-on-surface", "data-field": "USER_NM" },
-                                    userInfo.USER_ROLE_CD === 'S' && partnerHeaderProfile.ceoNm ? partnerHeaderProfile.ceoNm : userInfo.USER_NM,
-                                    "\uB2D8"),
-                                React.createElement("span", { className: "font-caption text-caption px-1.5 py-0.2 bg-secondary-fixed text-on-secondary-fixed-variant rounded font-semibold" }, "\uC778\uC99D\uD68C\uC6D0")),
-                            React.createElement("span", { className: "font-caption text-caption text-outline font-mono", "data-field": "USER_NO" }, userInfo.USER_ROLE_CD === 'S' && partnerHeaderProfile.compNm ? partnerHeaderProfile.compNm : userInfo.USER_NO)),
-                        React.createElement("button", { className: "font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface px-2.5 py-1.5 rounded-lg transition-colors ml-1 cursor-pointer", onClick: () => {
-                                try {
-                                    localStorage.removeItem('SSEULDAKGO_KEEP_LOGIN');
-                                    localStorage.removeItem('SSEULDAKGO_AUTH_USER');
-                                    sessionStorage.removeItem('SSEULDAKGO_AUTH_USER');
-                                }
-                                catch (e) { }
-                                setUserInfo({
-                                    isGuest: true,
-                                    USER_NO: 'GUEST',
-                                    USER_NM: '비회원',
-                                    USER_ROLE_CD: 'GUEST',
-                                });
-                            }, type: "button" }, "\uB85C\uADF8\uC544\uC6C3")))) : (React.createElement("div", { className: "flex items-center gap-2", id: "auth-guest-cluster" },
-                    React.createElement("a", { className: "h-9 px-space-md inline-flex items-center justify-center rounded-xl font-label-md text-label-md text-primary hover:bg-primary-fixed/30 hover:text-on-primary-fixed-variant transition-colors cursor-pointer", "data-path": "customer-login", href: "#customer-login", onClick: (e) => {
-                            e.preventDefault();
-                            setIsLoginModalOpen(true);
-                        } }, "\uB85C\uADF8\uC778"),
-                    React.createElement("a", { className: "h-9 px-space-md inline-flex items-center justify-center rounded-xl font-label-md text-label-md bg-primary hover:bg-primary-container text-on-primary transition-colors shadow-sm cursor-pointer", "data-path": "customer-signup", href: "#customer-signup", onClick: (e) => {
-                            e.preventDefault();
-                            setIsRegisterModalOpen(true);
-                        } }, "\uD68C\uC6D0\uAC00\uC785")))))),
+        userInfo?.USER_ROLE_CD === 'S' ? (React.createElement(WebSrvcCom010002Header, { userInfo: userInfo, partnerHeaderProfile: partnerHeaderProfile, onNavigate: setActiveNavPath, onOpenBrandLogoModal: () => setIsBrandLogoModalOpen(true), onOpenAboutModal: () => setIsAboutModalOpen(true), onLogout: () => {
+                try {
+                    localStorage.removeItem('SSEULDAKGO_KEEP_LOGIN');
+                    localStorage.removeItem('SSEULDAKGO_AUTH_USER');
+                    sessionStorage.removeItem('SSEULDAKGO_AUTH_USER');
+                }
+                catch (e) { }
+                setUserInfo({
+                    isGuest: true,
+                    USER_NO: 'GUEST',
+                    USER_NM: '비회원',
+                    USER_ROLE_CD: 'GUEST',
+                });
+            } })) : (React.createElement(WebClntCom010001Header, { userInfo: userInfo, onLogoClick: () => setIsBrandLogoModalOpen(true), onOpenReqModal: (svcType) => {
+                setSelectedCategory(svcType);
+                setIsReqModalOpen(true);
+            }, onScrollLiveMatching: () => {
+                document.getElementById('live-matching-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, onOpenAboutModal: () => setIsAboutModalOpen(true), onOpenLoginModal: () => setIsLoginModalOpen(true), onOpenSignupModal: () => setIsRegisterModalOpen(true), onLogout: () => {
+                try {
+                    localStorage.removeItem('SSEULDAKGO_KEEP_LOGIN');
+                    localStorage.removeItem('SSEULDAKGO_AUTH_USER');
+                    sessionStorage.removeItem('SSEULDAKGO_AUTH_USER');
+                }
+                catch (e) { }
+                setUserInfo({
+                    isGuest: true,
+                    USER_NO: 'GUEST',
+                    USER_NM: '비회원',
+                    USER_ROLE_CD: 'GUEST',
+                });
+            } })),
         React.createElement(WebSrvcStt010000Modal, { isOpen: activeNavPath === 'WEB-SRVC-STT-010000', onClose: () => setActiveNavPath('WEB-SRVC-COM-010000'), userInfo: userInfo }),
         isBrandLogoModalOpen && (React.createElement("div", { className: "fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4", onClick: () => setIsBrandLogoModalOpen(false) },
             React.createElement("div", { role: "dialog", "aria-modal": "true", className: "bg-white rounded-3xl p-4 shadow-2xl flex flex-col items-center gap-3 w-fit max-w-[92vw]", onClick: (e) => e.stopPropagation() },
@@ -7508,7 +7542,7 @@ function WebClntCom010000({ onNavigate }) {
                     React.createElement("div", { className: "flex flex-col md:flex-row md:items-end justify-between gap-space-md" },
                         React.createElement("div", { className: "flex flex-col gap-space-2xs" },
                             React.createElement("span", { className: "font-label-sm text-label-sm text-primary uppercase tracking-wider font-bold" }, "01 / CORE SERVICES"),
-                            React.createElement("h2", { className: "font-headline-xl text-headline-xl text-on-surface" }, "3\uB300 \uCCAD\uC18C \uC6A9\uC5ED \uB300\uBD84\uB958")),
+                            React.createElement("h2", { className: "font-headline-xl text-headline-xl text-on-surface" }, "3\uB300 \uCCAD\uC18C \uC601\uC5ED")),
                         React.createElement("p", { className: "font-body-md text-body-md text-on-surface-variant max-w-md" }, "\uACF5\uAC04\uACFC \uAC00\uC804\uC758 \uD2B9\uC131\uC5D0 \uB9DE\uCD98 \uD45C\uC900\uD654\uB41C \uC11C\uBE44\uC2A4 \uC601\uC5ED\uC5D0\uC11C \uC6D0\uD558\uB294 \uD655\uC815\uAC00\uB85C \uD22C\uBA85\uD558\uAC8C \uBC1C\uC8FC\uD558\uC138\uC694.")),
                     React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-space-lg" },
                         React.createElement("div", { className: "bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col border border-outline-variant/60" },
@@ -7544,7 +7578,7 @@ function WebClntCom010000({ onNavigate }) {
                 React.createElement("section", { id: "section-how-it-works", className: "scroll-mt-20 py-8 flex flex-col gap-space-md border-t border-outline-variant/50" },
                     React.createElement("div", { className: "flex flex-col gap-space-2xs" },
                         React.createElement("span", { className: "font-label-sm text-label-sm text-primary uppercase tracking-wider font-bold" }, "02 / HOW IT WORKS"),
-                        React.createElement("h2", { className: "font-headline-xl text-headline-xl text-on-surface" }, "\uC774\uC6A9 \uC808\uCC28 4\uB2E8\uACC4 \uC6CC\uD06C\uD50C\uB85C\uC6B0")),
+                        React.createElement("h2", { className: "font-headline-xl text-headline-xl text-on-surface" }, "4\uB2E8\uACC4 \uC774\uC6A9 \uC808\uCC28")),
                     React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md" }, [
                         { num: '01', icon: 'edit_document', title: '1단계. 희망 요금 결정 및 발주', desc: '지역, 일정, 세부 구역/기종과 고객이 원하는 용역 대금을 직접 결정해 발주 등록', color: 'text-primary', img: '/storage/sseuldakgo/page_main/20261126_v0.01/Web_main_workflow_01.png' },
                         { num: '02', icon: 'handshake', title: '2단계. 전문 시공사 단독 청약', desc: '검증된 파트너의 청약 접수 및 고객 확인 후 데이터 이용료 결제·계약 확정', color: 'text-primary', img: '/storage/sseuldakgo/page_main/20261126_v0.01/Web_main_workflow_02.png' },
@@ -7569,22 +7603,19 @@ function WebClntCom010000({ onNavigate }) {
                                 React.createElement("span", { className: "w-2.5 h-2.5 rounded-full bg-secondary animate-pulse" }),
                                 React.createElement("h3", { className: "font-headline-sm text-headline-sm text-on-surface font-bold" }, "\uC2E4\uC2DC\uAC04 \uBC1C\uC8FC\u00B7\uB9E4\uCE6D \uD604\uD669")),
                             React.createElement("div", { className: "flex items-center gap-space-xs" },
+                                lastLiveFeedUpdatedAt && (React.createElement("span", { className: "font-caption text-caption text-on-surface-variant whitespace-nowrap" },
+                                    "\uCD5C\uADFC \uC870\uD68C ",
+                                    lastLiveFeedUpdatedAt)),
+                                React.createElement("button", { type: "button", disabled: isLiveFeedLoading, onClick: () => fetchLiveFeed(liveFeedPage, liveFeedFilter, true), className: "px-2.5 py-1 rounded-lg border border-primary/40 bg-primary-fixed/20 text-primary font-label-sm text-label-sm hover:bg-primary-fixed/40 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap" }, isLiveFeedLoading ? '조회 중...' : '데이터 다시 조회하기'),
                                 React.createElement("label", { className: "font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap" }, "\uC815\uB82C\uC21C\uC11C :"),
                                 React.createElement("select", { value: liveFeedFilter, onChange: (e) => { setLiveFeedFilter(e.target.value); setLiveFeedPage(1); }, className: "px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-label-sm text-label-sm text-on-surface focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer" },
                                     React.createElement("option", { value: "ALL" }, "\uC804\uCCB4"),
                                     React.createElement("option", { value: "BID_OPEN" }, "\uCCAD\uC18C\uC694\uCCAD"),
                                     React.createElement("option", { value: "BID_APPLIED" }, "\uCCAD\uC18C\uCCAD\uC57D")))),
                         (() => {
-                            const filteredFeed = (feedList || []).filter((ord) => {
-                                if (liveFeedFilter === 'BID_OPEN')
-                                    return ord.ORDER_STATUS === 'BID_OPEN' || ord.ORDER_STATUS === '청소요청';
-                                if (liveFeedFilter === 'BID_APPLIED')
-                                    return ord.ORDER_STATUS !== 'BID_OPEN' && ord.ORDER_STATUS !== '청소요청';
-                                return true;
-                            });
-                            const totalPages = Math.max(1, Math.ceil(filteredFeed.length / 10));
+                            const pagedFeed = feedList || [];
+                            const totalPages = liveFeedTotalPages;
                             const safePage = Math.min(liveFeedPage, totalPages);
-                            const pagedFeed = filteredFeed.slice((safePage - 1) * 10, safePage * 10);
                             return (React.createElement(React.Fragment, null,
                                 React.createElement("div", { className: "flex flex-col gap-space-xs min-h-[680px]" }, pagedFeed.length > 0 ? pagedFeed.map((ord, idx) => (React.createElement("div", { key: ord.ORDER_NO || idx, className: "p-space-xs rounded-xl bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs border border-outline-variant/40" },
                                     React.createElement("div", { className: "flex flex-col gap-space-2xs min-w-0" },
@@ -8755,7 +8786,7 @@ function WebClntJob010100({ contractNo: propContractNo, currentUser = { USER_NO:
                     React.createElement("div", { className: "flex flex-col md:flex-row md:items-end justify-between gap-space-md" },
                         React.createElement("div", { className: "flex flex-col gap-space-2xs" },
                             React.createElement("span", { className: "font-label-sm text-label-sm text-primary uppercase tracking-wider font-bold" }, "01 / CORE SERVICES"),
-                            React.createElement("h2", { className: "font-headline-xl text-headline-xl text-on-surface" }, "3\uB300 \uCCAD\uC18C \uC6A9\uC5ED \uB300\uBD84\uB958")),
+                            React.createElement("h2", { className: "font-headline-xl text-headline-xl text-on-surface" }, "3\uB300 \uCCAD\uC18C \uC601\uC5ED")),
                         React.createElement("p", { className: "font-body-md text-body-md text-on-surface-variant max-w-md" }, "\uACF5\uAC04\uACFC \uAC00\uC804\uC758 \uD2B9\uC131\uC5D0 \uB9DE\uCD98 \uD45C\uC900\uD654\uB41C \uC11C\uBE44\uC2A4 \uC601\uC5ED\uC5D0\uC11C \uC6D0\uD558\uB294 \uD655\uC815\uAC00\uB85C \uD22C\uBA85\uD558\uAC8C \uBC1C\uC8FC\uD558\uC138\uC694.")),
                     React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-space-lg" },
                         React.createElement("div", { className: "bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col border border-outline-variant/60" },
@@ -8791,7 +8822,7 @@ function WebClntJob010100({ contractNo: propContractNo, currentUser = { USER_NO:
                 React.createElement("section", { id: "section-how-it-works", className: "scroll-mt-20 py-8 flex flex-col gap-space-md border-t border-outline-variant/50" },
                     React.createElement("div", { className: "flex flex-col gap-space-2xs" },
                         React.createElement("span", { className: "font-label-sm text-label-sm text-primary uppercase tracking-wider font-bold" }, "02 / HOW IT WORKS"),
-                        React.createElement("h2", { className: "font-headline-xl text-headline-xl text-on-surface" }, "\uC774\uC6A9 \uC808\uCC28 4\uB2E8\uACC4 \uC6CC\uD06C\uD50C\uB85C\uC6B0")),
+                        React.createElement("h2", { className: "font-headline-xl text-headline-xl text-on-surface" }, "4\uB2E8\uACC4 \uC774\uC6A9 \uC808\uCC28")),
                     React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md" }, [
                         { num: '01', icon: 'edit_document', title: '1단계. 희망 요금 결정 및 발주', desc: '지역, 일정, 세부 구역/기종과 고객이 원하는 용역 대금을 직접 결정해 발주 등록', color: 'text-primary', img: '/storage/sseuldakgo/page_main/20261126_v0.01/Web_main_workflow_01.png' },
                         { num: '02', icon: 'handshake', title: '2단계. 전문 시공사 단독 청약', desc: '검증된 파트너의 청약 접수 및 고객 확인 후 데이터 이용료 결제·계약 확정', color: 'text-primary', img: '/storage/sseuldakgo/page_main/20261126_v0.01/Web_main_workflow_02.png' },

@@ -567,6 +567,63 @@ app.get('/api/clnt/com/010200', async (req, res) => {
   }
 });
 
+app.get('/api/clnt/com/010000', async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page || '1', 10));
+    const pageSize = Math.max(1, Math.min(50, parseInt(req.query.pageSize || '10', 10)));
+    const sortOrder = String(req.query.sortOrder || 'ALL');
+    const offset = (page - 1) * pageSize;
+
+    let whereSql = "WHERE M.ORDER_STATUS IN ('BID_OPEN', 'BID_APPLIED', 'PAY_WAIT_1', 'PAY_WAIT_2', 'PAYMENT_WAITING', 'CONTRACTED')";
+    if (sortOrder === 'BID_OPEN') {
+      whereSql = "WHERE M.ORDER_STATUS = 'BID_OPEN'";
+    } else if (sortOrder === 'BID_APPLIED') {
+      whereSql = "WHERE M.ORDER_STATUS IN ('BID_APPLIED', 'PAY_WAIT_1', 'PAY_WAIT_2', 'PAYMENT_WAITING', 'CONTRACTED')";
+    }
+
+    const countRows = await executeQuery(`
+      SELECT COUNT(*) AS cnt
+      FROM TB_ORDER_MSTR M
+      LEFT JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
+      ${whereSql}
+    `);
+    const totalCount = Number(countRows?.[0]?.cnt || 0);
+    const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+    const items = await executeQuery(`
+      SELECT
+        M.ORDER_NO,
+        D.CLEAN_LARGE_CD,
+        M.ADDR_TEXT,
+        M.PROPOSED_PRICE,
+        M.ORDER_STATUS,
+        M.REG_DT
+      FROM TB_ORDER_MSTR M
+      LEFT JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
+      ${whereSql}
+      ORDER BY M.REG_DT DESC, M.ORDER_NO DESC
+      LIMIT ? OFFSET ?
+    `, [pageSize, offset]);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        items,
+        page,
+        pageSize,
+        totalCount,
+        totalPages,
+      },
+    });
+  } catch (error) {
+    console.error('❌ API Error (GET /api/clnt/com/010000):', error);
+    return res.status(500).json({
+      success: false,
+      message: error?.message || '실시간 발주 현황 조회 중 오류가 발생했습니다.',
+    });
+  }
+});
+
 app.post('/api/web/client/com_010000', async (req, res) => {
   try {
     const payload = await processWebClntCom010000(req.body || {});

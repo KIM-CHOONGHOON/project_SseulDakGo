@@ -198,3 +198,38 @@
 
 - **2026-11-28 (새로고침 시 역할별 화면 유지 및 비회원/로그아웃 전용 랜딩 고정)**
   - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`: `USER_ROLE_CD === 'C'` 로그인 상태에서 `activeNavPath === 'home'`일 때도 `WEB-CLNT-COM-010200`이 렌더링되도록 수정하여, 새로고침(`CTRL+F5` / `CTRL+SHIFT+R`) 시 시공사(`S`)는 `WEB-SRVC-COM-010000`, 이용자(`C`)는 `WEB-CLNT-COM-010200`이 유지되고 `WEB-CLNT-COM-010000`은 비회원/로그아웃 시에만 호출되도록 처리.
+
+---
+
+## 수정 이력 (2026-11-29)
+- **내용:** 섹션 제목 문구 변경 (`3대 청소 용역 대분류` → `3대 청소 영역`, `이용 절차 4단계 워크플로우` → `4단계 이용 절차`)
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-29)
+- **내용:**
+  - `03 / LIVE MATCHING STATUS` 목록을 목업(`INITIAL_FEED_LIST`)에서 실제 DB(`TB_ORDER_MSTR` INNER JOIN `TB_ORDER_DTL`) 실시간 조회 API(`GET /api/clnt/com/010000`) 연동으로 변경
+  - 1페이지당 10건(`pageSize=10`) 서버 사이드 페이징 및 하단 페이지네이션 연동
+  - `정렬순서` 버튼 왼쪽에 `데이터 다시 조회하기` 버튼 추가 (클릭 시 실시간 재조회)
+- **대상 파일:**
+  - `preview/server.js`
+  - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-29)
+- **내용:** `데이터 다시 조회하기` 버튼 클릭 시 캐시 우회(`_t`, `cache: 'no-store'`) 재조회, 로딩 상태(`조회 중...`) 및 완료 토스트(`실시간 발주 현황을 다시 조회했습니다.`) 피드백 추가
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-29)
+- **내용:** `fetchLiveFeed` 내부 미정의 `setToastMsg` 호출 제거로 `ReferenceError` 해결
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-29)
+- **내용:** `fetchLiveFeed` 성공 시 `lastLiveFeedUpdatedAt` 갱신 및 `데이터 다시 조회하기` 버튼 왼쪽에 최근 조회 시각 표시 추가
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`

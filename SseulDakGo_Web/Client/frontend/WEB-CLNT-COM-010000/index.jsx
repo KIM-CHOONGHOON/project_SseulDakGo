@@ -9530,10 +9530,10 @@ function WebClntCom010001Header({
             <img src="/storage/sseuldakgo/logo/Logo_쓸고딱고.jpg" alt="쓸고닦고 로고" className="w-full h-full object-cover scale-150" />
           </div>
           <nav className="hidden md:flex items-center gap-1">
-            <button type="button" onClick={() => onOpenReqModal?.('REGULAR')} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">정기청소</button>
-            <button type="button" onClick={() => onOpenReqModal?.('APPLIANCE')} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">계절가전 분해케어</button>
-            <button type="button" onClick={() => onOpenReqModal?.('MOVEOUT')} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">입주·이사 청소</button>
-            <button type="button" onClick={onScrollLiveMatching} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">실시간 발주 현황</button>
+            <button type="button" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; document.querySelectorAll('main, .overflow-y-auto').forEach((el) => { el.scrollTop = 0; }); }} className="px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer">홈</button>
+            <button type="button" onClick={() => document.getElementById('section-core-services')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">3대 청소 영역</button>
+            <button type="button" onClick={() => document.getElementById('section-how-it-works')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">4단계 이용 절차</button>
+            <button type="button" onClick={() => document.getElementById('section-live-matching')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">실시간 발주 현황</button>
             <button type="button" onClick={onOpenAboutModal} className="px-3 py-2 rounded-xl text-sm font-semibold text-primary hover:bg-primary-fixed/30 transition-colors cursor-pointer">쓸고 딱고 란 ?</button>
           </nav>
         </div>
@@ -9572,6 +9572,13 @@ function WebClntCom010201Header({
             <img alt="쓸고닦고 공식 로고" className="w-full h-full object-cover scale-150" src="/storage/sseuldakgo/logo/Logo_쓸고딱고.jpg" />
           </button>
           <nav className="hidden md:flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onNavigate?.('WEB-CLNT-COM-010200')}
+              className="px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer"
+            >
+              홈
+            </button>
             <button type="button" onClick={() => onOpenReqModal?.('REGULAR')} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
               <span className="material-symbols-outlined text-[18px]">post_add</span>
               청소 용역 발주
@@ -9622,20 +9629,56 @@ function WebClntCom010201Header({
   );
 }
 
-function WebSrvcCom010002Header({ userInfo, activeNavPath, onNavigate, unreadNotiCnt = 0, onOpenNotification, onLogout }) {
+function WebSrvcCom010002Header({ userInfo, partnerHeaderProfile, onNavigate, onOpenBrandLogoModal, onOpenAboutModal, onLogout }) {
   return (
-    <header className="h-[70px] flex-shrink-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 flex items-center sticky top-0">
+    <header className="fixed top-0 left-0 right-0 z-50 h-[72px] bg-white/95 backdrop-blur-md border-b border-outline-variant/50 flex items-center">
       <div className="max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin flex items-center justify-between">
         <div className="flex items-center gap-6">
-          <button type="button" onClick={() => onNavigate?.('WEB-SRVC-COM-010000')} className="w-12 h-12 rounded-full overflow-hidden shrink-0 cursor-pointer">
-            <img alt="쓸고닦고 공식 로고" className="w-full h-full object-cover scale-150" src="/storage/sseuldakgo/logo/Logo_쓸고딱고.jpg" />
-          </button>
+          <div className="w-12 h-12 rounded-full overflow-hidden shrink-0 cursor-pointer" onClick={() => onOpenBrandLogoModal?.()}>
+            <img src="/storage/sseuldakgo/logo/Logo_쓸고딱고.jpg" alt="쓸고닦고 로고" className="w-full h-full object-cover scale-150" />
+          </div>
           <nav className="hidden md:flex items-center gap-1">
-            <button type="button" onClick={() => onNavigate?.('WEB-SRVC-COM-010000')} className="px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer">홈</button>
+            {userInfo?.USER_ROLE_CD === 'S' && (
+              <button type="button" onClick={() => onNavigate?.('WEB-SRVC-COM-010000')} className="px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer">홈</button>
+            )}
+            <button type="button" onClick={() => { onNavigate?.('WEB-SRVC-COM-010000'); setTimeout(() => Array.from(document.querySelectorAll('h2,h3')).find((el) => el.textContent?.includes('통합 시공·청약 공정 관리'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">통합 시공·청약 공정 관리</button>
+            <button type="button" onClick={() => { onNavigate?.('WEB-SRVC-COM-010000'); setTimeout(() => Array.from(document.querySelectorAll('h2,h3')).find((el) => el.textContent?.includes('내 활동 내역'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">내 활동 내역</button>
+            <button type="button" onClick={() => onNavigate?.('WEB-SRVC-STT-010000')} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">내 활동 통계</button>
+            <button type="button" onClick={() => onNavigate?.('WEB-SRVC-MYP-020100')} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">내 정보 관리</button>
+            <button type="button" onClick={() => onNavigate?.('WEB-SRVC-MYP-020200')} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">직원/팀 관리</button>
+            <button type="button" onClick={() => onOpenAboutModal?.()} className="px-3 py-2 rounded-xl text-sm font-semibold text-primary hover:bg-primary-fixed/30 transition-colors cursor-pointer">쓸고 딱고 란 ?</button>
           </nav>
         </div>
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={onLogout} className="text-xs font-medium text-slate-400 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition-all cursor-pointer">로그아웃</button>
+        <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-space-sm pl-2">
+              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center overflow-hidden shrink-0">
+                {userInfo?.USER_ROLE_CD === 'S' && (partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL) ? (
+                  <img src={partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL} alt="시공사 로고" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="material-symbols-outlined text-on-primary text-[18px]">person</span>
+                )}
+              </div>
+              <div className="flex flex-col leading-tight">
+                <div className="flex items-center gap-1">
+                  <span className="font-label-md text-label-md text-on-surface" data-field="USER_NM">
+                    {userInfo?.USER_ROLE_CD === 'S' && partnerHeaderProfile?.ceoNm ? partnerHeaderProfile.ceoNm : userInfo?.USER_NM}님
+                  </span>
+                  <span className="font-caption text-caption px-1.5 py-0.2 bg-secondary-fixed text-on-secondary-fixed-variant rounded font-semibold">인증회원</span>
+                </div>
+                <span className="font-caption text-caption text-outline font-mono" data-field="USER_NO">
+                  {userInfo?.USER_ROLE_CD === 'S' && partnerHeaderProfile?.compNm ? partnerHeaderProfile.compNm : userInfo?.USER_NO}
+                </span>
+              </div>
+              <button
+                className="font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface px-2.5 py-1.5 rounded-lg transition-colors ml-1 cursor-pointer"
+                onClick={onLogout}
+                type="button"
+              >
+                로그아웃
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -9846,9 +9889,36 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
 
 export default function WebClntCom010000({ onNavigate }) {
   // 1. 필수 상태 관리 (요구사항 명세 100% 반영)
-  const [feedList, setFeedList] = useState(INITIAL_FEED_LIST);
+  const [feedList, setFeedList] = useState([]);
   const [liveFeedFilter, setLiveFeedFilter] = useState('ALL');
   const [liveFeedPage, setLiveFeedPage] = useState(1);
+  const [liveFeedTotalPages, setLiveFeedTotalPages] = useState(1);
+  const [isLiveFeedLoading, setIsLiveFeedLoading] = useState(false);
+  const [lastLiveFeedUpdatedAt, setLastLiveFeedUpdatedAt] = useState('');
+  const fetchLiveFeed = useCallback(async (targetPage = liveFeedPage, targetSort = liveFeedFilter, showFeedback = false) => {
+    setIsLiveFeedLoading(true);
+    try {
+      const qs = new URLSearchParams({
+        page: String(targetPage),
+        pageSize: '10',
+        sortOrder: targetSort,
+      });
+      const res = await fetch(`/api/clnt/com/010000?${qs.toString()}&_t=${Date.now()}`, { cache: 'no-store' });
+      const json = await res.json();
+      if (res.ok && json?.success && json?.data) {
+        setFeedList(Array.isArray(json.data.items) ? json.data.items : []);
+        setLiveFeedTotalPages(Math.max(1, Number(json.data.totalPages || 1)));
+        setLastLiveFeedUpdatedAt(new Date().toLocaleTimeString('ko-KR', { hour12: false }));
+      }
+    } catch (e) {
+      console.error('실시간 발주 현황 조회 오류:', e);
+    } finally {
+      setIsLiveFeedLoading(false);
+    }
+  }, [liveFeedPage, liveFeedFilter]);
+  useEffect(() => {
+    fetchLiveFeed(liveFeedPage, liveFeedFilter);
+  }, [liveFeedPage, liveFeedFilter, fetchLiveFeed]);
   const [regionInfo, setRegionInfo] = useState(INITIAL_REGION_INFO);
   const [isReqModalOpen, setIsReqModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -10089,105 +10159,56 @@ export default function WebClntCom010000({ onNavigate }) {
         .text-on-primary-fixed { color: #001c3b; }
         .text-on-primary-fixed-variant { color: #1d477b; }
       `}</style>
-      <header className="fixed top-0 left-0 right-0 z-50 h-[72px] bg-white/95 backdrop-blur-md border-b border-outline-variant/50 flex items-center">
-        <div className="max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <div className="w-12 h-12 rounded-full overflow-hidden shrink-0 cursor-pointer" onClick={() => setIsBrandLogoModalOpen(true)}>
-              <img src="/storage/sseuldakgo/logo/Logo_쓸고딱고.jpg" alt="쓸고닦고 로고" className="w-full h-full object-cover scale-150" />
-            </div>
-            <nav className="hidden md:flex items-center gap-1">
-              {userInfo?.USER_ROLE_CD === 'S' && (
-                <button type="button" onClick={() => setActiveNavPath('WEB-SRVC-COM-010000')} className="px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer">홈</button>
-              )}
-              <button type="button" onClick={() => { setActiveNavPath('WEB-SRVC-COM-010000'); setTimeout(() => Array.from(document.querySelectorAll('h2,h3')).find((el) => el.textContent?.includes('통합 시공·청약 공정 관리'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">통합 시공·청약 공정 관리</button>
-              <button type="button" onClick={() => { setActiveNavPath('WEB-SRVC-COM-010000'); setTimeout(() => Array.from(document.querySelectorAll('h2,h3')).find((el) => el.textContent?.includes('내 활동 내역'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">내 활동 내역</button>
-              <button type="button" onClick={() => setActiveNavPath('WEB-SRVC-STT-010000')} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">내 활동 통계</button>
-              <button type="button" onClick={() => setActiveNavPath('WEB-SRVC-MYP-020100')} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">내 정보 관리</button>
-              <button type="button" onClick={() => setIsAboutModalOpen(true)} className="px-3 py-2 rounded-xl text-sm font-semibold text-primary hover:bg-primary-fixed/30 transition-colors cursor-pointer">쓸고 딱고 란 ?</button>
-            </nav>
-          </div>
-          <div className="flex items-center gap-6">
-            {!userInfo.isGuest ? (
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-space-sm pl-2">
-                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center overflow-hidden shrink-0">
-                    {userInfo.USER_ROLE_CD === 'S' && (partnerHeaderProfile.logoUrl || userInfo.PROFILE_IMG_URL) ? (
-                      <img src={partnerHeaderProfile.logoUrl || userInfo.PROFILE_IMG_URL} alt="시공사 로고" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="material-symbols-outlined text-on-primary text-[18px]">
-                        person
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-col leading-tight">
-                    <div className="flex items-center gap-1">
-                      <span
-                        className="font-label-md text-label-md text-on-surface"
-                        data-field="USER_NM"
-                      >
-                        {userInfo.USER_ROLE_CD === 'S' && partnerHeaderProfile.ceoNm ? partnerHeaderProfile.ceoNm : userInfo.USER_NM}님
-                      </span>
-                      <span className="font-caption text-caption px-1.5 py-0.2 bg-secondary-fixed text-on-secondary-fixed-variant rounded font-semibold">
-                        인증회원
-                      </span>
-                    </div>
-                    <span
-                      className="font-caption text-caption text-outline font-mono"
-                      data-field="USER_NO"
-                    >
-                      {userInfo.USER_ROLE_CD === 'S' && partnerHeaderProfile.compNm ? partnerHeaderProfile.compNm : userInfo.USER_NO}
-                    </span>
-                  </div>
-                  <button
-                    className="font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface px-2.5 py-1.5 rounded-lg transition-colors ml-1 cursor-pointer"
-                    onClick={() => {
-                      try {
-                        localStorage.removeItem('SSEULDAKGO_KEEP_LOGIN');
-                        localStorage.removeItem('SSEULDAKGO_AUTH_USER');
-                        sessionStorage.removeItem('SSEULDAKGO_AUTH_USER');
-                      } catch (e) { }
-                      setUserInfo({
-                        isGuest: true,
-                        USER_NO: 'GUEST',
-                        USER_NM: '비회원',
-                        USER_ROLE_CD: 'GUEST',
-                      });
-                    }}
-                    type="button"
-                  >
-                    로그아웃
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2" id="auth-guest-cluster">
-                <a
-                  className="h-9 px-space-md inline-flex items-center justify-center rounded-xl font-label-md text-label-md text-primary hover:bg-primary-fixed/30 hover:text-on-primary-fixed-variant transition-colors cursor-pointer"
-                  data-path="customer-login"
-                  href="#customer-login"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setIsLoginModalOpen(true);
-                  }}
-                >
-                  로그인
-                </a>
-                <a
-                  className="h-9 px-space-md inline-flex items-center justify-center rounded-xl font-label-md text-label-md bg-primary hover:bg-primary-container text-on-primary transition-colors shadow-sm cursor-pointer"
-                  data-path="customer-signup"
-                  href="#customer-signup"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setIsRegisterModalOpen(true);
-                  }}
-                >
-                  회원가입
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      {userInfo?.USER_ROLE_CD === 'S' ? (
+        <WebSrvcCom010002Header
+          userInfo={userInfo}
+          partnerHeaderProfile={partnerHeaderProfile}
+          onNavigate={setActiveNavPath}
+          onOpenBrandLogoModal={() => setIsBrandLogoModalOpen(true)}
+          onOpenAboutModal={() => setIsAboutModalOpen(true)}
+          onLogout={() => {
+            try {
+              localStorage.removeItem('SSEULDAKGO_KEEP_LOGIN');
+              localStorage.removeItem('SSEULDAKGO_AUTH_USER');
+              sessionStorage.removeItem('SSEULDAKGO_AUTH_USER');
+            } catch (e) {}
+            setUserInfo({
+              isGuest: true,
+              USER_NO: 'GUEST',
+              USER_NM: '비회원',
+              USER_ROLE_CD: 'GUEST',
+            });
+          }}
+        />
+      ) : (
+        <WebClntCom010001Header
+          userInfo={userInfo}
+          onLogoClick={() => setIsBrandLogoModalOpen(true)}
+          onOpenReqModal={(svcType) => {
+            setSelectedCategory(svcType);
+            setIsReqModalOpen(true);
+          }}
+          onScrollLiveMatching={() => {
+            document.getElementById('live-matching-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+          onOpenAboutModal={() => setIsAboutModalOpen(true)}
+          onOpenLoginModal={() => setIsLoginModalOpen(true)}
+          onOpenSignupModal={() => setIsRegisterModalOpen(true)}
+          onLogout={() => {
+            try {
+              localStorage.removeItem('SSEULDAKGO_KEEP_LOGIN');
+              localStorage.removeItem('SSEULDAKGO_AUTH_USER');
+              sessionStorage.removeItem('SSEULDAKGO_AUTH_USER');
+            } catch (e) {}
+            setUserInfo({
+              isGuest: true,
+              USER_NO: 'GUEST',
+              USER_NM: '비회원',
+              USER_ROLE_CD: 'GUEST',
+            });
+          }}
+        />
+      )}
       <WebSrvcStt010000Modal
         isOpen={activeNavPath === 'WEB-SRVC-STT-010000'}
         onClose={() => setActiveNavPath('WEB-SRVC-COM-010000')}
@@ -10345,7 +10366,7 @@ export default function WebClntCom010000({ onNavigate }) {
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
                 <div className="flex flex-col gap-space-2xs">
                   <span className="font-label-sm text-label-sm text-primary uppercase tracking-wider font-bold">01 / CORE SERVICES</span>
-                  <h2 className="font-headline-xl text-headline-xl text-on-surface">3대 청소 용역 대분류</h2>
+                  <h2 className="font-headline-xl text-headline-xl text-on-surface">3대 청소 영역</h2>
                 </div>
                 <p className="font-body-md text-body-md text-on-surface-variant max-w-md">
                   공간과 가전의 특성에 맞춘 표준화된 서비스 영역에서 원하는 확정가로 투명하게 발주하세요.
@@ -10425,7 +10446,7 @@ export default function WebClntCom010000({ onNavigate }) {
             <section id="section-how-it-works" className="scroll-mt-20 py-8 flex flex-col gap-space-md border-t border-outline-variant/50">
               <div className="flex flex-col gap-space-2xs">
                 <span className="font-label-sm text-label-sm text-primary uppercase tracking-wider font-bold">02 / HOW IT WORKS</span>
-                <h2 className="font-headline-xl text-headline-xl text-on-surface">이용 절차 4단계 워크플로우</h2>
+                <h2 className="font-headline-xl text-headline-xl text-on-surface">4단계 이용 절차</h2>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md">
                 {[
@@ -10468,6 +10489,17 @@ export default function WebClntCom010000({ onNavigate }) {
                     <h3 className="font-headline-sm text-headline-sm text-on-surface font-bold">실시간 발주·매칭 현황</h3>
                   </div>
                   <div className="flex items-center gap-space-xs">
+                    {lastLiveFeedUpdatedAt && (
+                      <span className="font-caption text-caption text-on-surface-variant whitespace-nowrap">최근 조회 {lastLiveFeedUpdatedAt}</span>
+                    )}
+                    <button
+                      type="button"
+                      disabled={isLiveFeedLoading}
+                      onClick={() => fetchLiveFeed(liveFeedPage, liveFeedFilter, true)}
+                      className="px-2.5 py-1 rounded-lg border border-primary/40 bg-primary-fixed/20 text-primary font-label-sm text-label-sm hover:bg-primary-fixed/40 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      {isLiveFeedLoading ? '조회 중...' : '데이터 다시 조회하기'}
+                    </button>
                     <label className="font-label-sm text-label-sm text-on-surface-variant whitespace-nowrap">정렬순서 :</label>
                     <select
                       value={liveFeedFilter}
@@ -10481,14 +10513,9 @@ export default function WebClntCom010000({ onNavigate }) {
                   </div>
                 </div>
                 {(() => {
-                  const filteredFeed = (feedList || []).filter((ord) => {
-                    if (liveFeedFilter === 'BID_OPEN') return ord.ORDER_STATUS === 'BID_OPEN' || ord.ORDER_STATUS === '청소요청';
-                    if (liveFeedFilter === 'BID_APPLIED') return ord.ORDER_STATUS !== 'BID_OPEN' && ord.ORDER_STATUS !== '청소요청';
-                    return true;
-                  });
-                  const totalPages = Math.max(1, Math.ceil(filteredFeed.length / 10));
+                  const pagedFeed = feedList || [];
+                  const totalPages = liveFeedTotalPages;
                   const safePage = Math.min(liveFeedPage, totalPages);
-                  const pagedFeed = filteredFeed.slice((safePage - 1) * 10, safePage * 10);
                   return (
                     <>
                       <div className="flex flex-col gap-space-xs min-h-[680px]">
@@ -12509,7 +12536,7 @@ export function WebClntJob010100({
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
               <div className="flex flex-col gap-space-2xs">
                 <span className="font-label-sm text-label-sm text-primary uppercase tracking-wider font-bold">01 / CORE SERVICES</span>
-                <h2 className="font-headline-xl text-headline-xl text-on-surface">3대 청소 용역 대분류</h2>
+                <h2 className="font-headline-xl text-headline-xl text-on-surface">3대 청소 영역</h2>
               </div>
               <p className="font-body-md text-body-md text-on-surface-variant max-w-md">
                 공간과 가전의 특성에 맞춘 표준화된 서비스 영역에서 원하는 확정가로 투명하게 발주하세요.
@@ -12589,7 +12616,7 @@ export function WebClntJob010100({
           <section id="section-how-it-works" className="scroll-mt-20 py-8 flex flex-col gap-space-md border-t border-outline-variant/50">
             <div className="flex flex-col gap-space-2xs">
               <span className="font-label-sm text-label-sm text-primary uppercase tracking-wider font-bold">02 / HOW IT WORKS</span>
-              <h2 className="font-headline-xl text-headline-xl text-on-surface">이용 절차 4단계 워크플로우</h2>
+              <h2 className="font-headline-xl text-headline-xl text-on-surface">4단계 이용 절차</h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md">
               {[

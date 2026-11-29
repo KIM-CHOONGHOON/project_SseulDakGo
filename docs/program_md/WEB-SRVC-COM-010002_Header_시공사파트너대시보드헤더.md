@@ -37,3 +37,12 @@
 - **2026-11-28 (홈 버튼 추가 및 시공사 로고 사진 동기화)**
   - `WEB-SRVC-COM-010002`: `"통합 시공·청약 공정 관리"` 왼쪽에 옅은 푸른색 바탕(`bg-sky-50 text-sky-700`)의 `"홈"` 버튼 추가.
   - `WebSrvcCom010000`: `/api/srvc/com/010100`에서 로고 URL을 조회해 `"로고변경"` 버튼 위 사진과 우측 상단 프로필 사진이 동일하게 표시되도록 수정.
+
+---
+
+## 수정 이력 (2026-11-29)
+- **내용:**
+  - `WebSrvcCom010002Header` (`WEB-SRVC-COM-010002`) Props 확장 (`userInfo`, `partnerHeaderProfile`, `onNavigate`, `onOpenBrandLogoModal`, `onOpenAboutModal`, `onLogout`) 및 인라인 시공사 헤더 메뉴 통합
+  - `내 정보 관리` 오른쪽에 `직원/팀 관리` 메뉴(`WEB-SRVC-MYP-020200`) 추가
+  - `WEB-CLNT-COM-010000/index.jsx` 메인 렌더 영역에서 시공사(`USER_ROLE_CD === 'S'`) 로그인 시 `<WebSrvcCom010002Header />` 호출로 교체
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
