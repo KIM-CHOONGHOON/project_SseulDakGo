@@ -237,6 +237,13 @@ export async function PUT(req) {
 
     const verifiedTaxType = ntsItem.status?.tax_type || taxTypeNm;
 
+    const prevDocs = await executeQuery(
+      `SELECT BIZ_REG_NO, CEO_NM FROM TB_SERVICE_DOC WHERE USER_NO = ? LIMIT 1`,
+      [userNo]
+    );
+    const prevBizNo = prevDocs?.[0]?.BIZ_REG_NO || '';
+    const prevCeoNm = prevDocs?.[0]?.CEO_NM || '';
+
     await executeQuery(
       `INSERT INTO TB_SERVICE_DOC
          (USER_NO, COMP_NM, CEO_NM, BIZ_REG_NO, OPEN_DT, TAX_TYPE_NM, IND_CD, IND_NM, VERIFY_YN, REG_DT, REG_ID, MOD_DT, MOD_ID)
@@ -254,6 +261,71 @@ export async function PUT(req) {
          MOD_ID = VALUES(MOD_ID)`,
       [userNo, compNm, ceoNm, bizRegNo, openDt, verifiedTaxType, indCd, indNm, userNo, userNo]
     );
+
+    // 대표자 -> 시공사 직원(L+YYYYMM+순번) & 팀장 자동 연동 (변경 시 기존 대표자 USE_YN='N')
+    if (ceoNm) {
+      if ((prevBizNo && prevBizNo !== bizRegNo) || (prevCeoNm && prevCeoNm !== ceoNm)) {
+        const oldLeaders = await executeQuery(
+          `SELECT STAFF_NO FROM TB_SERVICE_STAFF WHERE USER_NO = ? AND STAFF_NM = ? AND STAFF_ROLE_CD = 'LEADER' AND USE_YN = 'Y'`,
+          [userNo, prevCeoNm]
+        );
+        for (const old of oldLeaders || []) {
+          await executeQuery(`UPDATE TB_SERVICE_STAFF SET USE_YN = 'N', MOD_ID = ? WHERE STAFF_NO = ?`, [userNo, old.STAFF_NO]);
+          await executeQuery(`UPDATE TB_SERVICE_TEAM_MEMBER SET DEL_YN = 'Y' WHERE STAFF_NO = ?`, [old.STAFF_NO]);
+        }
+      }
+      const existStaff = await executeQuery(
+        `SELECT STAFF_NO FROM TB_SERVICE_STAFF WHERE USER_NO = ? AND STAFF_NM = ? AND STAFF_ROLE_CD = 'LEADER' AND USE_YN = 'Y' LIMIT 1`,
+        [userNo, ceoNm]
+      );
+      let leaderStaffNo = existStaff?.[0]?.STAFF_NO;
+      if (!leaderStaffNo) {
+        const now = new Date();
+        const ym = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const prefix = `L${ym}`;
+        const maxRows = await executeQuery(
+          `SELECT MAX(CAST(SUBSTRING(STAFF_NO, 8) AS UNSIGNED)) AS maxSeq FROM TB_SERVICE_STAFF WHERE STAFF_NO LIKE ?`,
+          [`${prefix}%`]
+        );
+        const nextSeq = Number(maxRows?.[0]?.maxSeq || 0) + 1;
+        leaderStaffNo = `${prefix}${String(nextSeq).padStart(5, '0')}`;
+        await executeQuery(
+          `INSERT INTO TB_SERVICE_STAFF (STAFF_NO, USER_NO, TEAM_NO, STAFF_ROLE_CD, STAFF_NM, STAFF_TEL, USE_YN, REG_ID, MOD_ID)
+           VALUES (?, ?, NULL, 'LEADER', ?, '010-0000-0000', 'Y', ?, ?)`,
+          [leaderStaffNo, userNo, ceoNm, userNo, userNo]
+        );
+      }
+      const existTeams = await executeQuery(
+        `SELECT TEAM_NO FROM TB_SERVICE_TEAM WHERE USER_NO = ? AND USE_YN = 'Y' ORDER BY REG_DT ASC LIMIT 1`,
+        [userNo]
+      );
+      let teamNo = existTeams?.[0]?.TEAM_NO;
+      if (!teamNo) {
+        const now = new Date();
+        const ym = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const tPrefix = `TM${ym}`;
+        const tMax = await executeQuery(
+          `SELECT MAX(CAST(SUBSTRING(TEAM_NO, 9) AS UNSIGNED)) AS maxSeq FROM TB_SERVICE_TEAM WHERE TEAM_NO LIKE ?`,
+          [`${tPrefix}%`]
+        );
+        const tNext = Number(tMax?.[0]?.maxSeq || 0) + 1;
+        teamNo = `${tPrefix}${String(tNext).padStart(5, '0')}`;
+        await executeQuery(
+          `INSERT INTO TB_SERVICE_TEAM (TEAM_NO, USER_NO, TEAM_NM, TEAM_LEADER_STAFF_NO, TEAM_DESC, USE_YN, REG_ID, MOD_ID)
+           VALUES (?, ?, '회사 대표팀', ?, '사업자 대표자 기본 팀', 'Y', ?, ?)`,
+          [teamNo, userNo, leaderStaffNo, userNo, userNo]
+        );
+      } else {
+        await executeQuery(`UPDATE TB_SERVICE_TEAM SET TEAM_LEADER_STAFF_NO = ?, MOD_ID = ? WHERE TEAM_NO = ?`, [leaderStaffNo, userNo, teamNo]);
+      }
+      await executeQuery(`UPDATE TB_SERVICE_STAFF SET TEAM_NO = ?, MOD_ID = ? WHERE STAFF_NO = ?`, [teamNo, userNo, leaderStaffNo]);
+      await executeQuery(
+        `INSERT INTO TB_SERVICE_TEAM_MEMBER (TEAM_NO, STAFF_NO, IS_LEADER_YN, DEL_YN)
+         VALUES (?, ?, 'Y', 'N')
+         ON DUPLICATE KEY UPDATE IS_LEADER_YN = 'Y', DEL_YN = 'N'`,
+        [teamNo, leaderStaffNo]
+      );
+    }
 
     return Response.json({ success: true, message: '사업자 정보가 TB_SERVICE_DOC에 정상 저장되었습니다.', data: d });
   } catch (err) {

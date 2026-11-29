@@ -1174,29 +1174,37 @@ app.get('/api/srvc/myp/020100', async (req, res) => {
     let rows = [];
     try {
       rows = await executeQuery(
-        `SELECT CERT_SEQ, USER_NO, CERT_NM, ISSUER_ORG, SERVICE_CAT, CERT_LEVEL,
-                DATE_FORMAT(ISSUE_DT, '%Y.%m.%d') AS issueDt, CERT_NO, VERIFY_STAT_CD
+        `SELECT CERT_SEQ, SRVC_NO AS USER_NO, CUSTOM_CERT_NM AS CERT_NM, ISSUER_NM AS ISSUER_ORG, DOC_TYPE_CD AS SERVICE_CAT,
+                ISSUED_YM AS issueDt, CERT_MASTER_CD AS CERT_NO, REVIEW_STAT_CD AS VERIFY_STAT_CD
            FROM TB_SERVICE_CERT
-          WHERE USER_NO = ?
+          WHERE (OWNER_TYPE = 'COMPANY' OR OWNER_TYPE IS NULL) AND (OWNER_NO = ? OR SRVC_NO = ?) AND DEL_YN = 'N'
           ORDER BY REG_DT DESC`,
-        [userNo]
+        [userNo, userNo]
       );
     } catch {
       rows = [];
     }
     let cleanServiceTypes = [];
     try {
-      const docRows = await executeQuery(
-        `SELECT CLEAN_SERVICE_TYPES, REGULAR_YN, MOVEOUT_YN, APPLIANCE_YN FROM TB_SERVICE_DOC WHERE USER_NO = ? LIMIT 1`,
+      const specRows = await executeQuery(
+        `SELECT SPECIALTY_CD FROM TB_SERVICE_SPECIALTY WHERE OWNER_TYPE = 'COMPANY' AND OWNER_NO = ? AND DEL_YN = 'N' ORDER BY SPEC_SEQ ASC`,
         [userNo]
       );
-      if (docRows && docRows.length > 0) {
-        const d = docRows[0];
-        if (d.REGULAR_YN === 'Y') cleanServiceTypes.push('정기청소');
-        if (d.MOVEOUT_YN === 'Y') cleanServiceTypes.push('입주청소');
-        if (d.APPLIANCE_YN === 'Y') cleanServiceTypes.push('계절가전 청소');
-        if (cleanServiceTypes.length === 0 && d.CLEAN_SERVICE_TYPES) {
-          cleanServiceTypes = String(d.CLEAN_SERVICE_TYPES).split(',').map((s) => s.trim()).filter(Boolean);
+      if (specRows && specRows.length > 0) {
+        cleanServiceTypes = specRows.map((r) => r.SPECIALTY_CD).filter(Boolean);
+      } else {
+        const docRows = await executeQuery(
+          `SELECT CLEAN_SERVICE_TYPES, REGULAR_YN, MOVEOUT_YN, APPLIANCE_YN FROM TB_SERVICE_DOC WHERE USER_NO = ? LIMIT 1`,
+          [userNo]
+        );
+        if (docRows && docRows.length > 0) {
+          const d = docRows[0];
+          if (d.REGULAR_YN === 'Y') cleanServiceTypes.push('정기청소');
+          if (d.MOVEOUT_YN === 'Y') cleanServiceTypes.push('입주청소');
+          if (d.APPLIANCE_YN === 'Y') cleanServiceTypes.push('계절가전 청소');
+          if (cleanServiceTypes.length === 0 && d.CLEAN_SERVICE_TYPES) {
+            cleanServiceTypes = String(d.CLEAN_SERVICE_TYPES).split(',').map((s) => s.trim()).filter(Boolean);
+          }
         }
       }
     } catch { }
@@ -1907,6 +1915,215 @@ app.use((req, res) => {
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
   res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+// ============================================================================
+// [API 라우트] WEB-SRVC-MYP-020200 시공사 직원/팀 및 공용 전문분야·자격 관리
+// ============================================================================
+app.get('/api/srvc/myp/020200', async (req, res) => {
+  try {
+    const serviceUserNo = String(req.query.serviceUserNo || '');
+    const staffList = await executeQuery(
+      `SELECT STAFF_NO, USER_NO AS SERVICE_USER_NO, TEAM_NO, STAFF_NM, STAFF_TEL AS PHONE_NO, STAFF_ROLE_CD AS ROLE_CD, USE_YN AS WORK_STATUS, DATE_FORMAT(REG_DT, '%Y-%m-%d') AS JOIN_DT, CERT_MEMO AS MEMO
+         FROM TB_SERVICE_STAFF
+        WHERE USER_NO = ? AND USE_YN = 'Y'
+        ORDER BY REG_DT DESC`,
+      [serviceUserNo]
+    );
+    const specs = await executeQuery(
+      `SELECT SPEC_SEQ, OWNER_NO, SPECIALTY_CD FROM TB_SERVICE_SPECIALTY WHERE OWNER_TYPE = 'STAFF' AND DEL_YN = 'N'`
+    );
+    const certs = await executeQuery(
+      `SELECT CERT_SEQ, OWNER_NO, DOC_TYPE_CD FROM TB_SERVICE_CERT WHERE OWNER_TYPE = 'STAFF' AND DEL_YN = 'N'`
+    );
+    const enrichedStaff = (staffList || []).map((st) => ({
+      ...st,
+      specialties: (specs || []).filter((s) => s.OWNER_NO === st.STAFF_NO),
+      certCount: (certs || []).filter((c) => c.OWNER_NO === st.STAFF_NO && c.DOC_TYPE_CD !== 'COMPLETION').length,
+      completionCount: (certs || []).filter((c) => c.OWNER_NO === st.STAFF_NO && c.DOC_TYPE_CD === 'COMPLETION').length,
+    }));
+    const teamList = await executeQuery(
+      `SELECT TEAM_NO, USER_NO AS SERVICE_USER_NO, TEAM_NM, TEAM_DESC, TEAM_LEADER_STAFF_NO AS LEADER_STAFF_NO, USE_YN
+         FROM TB_SERVICE_TEAM
+        WHERE USER_NO = ? AND USE_YN = 'Y'
+        ORDER BY REG_DT DESC`,
+      [serviceUserNo]
+    );
+    const members = await executeQuery(
+      `SELECT M.TEAM_NO, M.STAFF_NO, M.IS_LEADER_YN, S.STAFF_NM, S.STAFF_ROLE_CD AS ROLE_CD
+         FROM TB_SERVICE_TEAM_MEMBER M
+         LEFT JOIN TB_SERVICE_STAFF S ON M.STAFF_NO = S.STAFF_NO
+        WHERE M.DEL_YN = 'N'`
+    );
+    const enrichedTeams = (teamList || []).map((tm) => ({
+      ...tm,
+      members: (members || []).filter((m) => m.TEAM_NO === tm.TEAM_NO),
+    }));
+    const kpi = {
+      totalStaff: enrichedStaff.length,
+      activeStaff: enrichedStaff.filter((s) => s.WORK_STATUS === 'ACTIVE' || s.WORK_STATUS === '재직').length,
+      leaveStaff: enrichedStaff.filter((s) => s.WORK_STATUS === 'LEAVE' || s.WORK_STATUS === '휴직').length,
+      totalTeams: enrichedTeams.length,
+      totalCerts: (certs || []).filter((c) => enrichedStaff.some((s) => s.STAFF_NO === c.OWNER_NO)).length,
+    };
+    return res.status(200).json({ success: true, data: { staffList: enrichedStaff, teamList: enrichedTeams, kpi } });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err?.message || '조회 오류' });
+  }
+});
+
+app.post('/api/srvc/myp/020200/staff', async (req, res) => {
+  try {
+    const { serviceUserNo, STAFF_NM, PHONE_NO, EMAIL, ROLE_CD, WORK_STATUS, JOIN_DT, MEMO, specialties } = req.body || {};
+    const now = new Date();
+    const ym = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const prefix = `L${ym}`;
+    const maxRows = await executeQuery(
+      `SELECT MAX(CAST(SUBSTRING(STAFF_NO, 8) AS UNSIGNED)) AS maxSeq FROM TB_SERVICE_STAFF WHERE STAFF_NO LIKE ?`,
+      [`${prefix}%`]
+    );
+    const nextSeq = Number(maxRows?.[0]?.maxSeq || 0) + 1;
+    const staffNo = `${prefix}${String(nextSeq).padStart(5, '0')}`;
+    await executeQuery(
+      `INSERT INTO TB_SERVICE_STAFF (STAFF_NO, USER_NO, TEAM_NO, STAFF_ROLE_CD, STAFF_NM, STAFF_TEL, CERT_MEMO, USE_YN, REG_ID, MOD_ID)
+       VALUES (?, ?, NULL, ?, ?, ?, ?, 'Y', ?, ?)`,
+      [staffNo, serviceUserNo, ROLE_CD || 'MEMBER', STAFF_NM, PHONE_NO, MEMO || null, serviceUserNo, serviceUserNo]
+    );
+    if (Array.isArray(specialties)) {
+      for (const sp of specialties) {
+        await executeQuery(
+          `INSERT INTO TB_SERVICE_SPECIALTY (OWNER_TYPE, OWNER_NO, SPECIALTY_CD, DEL_YN) VALUES ('STAFF', ?, ?, 'N')`,
+          [staffNo, sp]
+        );
+      }
+    }
+    return res.status(200).json({ success: true, data: { STAFF_NO: staffNo } });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err?.message || '직원 등록 오류' });
+  }
+});
+
+app.delete('/api/srvc/myp/020200/staff/:staffNo', async (req, res) => {
+  try {
+    await executeQuery(`UPDATE TB_SERVICE_STAFF SET USE_YN = 'N' WHERE STAFF_NO = ?`, [req.params.staffNo]);
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err?.message });
+  }
+});
+
+app.get('/api/srvc/myp/020200/staff-detail', async (req, res) => {
+  try {
+    const staffNo = String(req.query.staffNo || '');
+    const specialties = await executeQuery(
+      `SELECT SPEC_SEQ, OWNER_TYPE, OWNER_NO, SPECIALTY_CD FROM TB_SERVICE_SPECIALTY WHERE OWNER_TYPE = 'STAFF' AND OWNER_NO = ? AND DEL_YN = 'N' ORDER BY SPEC_SEQ DESC`,
+      [staffNo]
+    );
+    const certs = await executeQuery(
+      `SELECT CERT_SEQ, OWNER_TYPE, OWNER_NO, DOC_TYPE_CD, CUSTOM_CERT_NM, ISSUER_NM, ISSUED_YM FROM TB_SERVICE_CERT WHERE OWNER_TYPE = 'STAFF' AND OWNER_NO = ? AND DEL_YN = 'N' ORDER BY CERT_SEQ DESC`,
+      [staffNo]
+    );
+    return res.status(200).json({ success: true, data: { specialties, certs } });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err?.message });
+  }
+});
+
+app.post('/api/srvc/myp/020200/specialty', async (req, res) => {
+  try {
+    const { ownerType = 'STAFF', ownerNo, specialtyCd } = req.body || {};
+    const dup = await executeQuery(
+      `SELECT SPEC_SEQ FROM TB_SERVICE_SPECIALTY WHERE OWNER_TYPE = ? AND OWNER_NO = ? AND SPECIALTY_CD = ? AND DEL_YN = 'N' LIMIT 1`,
+      [ownerType, ownerNo, specialtyCd]
+    );
+    if (dup?.length > 0) {
+      return res.status(400).json({ success: false, message: '이미 등록된 전문분야입니다.' });
+    }
+    await executeQuery(
+      `INSERT INTO TB_SERVICE_SPECIALTY (OWNER_TYPE, OWNER_NO, SPECIALTY_CD, DEL_YN) VALUES (?, ?, ?, 'N')`,
+      [ownerType, ownerNo, specialtyCd]
+    );
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err?.message });
+  }
+});
+
+app.delete('/api/srvc/myp/020200/specialty/:specSeq', async (req, res) => {
+  try {
+    await executeQuery(`UPDATE TB_SERVICE_SPECIALTY SET DEL_YN = 'Y' WHERE SPEC_SEQ = ?`, [req.params.specSeq]);
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err?.message });
+  }
+});
+
+app.post('/api/srvc/myp/020200/cert', async (req, res) => {
+  try {
+    const { ownerType = 'STAFF', ownerNo, srvcNo, DOC_TYPE_CD, CUSTOM_CERT_NM, ISSUER_NM, ISSUED_YM } = req.body || {};
+    const dup = await executeQuery(
+      `SELECT CERT_SEQ FROM TB_SERVICE_CERT WHERE OWNER_TYPE = ? AND OWNER_NO = ? AND COALESCE(DOC_TYPE_CD,'') = ? AND COALESCE(CUSTOM_CERT_NM,'') = ? AND DEL_YN = 'N' LIMIT 1`,
+      [ownerType, ownerNo, DOC_TYPE_CD || '', CUSTOM_CERT_NM || '']
+    );
+    if (dup?.length > 0) {
+      return res.status(400).json({ success: false, message: '이미 등록된 자격·수료·경력입니다.' });
+    }
+    await executeQuery(
+      `INSERT INTO TB_SERVICE_CERT (SRVC_NO, OWNER_TYPE, OWNER_NO, DOC_TYPE_CD, CUSTOM_CERT_NM, ISSUER_NM, ISSUED_YM, DEL_YN) VALUES (?, ?, ?, ?, ?, ?, ?, 'N')`,
+      [srvcNo || ownerNo, ownerType, ownerNo, DOC_TYPE_CD || 'LICENSE', CUSTOM_CERT_NM, ISSUER_NM || null, ISSUED_YM || null]
+    );
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err?.message });
+  }
+});
+
+app.delete('/api/srvc/myp/020200/cert/:certSeq', async (req, res) => {
+  try {
+    await executeQuery(`UPDATE TB_SERVICE_CERT SET DEL_YN = 'Y' WHERE CERT_SEQ = ?`, [req.params.certSeq]);
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err?.message });
+  }
+});
+
+app.post('/api/srvc/myp/020200/team', async (req, res) => {
+  try {
+    const { serviceUserNo, TEAM_NM, TEAM_DESC, LEADER_STAFF_NO, memberStaffNos } = req.body || {};
+    const now = new Date();
+    const ym = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const prefix = `TM${ym}`;
+    const maxRows = await executeQuery(
+      `SELECT MAX(CAST(SUBSTRING(TEAM_NO, 9) AS UNSIGNED)) AS maxSeq FROM TB_SERVICE_TEAM WHERE TEAM_NO LIKE ?`,
+      [`${prefix}%`]
+    );
+    const nextSeq = Number(maxRows?.[0]?.maxSeq || 0) + 1;
+    const teamNo = `${prefix}${String(nextSeq).padStart(5, '0')}`;
+    await executeQuery(
+      `INSERT INTO TB_SERVICE_TEAM (TEAM_NO, USER_NO, TEAM_NM, TEAM_LEADER_STAFF_NO, TEAM_DESC, USE_YN, REG_ID, MOD_ID) VALUES (?, ?, ?, ?, ?, 'Y', ?, ?)`,
+      [teamNo, serviceUserNo, TEAM_NM, LEADER_STAFF_NO || null, TEAM_DESC || null, serviceUserNo, serviceUserNo]
+    );
+    const membersToInsert = Array.from(new Set([LEADER_STAFF_NO, ...(Array.isArray(memberStaffNos) ? memberStaffNos : [])].filter(Boolean)));
+    for (const sNo of membersToInsert) {
+      await executeQuery(
+        `INSERT INTO TB_SERVICE_TEAM_MEMBER (TEAM_NO, STAFF_NO, IS_LEADER_YN, DEL_YN) VALUES (?, ?, ?, 'N')`,
+        [teamNo, sNo, sNo === LEADER_STAFF_NO ? 'Y' : 'N']
+      );
+    }
+    return res.status(200).json({ success: true, data: { TEAM_NO: teamNo } });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err?.message });
+  }
+});
+
+app.delete('/api/srvc/myp/020200/team/:teamNo', async (req, res) => {
+  try {
+    await executeQuery(`UPDATE TB_SERVICE_TEAM SET USE_YN = 'N' WHERE TEAM_NO = ?`, [req.params.teamNo]);
+    await executeQuery(`UPDATE TB_SERVICE_TEAM_MEMBER SET DEL_YN = 'Y' WHERE TEAM_NO = ?`, [req.params.teamNo]);
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err?.message });
+  }
 });
 
 const server = app.listen(PORT, () => {

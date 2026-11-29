@@ -9887,6 +9887,406 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
   );
 }
 
+function WebSrvcMyp020200({ userInfo }) {
+  const serviceUserNo = userInfo?.USER_NO || '';
+  const [activeTab, setActiveTab] = useState('STAFF');
+  const [staffList, setStaffList] = useState([]);
+  const [teamList, setTeamList] = useState([]);
+  const [kpi, setKpi] = useState({ totalStaff: 0, activeStaff: 0, leaveStaff: 0, totalTeams: 0, totalCerts: 0 });
+  const [expandedStaffNo, setExpandedStaffNo] = useState(null);
+  const [staffSpecs, setStaffSpecs] = useState([]);
+  const [staffCerts, setStaffCerts] = useState([]);
+  const [toastMsg, setToastMsg] = useState('');
+  const [searchKw, setSearchKw] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [staffForm, setStaffForm] = useState({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', MEMO: '', specialties: ['입주청소'] });
+  const [teamForm, setTeamForm] = useState({ TEAM_NM: '', TEAM_DESC: '', LEADER_STAFF_NO: '', memberStaffNos: [] });
+  const [specCd, setSpecCd] = useState('입주·이사 청소');
+  const [certForm, setCertForm] = useState({ DOC_TYPE_CD: 'LICENSE', CUSTOM_CERT_NM: '', ISSUER_NM: '', ISSUED_YM: '' });
+
+  const SPECIALTY_OPTIONS = ['입주청소', '준공청소', '고온스팀살균', '가전분해케어 (에어컨/세탁기)', '바닥 연마 및 왁스코팅', '외벽 및 고소작업 유리창'];
+
+  const showToast = (msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(''), 3000); };
+  const loadAll = useCallback(async () => {
+    if (!serviceUserNo) return;
+    try {
+      const res = await fetch(`/api/srvc/myp/020200?serviceUserNo=${encodeURIComponent(serviceUserNo)}`);
+      const json = await res.json();
+      if (res.ok && json?.success) {
+        setStaffList(json.data?.staffList || []);
+        setTeamList(json.data?.teamList || []);
+        if (json.data?.kpi) setKpi(json.data.kpi);
+      }
+    } catch (e) { console.error(e); }
+  }, [serviceUserNo]);
+
+  const loadStaffDetail = useCallback(async (staffNo) => {
+    if (!staffNo) return;
+    try {
+      const res = await fetch(`/api/srvc/myp/020200/staff-detail?staffNo=${encodeURIComponent(staffNo)}`);
+      const json = await res.json();
+      if (res.ok && json?.success) {
+        setStaffSpecs(json.data?.specialties || []);
+        setStaffCerts(json.data?.certs || []);
+      }
+    } catch (e) { console.error(e); }
+  }, []);
+
+  useEffect(() => { loadAll(); }, [loadAll]);
+  useEffect(() => { if (expandedStaffNo) loadStaffDetail(expandedStaffNo); }, [expandedStaffNo, loadStaffDetail]);
+
+  const toggleFormSpec = (sp) => {
+    setStaffForm((prev) => ({
+      ...prev,
+      specialties: prev.specialties.includes(sp) ? prev.specialties.filter((x) => x !== sp) : [...prev.specialties, sp],
+    }));
+  };
+
+  const handleCreateStaff = async (e) => {
+    e.preventDefault();
+    if (!staffForm.STAFF_NM || !staffForm.PHONE_NO) { showToast('직원명과 연락처를 입력하세요.'); return; }
+    const res = await fetch('/api/srvc/myp/020200/staff', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ serviceUserNo, ...staffForm }),
+    });
+    const json = await res.json();
+    if (res.ok && json?.success) {
+      showToast(`신규 직원 [${staffForm.STAFF_NM} / ${json.data?.STAFF_NO}]님이 등록되었습니다.`);
+      setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', MEMO: '', specialties: ['입주청소'] });
+      loadAll();
+    } else showToast(json?.message || '직원 등록 실패');
+  };
+
+  const handleDeleteStaff = async (staffNo) => {
+    const res = await fetch(`/api/srvc/myp/020200/staff/${encodeURIComponent(staffNo)}`, { method: 'DELETE' });
+    if (res.ok) {
+      showToast('직원이 논리 삭제(DEL_YN=Y) 되었습니다.');
+      if (expandedStaffNo === staffNo) setExpandedStaffNo(null);
+      loadAll();
+    }
+  };
+
+  const handleAddSpec = async () => {
+    if (!expandedStaffNo) return;
+    const res = await fetch('/api/srvc/myp/020200/specialty', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ownerType: 'STAFF', ownerNo: expandedStaffNo, specialtyCd: specCd }),
+    });
+    const json = await res.json();
+    if (res.ok && json?.success) { showToast('전문 분야가 추가되었습니다.'); loadStaffDetail(expandedStaffNo); loadAll(); }
+    else showToast(json?.message || '이미 등록된 전문분야입니다.');
+  };
+
+  const handleDeleteSpec = async (specSeq) => {
+    const res = await fetch(`/api/srvc/myp/020200/specialty/${specSeq}`, { method: 'DELETE' });
+    if (res.ok) { showToast('전문분야가 삭제(DEL_YN=Y) 되었습니다.'); loadStaffDetail(expandedStaffNo); loadAll(); }
+  };
+
+  const handleAddCert = async () => {
+    if (!expandedStaffNo || !certForm.CUSTOM_CERT_NM) { showToast('자격증/수료증/경력명을 입력하세요.'); return; }
+    const res = await fetch('/api/srvc/myp/020200/cert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ownerType: 'STAFF', ownerNo: expandedStaffNo, srvcNo: serviceUserNo, ...certForm }),
+    });
+    const json = await res.json();
+    if (res.ok && json?.success) {
+      showToast('자격·수료·경력이 등록되었습니다.');
+      setCertForm({ DOC_TYPE_CD: 'LICENSE', CUSTOM_CERT_NM: '', ISSUER_NM: '', ISSUED_YM: '' });
+      loadStaffDetail(expandedStaffNo);
+      loadAll();
+    } else showToast(json?.message || '중복된 내역입니다.');
+  };
+
+  const handleDeleteCert = async (certSeq) => {
+    const res = await fetch(`/api/srvc/myp/020200/cert/${certSeq}`, { method: 'DELETE' });
+    if (res.ok) { showToast('자격·수료·경력이 삭제(DEL_YN=Y) 되었습니다.'); loadStaffDetail(expandedStaffNo); loadAll(); }
+  };
+
+  const toggleTeamMember = (staffNo) => {
+    setTeamForm((prev) => ({
+      ...prev,
+      memberStaffNos: prev.memberStaffNos.includes(staffNo) ? prev.memberStaffNos.filter((x) => x !== staffNo) : [...prev.memberStaffNos, staffNo],
+    }));
+  };
+
+  const handleCreateTeam = async (e) => {
+    e.preventDefault();
+    if (!teamForm.TEAM_NM) { showToast('팀명을 입력하세요.'); return; }
+    const res = await fetch('/api/srvc/myp/020200/team', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ serviceUserNo, ...teamForm }),
+    });
+    const json = await res.json();
+    if (res.ok && json?.success) {
+      showToast(`시공 팀 [${teamForm.TEAM_NM} / ${json.data?.TEAM_NO}]이 등록되었습니다.`);
+      setTeamForm({ TEAM_NM: '', TEAM_DESC: '', LEADER_STAFF_NO: '', memberStaffNos: [] });
+      loadAll();
+    } else showToast(json?.message || '팀 등록 실패');
+  };
+
+  const handleDeleteTeam = async (teamNo) => {
+    const res = await fetch(`/api/srvc/myp/020200/team/${encodeURIComponent(teamNo)}`, { method: 'DELETE' });
+    if (res.ok) { showToast('팀이 삭제(DEL_YN=Y) 되었습니다.'); loadAll(); }
+  };
+
+  const filteredStaff = staffList.filter((st) => {
+    if (searchKw && !`${st.STAFF_NM}${st.PHONE_NO}${st.STAFF_NO}`.includes(searchKw)) return false;
+    if (roleFilter && st.ROLE_CD !== roleFilter) return false;
+    if (statusFilter && st.WORK_STATUS !== statusFilter) return false;
+    return true;
+  });
+
+  return (
+    <main className="flex-1 w-full max-w-[1440px] mx-auto px-8 py-8 pt-[96px] flex flex-col gap-8">
+      {toastMsg && (
+        <div className="fixed top-20 right-8 z-[100] flex items-center gap-3 bg-white px-5 py-3.5 rounded-xl shadow-xl border border-slate-200 border-l-4 border-l-primary">
+          <span className="material-symbols-outlined text-primary text-[22px]">check_circle</span>
+          <span className="text-sm font-semibold text-slate-900">{toastMsg}</span>
+        </div>
+      )}
+
+      {/* 페이지 헤더 & 탭 네비게이션 */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-slate-200">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-primary border border-primary/20 tracking-wider">WEB-SRVC-MYP-020200</span>
+            <span className="text-slate-300">•</span>
+            <span className="text-xs font-medium text-slate-500">시공사 마이페이지</span>
+          </div>
+          <h1 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">시공사 직원/팀 관리</h1>
+          <p className="text-sm text-slate-500">현장 시공 인력 및 프로젝트 전담 팀을 구성하고 각 직원의 전문 분야와 자격·수료 내역을 통합 관리합니다.</p>
+        </div>
+        <div className="inline-flex p-1 bg-slate-200/80 rounded-xl border border-slate-300/60 shadow-inner self-start md:self-auto">
+          <button type="button" onClick={() => setActiveTab('STAFF')} className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all cursor-pointer ${activeTab === 'STAFF' ? 'bg-primary text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>
+            <span className="material-symbols-outlined text-[18px]">badge</span>
+            <span>시공사 직원 등록</span>
+          </button>
+          <button type="button" onClick={() => setActiveTab('TEAM')} className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all cursor-pointer ${activeTab === 'TEAM' ? 'bg-primary text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>
+            <span className="material-symbols-outlined text-[18px]">group_add</span>
+            <span>시공사 팀 만들기</span>
+          </button>
+        </div>
+      </div>
+
+      {activeTab === 'STAFF' ? (
+        <div className="flex flex-col gap-8">
+          {/* 1. 4열 KPI 요약 바 */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-slate-500">전체 등록 직원</span>
+                <div className="flex items-baseline gap-2"><span className="text-2xl font-bold text-slate-900">{kpi.totalStaff}</span><span className="text-sm text-slate-500">명</span></div>
+                <div className="text-[11px] text-slate-500 font-medium">재직 {kpi.activeStaff}명 / 휴직 {kpi.leaveStaff}명</div>
+              </div>
+              <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-primary"><span className="material-symbols-outlined text-[26px]">groups</span></div>
+            </div>
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-slate-500">구성 완료 팀</span>
+                <div className="flex items-baseline gap-2"><span className="text-2xl font-bold text-slate-900">{kpi.totalTeams}</span><span className="text-sm text-slate-500">개 팀</span></div>
+                <div className="text-[11px] text-slate-500 truncate">청약 배정 가능 팀</div>
+              </div>
+              <div className="w-12 h-12 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600"><span className="material-symbols-outlined text-[26px]">diversity_3</span></div>
+            </div>
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-slate-500">보유 자격·수료·경력</span>
+                <div className="flex items-baseline gap-2"><span className="text-2xl font-bold text-emerald-600">{kpi.totalCerts}</span><span className="text-sm text-slate-500">건</span></div>
+                <div className="text-[11px] text-emerald-700 font-semibold">논리 삭제/재등록 지원</div>
+              </div>
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600"><span className="material-symbols-outlined text-[26px]">workspace_premium</span></div>
+            </div>
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-slate-500">재직 가동 인원</span>
+                <div className="flex items-baseline gap-2"><span className="text-2xl font-bold text-slate-900">{kpi.activeStaff}</span><span className="text-sm text-slate-500">명</span></div>
+                <div className="text-[11px] text-primary font-semibold">가동률 {kpi.totalStaff ? Math.round((kpi.activeStaff / kpi.totalStaff) * 100) : 0}%</div>
+              </div>
+              <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700"><span className="material-symbols-outlined text-[26px]">engineering</span></div>
+            </div>
+          </section>
+
+          {/* 2. 상단: 신규 직원 등록 3열 폼 */}
+          <section className="bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-6">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-primary"><span className="material-symbols-outlined text-[20px]">person_add</span></div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">신규 직원 등록</h2>
+                  <p className="text-xs text-slate-500">시공 현장 및 청약에 투입될 기술인력의 기본 인적사항을 입력하세요. (직원번호 L+YYYYMM+순번 자동 채번)</p>
+                </div>
+              </div>
+              <span className="text-xs text-rose-500 font-semibold">* 필수 입력 항목</span>
+            </div>
+            <form onSubmit={handleCreateStaff} className="flex flex-col gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">직원명 *</label><input value={staffForm.STAFF_NM} onChange={(e) => setStaffForm({ ...staffForm, STAFF_NM: e.target.value })} placeholder="예: 송민우" className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">연락처 *</label><input value={staffForm.PHONE_NO} onChange={(e) => setStaffForm({ ...staffForm, PHONE_NO: e.target.value })} placeholder="010-0000-0000" className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">이메일</label><input value={staffForm.EMAIL} onChange={(e) => setStaffForm({ ...staffForm, EMAIL: e.target.value })} placeholder="partner@cleanpartner.kr" className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">직책 *</label><select value={staffForm.ROLE_CD} onChange={(e) => setStaffForm({ ...staffForm, ROLE_CD: e.target.value })} className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200"><option value="WORKER">작업자</option><option value="LEADER">팀장</option><option value="ADMIN">관리자</option></select></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">재직상태 *</label><select value={staffForm.WORK_STATUS} onChange={(e) => setStaffForm({ ...staffForm, WORK_STATUS: e.target.value })} className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200"><option value="ACTIVE">재직</option><option value="LEAVE">휴직</option><option value="RETIRED">퇴사</option></select></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">입사일</label><input type="date" value={staffForm.JOIN_DT} onChange={(e) => setStaffForm({ ...staffForm, JOIN_DT: e.target.value })} className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="text-xs font-semibold text-slate-800">주력 시공 분야 (중복 선택 가능)</label>
+                <div className="flex flex-wrap gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  {SPECIALTY_OPTIONS.map((sp) => (
+                    <label key={sp} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${staffForm.specialties.includes(sp) ? 'border-primary bg-blue-50 text-primary' : 'border-slate-200 bg-white text-slate-700'}`}>
+                      <input type="checkbox" checked={staffForm.specialties.includes(sp)} onChange={() => toggleFormSpec(sp)} className="w-3.5 h-3.5 rounded text-primary" />
+                      <span>{sp}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">비고 (기술 역량 및 장비 숙련도)</label><input value={staffForm.MEMO} onChange={(e) => setStaffForm({ ...staffForm, MEMO: e.target.value })} placeholder="예: 바닥 폴리싱 및 연마 광택기 조작 가능" className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+                <button type="button" onClick={() => setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', MEMO: '', specialties: ['입주청소'] })} className="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">초기화</button>
+                <button type="submit" className="px-6 py-2.5 rounded-xl bg-primary text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"><span className="material-symbols-outlined text-[18px]">how_to_reg</span><span>신규 직원 등록 완료</span></button>
+              </div>
+            </form>
+          </section>
+
+          {/* 3. 하단: 등록된 직원 목록 및 인라인 상세관리 */}
+          <section className="bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-base font-bold text-slate-900">등록된 직원 목록 및 상세 자격 관리</h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">총 {filteredStaff.length}명</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <input value={searchKw} onChange={(e) => setSearchKw(e.target.value)} placeholder="직원명, 연락처, 사번 검색" className="w-56 px-3 py-1.5 text-xs rounded-xl border border-slate-200" />
+                <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="text-xs px-3 py-1.5 rounded-xl border border-slate-200"><option value="">직책 전체</option><option value="LEADER">팀장</option><option value="ADMIN">관리자</option><option value="WORKER">작업자</option></select>
+                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="text-xs px-3 py-1.5 rounded-xl border border-slate-200"><option value="">재직상태 전체</option><option value="ACTIVE">재직</option><option value="LEAVE">휴직</option><option value="RETIRED">퇴사</option></select>
+              </div>
+            </div>
+            <div className="overflow-x-auto w-full rounded-xl border border-slate-200">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                    <th className="py-3 px-4 font-mono">직원번호</th><th className="py-3 px-4">직원명</th><th className="py-3 px-4">연락처</th><th className="py-3 px-3 text-center">직책</th><th className="py-3 px-3 text-center">재직상태</th><th className="py-3 px-4">전문분야</th><th className="py-3 px-4 text-center">자격·수료</th><th className="py-3 px-4 text-center font-mono">입사일</th><th className="py-3 px-4 text-right">관리 액션</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-xs">
+                  {filteredStaff.map((st) => (
+                    <React.Fragment key={st.STAFF_NO}>
+                      <tr className="hover:bg-slate-50">
+                        <td className="py-3.5 px-4 font-mono font-bold text-primary">{st.STAFF_NO}</td>
+                        <td className="py-3.5 px-4 font-bold text-slate-900">{st.STAFF_NM}</td>
+                        <td className="py-3.5 px-4 text-slate-600 font-mono">{st.PHONE_NO}</td>
+                        <td className="py-3.5 px-3 text-center"><span className="px-2 py-0.5 rounded-full bg-blue-50 text-primary font-bold text-[11px]">{st.ROLE_CD}</span></td>
+                        <td className="py-3.5 px-3 text-center"><span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">{st.WORK_STATUS}</span></td>
+                        <td className="py-3.5 px-4"><div className="flex gap-1 flex-wrap">{(st.specialties || []).map((sp) => (<span key={sp.SPEC_SEQ} className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px]">{sp.SPECIALTY_CD}</span>))}</div></td>
+                        <td className="py-3.5 px-4 text-center"><span className="font-semibold text-primary bg-blue-50 px-2.5 py-0.5 rounded-full text-[11px]">자격 {st.certCount || 0} / 수료 {st.completionCount || 0}</span></td>
+                        <td className="py-3.5 px-4 text-center font-mono text-slate-500">{st.JOIN_DT || '-'}</td>
+                        <td className="py-3.5 px-4 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button type="button" onClick={() => setExpandedStaffNo(expandedStaffNo === st.STAFF_NO ? null : st.STAFF_NO)} className="px-3 py-1 rounded-lg bg-blue-50 text-primary font-semibold text-[11px] cursor-pointer">상세관리</button>
+                            <button type="button" onClick={() => handleDeleteStaff(st.STAFF_NO)} className="p-1 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"><span className="material-symbols-outlined text-[18px]">delete</span></button>
+                          </div>
+                        </td>
+                      </tr>
+                      {expandedStaffNo === st.STAFF_NO && (
+                        <tr className="bg-slate-50/80">
+                          <td colSpan={9} className="p-5">
+                            <div className="bg-white rounded-xl p-5 border border-primary/20 shadow-sm grid grid-cols-1 lg:grid-cols-2 gap-6">
+                              <div className="flex flex-col gap-2.5">
+                                <label className="text-xs font-bold text-slate-900">청소용역 전문분야 설정 (N개 추가/논리삭제)</label>
+                                <div className="flex flex-wrap gap-1.5 p-2.5 bg-slate-50 border rounded-xl min-h-[44px]">
+                                  {staffSpecs.map((sp) => (
+                                    <span key={sp.SPEC_SEQ} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-primary font-semibold text-xs">
+                                      {sp.SPECIALTY_CD}
+                                      <button type="button" onClick={() => handleDeleteSpec(sp.SPEC_SEQ)} className="text-rose-500 font-bold cursor-pointer">×</button>
+                                    </span>
+                                  ))}
+                                </div>
+                                <div className="flex gap-2">
+                                  <select value={specCd} onChange={(e) => setSpecCd(e.target.value)} className="flex-1 text-xs px-3 py-2 rounded-xl border">{SPECIALTY_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}</select>
+                                  <button type="button" onClick={handleAddSpec} className="px-3.5 py-2 bg-slate-100 rounded-xl text-xs font-semibold cursor-pointer">+ 분야 추가</button>
+                                </div>
+                              </div>
+                              <div className="flex flex-col gap-2.5">
+                                <label className="text-xs font-bold text-slate-900">보유 자격증·수료증·경력 내역 (N개 추가/논리삭제)</label>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                  <select value={certForm.DOC_TYPE_CD} onChange={(e) => setCertForm({ ...certForm, DOC_TYPE_CD: e.target.value })} className="px-2 py-1.5 border rounded-xl text-xs"><option value="LICENSE">자격증</option><option value="COMPLETION">수료증</option><option value="CAREER">경력</option></select>
+                                  <input value={certForm.CUSTOM_CERT_NM} onChange={(e) => setCertForm({ ...certForm, CUSTOM_CERT_NM: e.target.value })} placeholder="자격/수료/경력명" className="px-2 py-1.5 border rounded-xl text-xs" />
+                                  <input value={certForm.ISSUER_NM} onChange={(e) => setCertForm({ ...certForm, ISSUER_NM: e.target.value })} placeholder="발급기관/근무처" className="px-2 py-1.5 border rounded-xl text-xs" />
+                                  <button type="button" onClick={handleAddCert} className="px-3 py-1.5 bg-primary text-white rounded-xl text-xs font-semibold cursor-pointer">등록</button>
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                  {staffCerts.map((ct) => (
+                                    <div key={ct.CERT_SEQ} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border text-xs">
+                                      <span><strong>[{ct.DOC_TYPE_CD}]</strong> {ct.CUSTOM_CERT_NM} ({ct.ISSUER_NM || '-'})</span>
+                                      <button type="button" onClick={() => handleDeleteCert(ct.CERT_SEQ)} className="text-rose-600 font-semibold cursor-pointer">삭제</button>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-8">
+          <section className="bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-6">
+            <h2 className="text-base font-bold text-slate-900">팀 구성 및 신규 팀 등록</h2>
+            <form onSubmit={handleCreateTeam} className="flex flex-col gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">팀명 *</label><input value={teamForm.TEAM_NM} onChange={(e) => setTeamForm({ ...teamForm, TEAM_NM: e.target.value })} placeholder="예: 입주클린 1팀" className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">지휘 팀장 선택</label><select value={teamForm.LEADER_STAFF_NO} onChange={(e) => setTeamForm({ ...teamForm, LEADER_STAFF_NO: e.target.value })} className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200"><option value="">팀장 선택</option>{staffList.map((st) => <option key={st.STAFF_NO} value={st.STAFF_NO}>{st.STAFF_NM} [{st.STAFF_NO}]</option>)}</select></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">주력 분야 및 팀 설명</label><input value={teamForm.TEAM_DESC} onChange={(e) => setTeamForm({ ...teamForm, TEAM_DESC: e.target.value })} placeholder="예: 아파트 입주청소 전담" className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
+              </div>
+              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                <div className="flex items-center justify-between"><span className="text-xs font-bold text-slate-800">팀원 다중 선택 (등록된 직원 명부)</span><span className="text-xs font-bold text-primary">선택된 팀원 수: {teamForm.memberStaffNos.length}명</span></div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                  {staffList.map((st) => (
+                    <label key={st.STAFF_NO} className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                      <input type="checkbox" checked={teamForm.memberStaffNos.includes(st.STAFF_NO)} onChange={() => toggleTeamMember(st.STAFF_NO)} className="w-4 h-4 rounded text-primary" />
+                      <div className="flex flex-col"><span className="text-xs font-bold text-slate-900">{st.STAFF_NM} ({st.ROLE_CD})</span><span className="text-[10px] font-mono text-slate-500">{st.STAFF_NO}</span></div>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="flex justify-end"><button type="submit" className="px-6 py-2.5 rounded-xl bg-primary text-white text-xs font-bold cursor-pointer">신규 팀 등록 완료</button></div>
+            </form>
+          </section>
+
+          <section className="bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-6">
+            <h2 className="text-base font-bold text-slate-900">등록된 시공 팀 목록 (총 {teamList.length}개 팀)</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {teamList.map((tm) => (
+                <div key={tm.TEAM_NO} className="bg-slate-50 rounded-xl p-5 border border-slate-200 flex flex-col justify-between gap-4">
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2"><span className="px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-blue-50 text-primary">{tm.TEAM_NO}</span><h3 className="text-sm font-bold text-slate-900">{tm.TEAM_NM}</h3></div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">운영 중</span>
+                    </div>
+                    <div className="text-xs text-slate-600">지휘 팀장: <strong>{tm.LEADER_STAFF_NO || '미지정'}</strong> · 팀원 {(tm.members || []).length}명</div>
+                    <div className="flex flex-wrap gap-1.5">{(tm.members || []).map((m) => (<span key={m.STAFF_NO} className="px-2.5 py-1 rounded-lg bg-white border text-xs">{m.STAFF_NM || m.STAFF_NO} {m.IS_LEADER_YN === 'Y' ? '(팀장)' : '(팀원)'}</span>))}</div>
+                    <p className="text-xs text-slate-600 bg-white p-2.5 rounded-xl border">{tm.TEAM_DESC || '-'}</p>
+                  </div>
+                  <div className="flex justify-end pt-2 border-t"><button type="button" onClick={() => handleDeleteTeam(tm.TEAM_NO)} className="text-xs font-semibold text-rose-600 cursor-pointer">팀 삭제</button></div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+
 export default function WebClntCom010000({ onNavigate }) {
   // 1. 필수 상태 관리 (요구사항 명세 100% 반영)
   const [feedList, setFeedList] = useState([]);
@@ -9944,11 +10344,13 @@ export default function WebClntCom010000({ onNavigate }) {
           const userNo = parsed.USER_NO || parsed.userNo;
           const userNm = parsed.USER_NM || parsed.userNm;
           if (userNo && userNo !== 'GUEST') {
+            const roleCd = parsed.USER_ROLE_CD || parsed.userRoleCd || (String(userNo).startsWith('S') ? 'S' : (String(userNo).startsWith('C') ? 'C' : 'GUEST'));
             return {
               isGuest: false,
               ...parsed,
               USER_NO: userNo,
               USER_NM: userNm || '회원',
+              USER_ROLE_CD: roleCd,
             };
           }
         }
@@ -10326,7 +10728,9 @@ export default function WebClntCom010000({ onNavigate }) {
       {/* ====================================================================
           MAIN CONTENT (고객 C: WEB-CLNT-COM-010000 / 시공사 S: WEB-SRVC-COM-010000)
       ==================================================================== */}
-      {userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest && activeNavPath === 'WEB-SRVC-MYP-020100' ? (
+      {userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest && activeNavPath === 'WEB-SRVC-MYP-020200' ? (
+        <WebSrvcMyp020200 userInfo={userInfo} onNavigate={setActiveNavPath} />
+      ) : userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest && activeNavPath === 'WEB-SRVC-MYP-020100' ? (
         <WebSrvcMyp020100 userInfo={userInfo} onBack={() => setActiveNavPath('WEB-SRVC-COM-010000')} />
       ) : userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest ? (
         <WebSrvcCom010000 userInfo={userInfo} onNavigate={setActiveNavPath} onPartnerProfileLoaded={setPartnerHeaderProfile} />

@@ -233,3 +233,15 @@
 ## 수정 이력 (2026-11-29)
 - **내용:** `fetchLiveFeed` 성공 시 `lastLiveFeedUpdatedAt` 갱신 및 `데이터 다시 조회하기` 버튼 왼쪽에 최근 조회 시각 표시 추가
 - **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-29)
+- **내용:** 새로고침(`CTRL+SHIFT+R`, `CTRL+F5`) 시 `localStorage`/`sessionStorage`(`SSEULDAKGO_AUTH_USER`) 기반 `userInfo` 및 역할별 `activeNavPath`(`C` → `WEB-CLNT-COM-010200`, `S` → `WEB-SRVC-COM-010000`) 동기 복원 및 로그아웃 시 `WEB-CLNT-COM-010000` 공통 페이지 복귀 확인
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-30)
+- **내용:** 새로고침 시 `SSEULDAKGO_AUTH_USER` 복원 과정에서 `USER_ROLE_CD`가 누락되거나 `userRoleCd`로 저장된 경우 `S`/`C` 접두어 기준으로 `USER_ROLE_CD`를 정규화하여 시공사(`WEB-SRVC-COM-010000`) 및 고객(`WEB-CLNT-COM-010200`) 화면이 정상 유지되도록 수정
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`

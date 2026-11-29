@@ -7254,6 +7254,455 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
                 React.createElement("span", { className: "font-medium text-slate-700" }, "\uC6B4\uC601\uC0AC (\uC8FC)\uACF5\uAC04\uB2E4\uC6D0"))),
         toastMsg && (React.createElement("div", { className: "fixed bottom-16 right-6 z-50 bg-slate-900/90 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg border border-slate-700" }, toastMsg))));
 }
+function WebSrvcMyp020200({ userInfo }) {
+    const serviceUserNo = userInfo?.USER_NO || '';
+    const [activeTab, setActiveTab] = useState('STAFF');
+    const [staffList, setStaffList] = useState([]);
+    const [teamList, setTeamList] = useState([]);
+    const [kpi, setKpi] = useState({ totalStaff: 0, activeStaff: 0, leaveStaff: 0, totalTeams: 0, totalCerts: 0 });
+    const [expandedStaffNo, setExpandedStaffNo] = useState(null);
+    const [staffSpecs, setStaffSpecs] = useState([]);
+    const [staffCerts, setStaffCerts] = useState([]);
+    const [toastMsg, setToastMsg] = useState('');
+    const [searchKw, setSearchKw] = useState('');
+    const [roleFilter, setRoleFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState('');
+    const [staffForm, setStaffForm] = useState({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', MEMO: '', specialties: ['입주청소'] });
+    const [teamForm, setTeamForm] = useState({ TEAM_NM: '', TEAM_DESC: '', LEADER_STAFF_NO: '', memberStaffNos: [] });
+    const [specCd, setSpecCd] = useState('입주·이사 청소');
+    const [certForm, setCertForm] = useState({ DOC_TYPE_CD: 'LICENSE', CUSTOM_CERT_NM: '', ISSUER_NM: '', ISSUED_YM: '' });
+    const SPECIALTY_OPTIONS = ['입주청소', '준공청소', '고온스팀살균', '가전분해케어 (에어컨/세탁기)', '바닥 연마 및 왁스코팅', '외벽 및 고소작업 유리창'];
+    const showToast = (msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(''), 3000); };
+    const loadAll = useCallback(async () => {
+        if (!serviceUserNo)
+            return;
+        try {
+            const res = await fetch(`/api/srvc/myp/020200?serviceUserNo=${encodeURIComponent(serviceUserNo)}`);
+            const json = await res.json();
+            if (res.ok && json?.success) {
+                setStaffList(json.data?.staffList || []);
+                setTeamList(json.data?.teamList || []);
+                if (json.data?.kpi)
+                    setKpi(json.data.kpi);
+            }
+        }
+        catch (e) {
+            console.error(e);
+        }
+    }, [serviceUserNo]);
+    const loadStaffDetail = useCallback(async (staffNo) => {
+        if (!staffNo)
+            return;
+        try {
+            const res = await fetch(`/api/srvc/myp/020200/staff-detail?staffNo=${encodeURIComponent(staffNo)}`);
+            const json = await res.json();
+            if (res.ok && json?.success) {
+                setStaffSpecs(json.data?.specialties || []);
+                setStaffCerts(json.data?.certs || []);
+            }
+        }
+        catch (e) {
+            console.error(e);
+        }
+    }, []);
+    useEffect(() => { loadAll(); }, [loadAll]);
+    useEffect(() => { if (expandedStaffNo)
+        loadStaffDetail(expandedStaffNo); }, [expandedStaffNo, loadStaffDetail]);
+    const toggleFormSpec = (sp) => {
+        setStaffForm((prev) => ({
+            ...prev,
+            specialties: prev.specialties.includes(sp) ? prev.specialties.filter((x) => x !== sp) : [...prev.specialties, sp],
+        }));
+    };
+    const handleCreateStaff = async (e) => {
+        e.preventDefault();
+        if (!staffForm.STAFF_NM || !staffForm.PHONE_NO) {
+            showToast('직원명과 연락처를 입력하세요.');
+            return;
+        }
+        const res = await fetch('/api/srvc/myp/020200/staff', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ serviceUserNo, ...staffForm }),
+        });
+        const json = await res.json();
+        if (res.ok && json?.success) {
+            showToast(`신규 직원 [${staffForm.STAFF_NM} / ${json.data?.STAFF_NO}]님이 등록되었습니다.`);
+            setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', MEMO: '', specialties: ['입주청소'] });
+            loadAll();
+        }
+        else
+            showToast(json?.message || '직원 등록 실패');
+    };
+    const handleDeleteStaff = async (staffNo) => {
+        const res = await fetch(`/api/srvc/myp/020200/staff/${encodeURIComponent(staffNo)}`, { method: 'DELETE' });
+        if (res.ok) {
+            showToast('직원이 논리 삭제(DEL_YN=Y) 되었습니다.');
+            if (expandedStaffNo === staffNo)
+                setExpandedStaffNo(null);
+            loadAll();
+        }
+    };
+    const handleAddSpec = async () => {
+        if (!expandedStaffNo)
+            return;
+        const res = await fetch('/api/srvc/myp/020200/specialty', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ownerType: 'STAFF', ownerNo: expandedStaffNo, specialtyCd: specCd }),
+        });
+        const json = await res.json();
+        if (res.ok && json?.success) {
+            showToast('전문 분야가 추가되었습니다.');
+            loadStaffDetail(expandedStaffNo);
+            loadAll();
+        }
+        else
+            showToast(json?.message || '이미 등록된 전문분야입니다.');
+    };
+    const handleDeleteSpec = async (specSeq) => {
+        const res = await fetch(`/api/srvc/myp/020200/specialty/${specSeq}`, { method: 'DELETE' });
+        if (res.ok) {
+            showToast('전문분야가 삭제(DEL_YN=Y) 되었습니다.');
+            loadStaffDetail(expandedStaffNo);
+            loadAll();
+        }
+    };
+    const handleAddCert = async () => {
+        if (!expandedStaffNo || !certForm.CUSTOM_CERT_NM) {
+            showToast('자격증/수료증/경력명을 입력하세요.');
+            return;
+        }
+        const res = await fetch('/api/srvc/myp/020200/cert', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ownerType: 'STAFF', ownerNo: expandedStaffNo, srvcNo: serviceUserNo, ...certForm }),
+        });
+        const json = await res.json();
+        if (res.ok && json?.success) {
+            showToast('자격·수료·경력이 등록되었습니다.');
+            setCertForm({ DOC_TYPE_CD: 'LICENSE', CUSTOM_CERT_NM: '', ISSUER_NM: '', ISSUED_YM: '' });
+            loadStaffDetail(expandedStaffNo);
+            loadAll();
+        }
+        else
+            showToast(json?.message || '중복된 내역입니다.');
+    };
+    const handleDeleteCert = async (certSeq) => {
+        const res = await fetch(`/api/srvc/myp/020200/cert/${certSeq}`, { method: 'DELETE' });
+        if (res.ok) {
+            showToast('자격·수료·경력이 삭제(DEL_YN=Y) 되었습니다.');
+            loadStaffDetail(expandedStaffNo);
+            loadAll();
+        }
+    };
+    const toggleTeamMember = (staffNo) => {
+        setTeamForm((prev) => ({
+            ...prev,
+            memberStaffNos: prev.memberStaffNos.includes(staffNo) ? prev.memberStaffNos.filter((x) => x !== staffNo) : [...prev.memberStaffNos, staffNo],
+        }));
+    };
+    const handleCreateTeam = async (e) => {
+        e.preventDefault();
+        if (!teamForm.TEAM_NM) {
+            showToast('팀명을 입력하세요.');
+            return;
+        }
+        const res = await fetch('/api/srvc/myp/020200/team', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ serviceUserNo, ...teamForm }),
+        });
+        const json = await res.json();
+        if (res.ok && json?.success) {
+            showToast(`시공 팀 [${teamForm.TEAM_NM} / ${json.data?.TEAM_NO}]이 등록되었습니다.`);
+            setTeamForm({ TEAM_NM: '', TEAM_DESC: '', LEADER_STAFF_NO: '', memberStaffNos: [] });
+            loadAll();
+        }
+        else
+            showToast(json?.message || '팀 등록 실패');
+    };
+    const handleDeleteTeam = async (teamNo) => {
+        const res = await fetch(`/api/srvc/myp/020200/team/${encodeURIComponent(teamNo)}`, { method: 'DELETE' });
+        if (res.ok) {
+            showToast('팀이 삭제(DEL_YN=Y) 되었습니다.');
+            loadAll();
+        }
+    };
+    const filteredStaff = staffList.filter((st) => {
+        if (searchKw && !`${st.STAFF_NM}${st.PHONE_NO}${st.STAFF_NO}`.includes(searchKw))
+            return false;
+        if (roleFilter && st.ROLE_CD !== roleFilter)
+            return false;
+        if (statusFilter && st.WORK_STATUS !== statusFilter)
+            return false;
+        return true;
+    });
+    return (React.createElement("main", { className: "flex-1 w-full max-w-[1440px] mx-auto px-8 py-8 pt-[96px] flex flex-col gap-8" },
+        toastMsg && (React.createElement("div", { className: "fixed top-20 right-8 z-[100] flex items-center gap-3 bg-white px-5 py-3.5 rounded-xl shadow-xl border border-slate-200 border-l-4 border-l-primary" },
+            React.createElement("span", { className: "material-symbols-outlined text-primary text-[22px]" }, "check_circle"),
+            React.createElement("span", { className: "text-sm font-semibold text-slate-900" }, toastMsg))),
+        React.createElement("div", { className: "flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-slate-200" },
+            React.createElement("div", { className: "flex flex-col gap-1.5" },
+                React.createElement("div", { className: "flex items-center gap-2" },
+                    React.createElement("span", { className: "font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-primary border border-primary/20 tracking-wider" }, "WEB-SRVC-MYP-020200"),
+                    React.createElement("span", { className: "text-slate-300" }, "\u2022"),
+                    React.createElement("span", { className: "text-xs font-medium text-slate-500" }, "\uC2DC\uACF5\uC0AC \uB9C8\uC774\uD398\uC774\uC9C0")),
+                React.createElement("h1", { className: "text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight" }, "\uC2DC\uACF5\uC0AC \uC9C1\uC6D0/\uD300 \uAD00\uB9AC"),
+                React.createElement("p", { className: "text-sm text-slate-500" }, "\uD604\uC7A5 \uC2DC\uACF5 \uC778\uB825 \uBC0F \uD504\uB85C\uC81D\uD2B8 \uC804\uB2F4 \uD300\uC744 \uAD6C\uC131\uD558\uACE0 \uAC01 \uC9C1\uC6D0\uC758 \uC804\uBB38 \uBD84\uC57C\uC640 \uC790\uACA9\u00B7\uC218\uB8CC \uB0B4\uC5ED\uC744 \uD1B5\uD569 \uAD00\uB9AC\uD569\uB2C8\uB2E4.")),
+            React.createElement("div", { className: "inline-flex p-1 bg-slate-200/80 rounded-xl border border-slate-300/60 shadow-inner self-start md:self-auto" },
+                React.createElement("button", { type: "button", onClick: () => setActiveTab('STAFF'), className: `flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all cursor-pointer ${activeTab === 'STAFF' ? 'bg-primary text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}` },
+                    React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "badge"),
+                    React.createElement("span", null, "\uC2DC\uACF5\uC0AC \uC9C1\uC6D0 \uB4F1\uB85D")),
+                React.createElement("button", { type: "button", onClick: () => setActiveTab('TEAM'), className: `flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all cursor-pointer ${activeTab === 'TEAM' ? 'bg-primary text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}` },
+                    React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "group_add"),
+                    React.createElement("span", null, "\uC2DC\uACF5\uC0AC \uD300 \uB9CC\uB4E4\uAE30")))),
+        activeTab === 'STAFF' ? (React.createElement("div", { className: "flex flex-col gap-8" },
+            React.createElement("section", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" },
+                React.createElement("div", { className: "bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between" },
+                    React.createElement("div", { className: "flex flex-col gap-1" },
+                        React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, "\uC804\uCCB4 \uB4F1\uB85D \uC9C1\uC6D0"),
+                        React.createElement("div", { className: "flex items-baseline gap-2" },
+                            React.createElement("span", { className: "text-2xl font-bold text-slate-900" }, kpi.totalStaff),
+                            React.createElement("span", { className: "text-sm text-slate-500" }, "\uBA85")),
+                        React.createElement("div", { className: "text-[11px] text-slate-500 font-medium" },
+                            "\uC7AC\uC9C1 ",
+                            kpi.activeStaff,
+                            "\uBA85 / \uD734\uC9C1 ",
+                            kpi.leaveStaff,
+                            "\uBA85")),
+                    React.createElement("div", { className: "w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-primary" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[26px]" }, "groups"))),
+                React.createElement("div", { className: "bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between" },
+                    React.createElement("div", { className: "flex flex-col gap-1" },
+                        React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, "\uAD6C\uC131 \uC644\uB8CC \uD300"),
+                        React.createElement("div", { className: "flex items-baseline gap-2" },
+                            React.createElement("span", { className: "text-2xl font-bold text-slate-900" }, kpi.totalTeams),
+                            React.createElement("span", { className: "text-sm text-slate-500" }, "\uAC1C \uD300")),
+                        React.createElement("div", { className: "text-[11px] text-slate-500 truncate" }, "\uCCAD\uC57D \uBC30\uC815 \uAC00\uB2A5 \uD300")),
+                    React.createElement("div", { className: "w-12 h-12 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[26px]" }, "diversity_3"))),
+                React.createElement("div", { className: "bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between" },
+                    React.createElement("div", { className: "flex flex-col gap-1" },
+                        React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, "\uBCF4\uC720 \uC790\uACA9\u00B7\uC218\uB8CC\u00B7\uACBD\uB825"),
+                        React.createElement("div", { className: "flex items-baseline gap-2" },
+                            React.createElement("span", { className: "text-2xl font-bold text-emerald-600" }, kpi.totalCerts),
+                            React.createElement("span", { className: "text-sm text-slate-500" }, "\uAC74")),
+                        React.createElement("div", { className: "text-[11px] text-emerald-700 font-semibold" }, "\uB17C\uB9AC \uC0AD\uC81C/\uC7AC\uB4F1\uB85D \uC9C0\uC6D0")),
+                    React.createElement("div", { className: "w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[26px]" }, "workspace_premium"))),
+                React.createElement("div", { className: "bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between" },
+                    React.createElement("div", { className: "flex flex-col gap-1" },
+                        React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, "\uC7AC\uC9C1 \uAC00\uB3D9 \uC778\uC6D0"),
+                        React.createElement("div", { className: "flex items-baseline gap-2" },
+                            React.createElement("span", { className: "text-2xl font-bold text-slate-900" }, kpi.activeStaff),
+                            React.createElement("span", { className: "text-sm text-slate-500" }, "\uBA85")),
+                        React.createElement("div", { className: "text-[11px] text-primary font-semibold" },
+                            "\uAC00\uB3D9\uB960 ",
+                            kpi.totalStaff ? Math.round((kpi.activeStaff / kpi.totalStaff) * 100) : 0,
+                            "%")),
+                    React.createElement("div", { className: "w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[26px]" }, "engineering")))),
+            React.createElement("section", { className: "bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-6" },
+                React.createElement("div", { className: "flex items-center justify-between pb-4 border-b border-slate-200" },
+                    React.createElement("div", { className: "flex items-center gap-3" },
+                        React.createElement("div", { className: "w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-primary" },
+                            React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "person_add")),
+                        React.createElement("div", null,
+                            React.createElement("h2", { className: "text-base font-bold text-slate-900" }, "\uC2E0\uADDC \uC9C1\uC6D0 \uB4F1\uB85D"),
+                            React.createElement("p", { className: "text-xs text-slate-500" }, "\uC2DC\uACF5 \uD604\uC7A5 \uBC0F \uCCAD\uC57D\uC5D0 \uD22C\uC785\uB420 \uAE30\uC220\uC778\uB825\uC758 \uAE30\uBCF8 \uC778\uC801\uC0AC\uD56D\uC744 \uC785\uB825\uD558\uC138\uC694. (\uC9C1\uC6D0\uBC88\uD638 L+YYYYMM+\uC21C\uBC88 \uC790\uB3D9 \uCC44\uBC88)"))),
+                    React.createElement("span", { className: "text-xs text-rose-500 font-semibold" }, "* \uD544\uC218 \uC785\uB825 \uD56D\uBAA9")),
+                React.createElement("form", { onSubmit: handleCreateStaff, className: "flex flex-col gap-5" },
+                    React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" },
+                        React.createElement("div", { className: "flex flex-col gap-1.5" },
+                            React.createElement("label", { className: "text-xs font-semibold text-slate-800" }, "\uC9C1\uC6D0\uBA85 *"),
+                            React.createElement("input", { value: staffForm.STAFF_NM, onChange: (e) => setStaffForm({ ...staffForm, STAFF_NM: e.target.value }), placeholder: "\uC608: \uC1A1\uBBFC\uC6B0", className: "w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" })),
+                        React.createElement("div", { className: "flex flex-col gap-1.5" },
+                            React.createElement("label", { className: "text-xs font-semibold text-slate-800" }, "\uC5F0\uB77D\uCC98 *"),
+                            React.createElement("input", { value: staffForm.PHONE_NO, onChange: (e) => setStaffForm({ ...staffForm, PHONE_NO: e.target.value }), placeholder: "010-0000-0000", className: "w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" })),
+                        React.createElement("div", { className: "flex flex-col gap-1.5" },
+                            React.createElement("label", { className: "text-xs font-semibold text-slate-800" }, "\uC774\uBA54\uC77C"),
+                            React.createElement("input", { value: staffForm.EMAIL, onChange: (e) => setStaffForm({ ...staffForm, EMAIL: e.target.value }), placeholder: "partner@cleanpartner.kr", className: "w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" })),
+                        React.createElement("div", { className: "flex flex-col gap-1.5" },
+                            React.createElement("label", { className: "text-xs font-semibold text-slate-800" }, "\uC9C1\uCC45 *"),
+                            React.createElement("select", { value: staffForm.ROLE_CD, onChange: (e) => setStaffForm({ ...staffForm, ROLE_CD: e.target.value }), className: "w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" },
+                                React.createElement("option", { value: "WORKER" }, "\uC791\uC5C5\uC790"),
+                                React.createElement("option", { value: "LEADER" }, "\uD300\uC7A5"),
+                                React.createElement("option", { value: "ADMIN" }, "\uAD00\uB9AC\uC790"))),
+                        React.createElement("div", { className: "flex flex-col gap-1.5" },
+                            React.createElement("label", { className: "text-xs font-semibold text-slate-800" }, "\uC7AC\uC9C1\uC0C1\uD0DC *"),
+                            React.createElement("select", { value: staffForm.WORK_STATUS, onChange: (e) => setStaffForm({ ...staffForm, WORK_STATUS: e.target.value }), className: "w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" },
+                                React.createElement("option", { value: "ACTIVE" }, "\uC7AC\uC9C1"),
+                                React.createElement("option", { value: "LEAVE" }, "\uD734\uC9C1"),
+                                React.createElement("option", { value: "RETIRED" }, "\uD1F4\uC0AC"))),
+                        React.createElement("div", { className: "flex flex-col gap-1.5" },
+                            React.createElement("label", { className: "text-xs font-semibold text-slate-800" }, "\uC785\uC0AC\uC77C"),
+                            React.createElement("input", { type: "date", value: staffForm.JOIN_DT, onChange: (e) => setStaffForm({ ...staffForm, JOIN_DT: e.target.value }), className: "w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" }))),
+                    React.createElement("div", { className: "flex flex-col gap-2" },
+                        React.createElement("label", { className: "text-xs font-semibold text-slate-800" }, "\uC8FC\uB825 \uC2DC\uACF5 \uBD84\uC57C (\uC911\uBCF5 \uC120\uD0DD \uAC00\uB2A5)"),
+                        React.createElement("div", { className: "flex flex-wrap gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200" }, SPECIALTY_OPTIONS.map((sp) => (React.createElement("label", { key: sp, className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${staffForm.specialties.includes(sp) ? 'border-primary bg-blue-50 text-primary' : 'border-slate-200 bg-white text-slate-700'}` },
+                            React.createElement("input", { type: "checkbox", checked: staffForm.specialties.includes(sp), onChange: () => toggleFormSpec(sp), className: "w-3.5 h-3.5 rounded text-primary" }),
+                            React.createElement("span", null, sp)))))),
+                    React.createElement("div", { className: "flex flex-col gap-1.5" },
+                        React.createElement("label", { className: "text-xs font-semibold text-slate-800" }, "\uBE44\uACE0 (\uAE30\uC220 \uC5ED\uB7C9 \uBC0F \uC7A5\uBE44 \uC219\uB828\uB3C4)"),
+                        React.createElement("input", { value: staffForm.MEMO, onChange: (e) => setStaffForm({ ...staffForm, MEMO: e.target.value }), placeholder: "\uC608: \uBC14\uB2E5 \uD3F4\uB9AC\uC2F1 \uBC0F \uC5F0\uB9C8 \uAD11\uD0DD\uAE30 \uC870\uC791 \uAC00\uB2A5", className: "w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" })),
+                    React.createElement("div", { className: "flex items-center justify-end gap-3 pt-3 border-t border-slate-200" },
+                        React.createElement("button", { type: "button", onClick: () => setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', MEMO: '', specialties: ['입주청소'] }), className: "px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer" }, "\uCD08\uAE30\uD654"),
+                        React.createElement("button", { type: "submit", className: "px-6 py-2.5 rounded-xl bg-primary text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer" },
+                            React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "how_to_reg"),
+                            React.createElement("span", null, "\uC2E0\uADDC \uC9C1\uC6D0 \uB4F1\uB85D \uC644\uB8CC"))))),
+            React.createElement("section", { className: "bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-5" },
+                React.createElement("div", { className: "flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-200" },
+                    React.createElement("div", { className: "flex items-center gap-2.5" },
+                        React.createElement("h2", { className: "text-base font-bold text-slate-900" }, "\uB4F1\uB85D\uB41C \uC9C1\uC6D0 \uBAA9\uB85D \uBC0F \uC0C1\uC138 \uC790\uACA9 \uAD00\uB9AC"),
+                        React.createElement("span", { className: "px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200" },
+                            "\uCD1D ",
+                            filteredStaff.length,
+                            "\uBA85")),
+                    React.createElement("div", { className: "flex flex-wrap items-center gap-2.5" },
+                        React.createElement("input", { value: searchKw, onChange: (e) => setSearchKw(e.target.value), placeholder: "\uC9C1\uC6D0\uBA85, \uC5F0\uB77D\uCC98, \uC0AC\uBC88 \uAC80\uC0C9", className: "w-56 px-3 py-1.5 text-xs rounded-xl border border-slate-200" }),
+                        React.createElement("select", { value: roleFilter, onChange: (e) => setRoleFilter(e.target.value), className: "text-xs px-3 py-1.5 rounded-xl border border-slate-200" },
+                            React.createElement("option", { value: "" }, "\uC9C1\uCC45 \uC804\uCCB4"),
+                            React.createElement("option", { value: "LEADER" }, "\uD300\uC7A5"),
+                            React.createElement("option", { value: "ADMIN" }, "\uAD00\uB9AC\uC790"),
+                            React.createElement("option", { value: "WORKER" }, "\uC791\uC5C5\uC790")),
+                        React.createElement("select", { value: statusFilter, onChange: (e) => setStatusFilter(e.target.value), className: "text-xs px-3 py-1.5 rounded-xl border border-slate-200" },
+                            React.createElement("option", { value: "" }, "\uC7AC\uC9C1\uC0C1\uD0DC \uC804\uCCB4"),
+                            React.createElement("option", { value: "ACTIVE" }, "\uC7AC\uC9C1"),
+                            React.createElement("option", { value: "LEAVE" }, "\uD734\uC9C1"),
+                            React.createElement("option", { value: "RETIRED" }, "\uD1F4\uC0AC")))),
+                React.createElement("div", { className: "overflow-x-auto w-full rounded-xl border border-slate-200" },
+                    React.createElement("table", { className: "w-full text-left border-collapse" },
+                        React.createElement("thead", null,
+                            React.createElement("tr", { className: "bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase" },
+                                React.createElement("th", { className: "py-3 px-4 font-mono" }, "\uC9C1\uC6D0\uBC88\uD638"),
+                                React.createElement("th", { className: "py-3 px-4" }, "\uC9C1\uC6D0\uBA85"),
+                                React.createElement("th", { className: "py-3 px-4" }, "\uC5F0\uB77D\uCC98"),
+                                React.createElement("th", { className: "py-3 px-3 text-center" }, "\uC9C1\uCC45"),
+                                React.createElement("th", { className: "py-3 px-3 text-center" }, "\uC7AC\uC9C1\uC0C1\uD0DC"),
+                                React.createElement("th", { className: "py-3 px-4" }, "\uC804\uBB38\uBD84\uC57C"),
+                                React.createElement("th", { className: "py-3 px-4 text-center" }, "\uC790\uACA9\u00B7\uC218\uB8CC"),
+                                React.createElement("th", { className: "py-3 px-4 text-center font-mono" }, "\uC785\uC0AC\uC77C"),
+                                React.createElement("th", { className: "py-3 px-4 text-right" }, "\uAD00\uB9AC \uC561\uC158"))),
+                        React.createElement("tbody", { className: "divide-y divide-slate-200 text-xs" }, filteredStaff.map((st) => (React.createElement(React.Fragment, { key: st.STAFF_NO },
+                            React.createElement("tr", { className: "hover:bg-slate-50" },
+                                React.createElement("td", { className: "py-3.5 px-4 font-mono font-bold text-primary" }, st.STAFF_NO),
+                                React.createElement("td", { className: "py-3.5 px-4 font-bold text-slate-900" }, st.STAFF_NM),
+                                React.createElement("td", { className: "py-3.5 px-4 text-slate-600 font-mono" }, st.PHONE_NO),
+                                React.createElement("td", { className: "py-3.5 px-3 text-center" },
+                                    React.createElement("span", { className: "px-2 py-0.5 rounded-full bg-blue-50 text-primary font-bold text-[11px]" }, st.ROLE_CD)),
+                                React.createElement("td", { className: "py-3.5 px-3 text-center" },
+                                    React.createElement("span", { className: "px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]" }, st.WORK_STATUS)),
+                                React.createElement("td", { className: "py-3.5 px-4" },
+                                    React.createElement("div", { className: "flex gap-1 flex-wrap" }, (st.specialties || []).map((sp) => (React.createElement("span", { key: sp.SPEC_SEQ, className: "px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px]" }, sp.SPECIALTY_CD))))),
+                                React.createElement("td", { className: "py-3.5 px-4 text-center" },
+                                    React.createElement("span", { className: "font-semibold text-primary bg-blue-50 px-2.5 py-0.5 rounded-full text-[11px]" },
+                                        "\uC790\uACA9 ",
+                                        st.certCount || 0,
+                                        " / \uC218\uB8CC ",
+                                        st.completionCount || 0)),
+                                React.createElement("td", { className: "py-3.5 px-4 text-center font-mono text-slate-500" }, st.JOIN_DT || '-'),
+                                React.createElement("td", { className: "py-3.5 px-4 text-right" },
+                                    React.createElement("div", { className: "inline-flex items-center gap-1.5" },
+                                        React.createElement("button", { type: "button", onClick: () => setExpandedStaffNo(expandedStaffNo === st.STAFF_NO ? null : st.STAFF_NO), className: "px-3 py-1 rounded-lg bg-blue-50 text-primary font-semibold text-[11px] cursor-pointer" }, "\uC0C1\uC138\uAD00\uB9AC"),
+                                        React.createElement("button", { type: "button", onClick: () => handleDeleteStaff(st.STAFF_NO), className: "p-1 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer" },
+                                            React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "delete"))))),
+                            expandedStaffNo === st.STAFF_NO && (React.createElement("tr", { className: "bg-slate-50/80" },
+                                React.createElement("td", { colSpan: 9, className: "p-5" },
+                                    React.createElement("div", { className: "bg-white rounded-xl p-5 border border-primary/20 shadow-sm grid grid-cols-1 lg:grid-cols-2 gap-6" },
+                                        React.createElement("div", { className: "flex flex-col gap-2.5" },
+                                            React.createElement("label", { className: "text-xs font-bold text-slate-900" }, "\uCCAD\uC18C\uC6A9\uC5ED \uC804\uBB38\uBD84\uC57C \uC124\uC815 (N\uAC1C \uCD94\uAC00/\uB17C\uB9AC\uC0AD\uC81C)"),
+                                            React.createElement("div", { className: "flex flex-wrap gap-1.5 p-2.5 bg-slate-50 border rounded-xl min-h-[44px]" }, staffSpecs.map((sp) => (React.createElement("span", { key: sp.SPEC_SEQ, className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-primary font-semibold text-xs" },
+                                                sp.SPECIALTY_CD,
+                                                React.createElement("button", { type: "button", onClick: () => handleDeleteSpec(sp.SPEC_SEQ), className: "text-rose-500 font-bold cursor-pointer" }, "\u00D7"))))),
+                                            React.createElement("div", { className: "flex gap-2" },
+                                                React.createElement("select", { value: specCd, onChange: (e) => setSpecCd(e.target.value), className: "flex-1 text-xs px-3 py-2 rounded-xl border" }, SPECIALTY_OPTIONS.map((o) => React.createElement("option", { key: o, value: o }, o))),
+                                                React.createElement("button", { type: "button", onClick: handleAddSpec, className: "px-3.5 py-2 bg-slate-100 rounded-xl text-xs font-semibold cursor-pointer" }, "+ \uBD84\uC57C \uCD94\uAC00"))),
+                                        React.createElement("div", { className: "flex flex-col gap-2.5" },
+                                            React.createElement("label", { className: "text-xs font-bold text-slate-900" }, "\uBCF4\uC720 \uC790\uACA9\uC99D\u00B7\uC218\uB8CC\uC99D\u00B7\uACBD\uB825 \uB0B4\uC5ED (N\uAC1C \uCD94\uAC00/\uB17C\uB9AC\uC0AD\uC81C)"),
+                                            React.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-2" },
+                                                React.createElement("select", { value: certForm.DOC_TYPE_CD, onChange: (e) => setCertForm({ ...certForm, DOC_TYPE_CD: e.target.value }), className: "px-2 py-1.5 border rounded-xl text-xs" },
+                                                    React.createElement("option", { value: "LICENSE" }, "\uC790\uACA9\uC99D"),
+                                                    React.createElement("option", { value: "COMPLETION" }, "\uC218\uB8CC\uC99D"),
+                                                    React.createElement("option", { value: "CAREER" }, "\uACBD\uB825")),
+                                                React.createElement("input", { value: certForm.CUSTOM_CERT_NM, onChange: (e) => setCertForm({ ...certForm, CUSTOM_CERT_NM: e.target.value }), placeholder: "\uC790\uACA9/\uC218\uB8CC/\uACBD\uB825\uBA85", className: "px-2 py-1.5 border rounded-xl text-xs" }),
+                                                React.createElement("input", { value: certForm.ISSUER_NM, onChange: (e) => setCertForm({ ...certForm, ISSUER_NM: e.target.value }), placeholder: "\uBC1C\uAE09\uAE30\uAD00/\uADFC\uBB34\uCC98", className: "px-2 py-1.5 border rounded-xl text-xs" }),
+                                                React.createElement("button", { type: "button", onClick: handleAddCert, className: "px-3 py-1.5 bg-primary text-white rounded-xl text-xs font-semibold cursor-pointer" }, "\uB4F1\uB85D")),
+                                            React.createElement("div", { className: "flex flex-col gap-1.5" }, staffCerts.map((ct) => (React.createElement("div", { key: ct.CERT_SEQ, className: "flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border text-xs" },
+                                                React.createElement("span", null,
+                                                    React.createElement("strong", null,
+                                                        "[",
+                                                        ct.DOC_TYPE_CD,
+                                                        "]"),
+                                                    " ",
+                                                    ct.CUSTOM_CERT_NM,
+                                                    " (",
+                                                    ct.ISSUER_NM || '-',
+                                                    ")"),
+                                                React.createElement("button", { type: "button", onClick: () => handleDeleteCert(ct.CERT_SEQ), className: "text-rose-600 font-semibold cursor-pointer" }, "\uC0AD\uC81C"))))))))))))))))))) : (React.createElement("div", { className: "flex flex-col gap-8" },
+            React.createElement("section", { className: "bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-6" },
+                React.createElement("h2", { className: "text-base font-bold text-slate-900" }, "\uD300 \uAD6C\uC131 \uBC0F \uC2E0\uADDC \uD300 \uB4F1\uB85D"),
+                React.createElement("form", { onSubmit: handleCreateTeam, className: "flex flex-col gap-5" },
+                    React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-5" },
+                        React.createElement("div", { className: "flex flex-col gap-1.5" },
+                            React.createElement("label", { className: "text-xs font-semibold text-slate-800" }, "\uD300\uBA85 *"),
+                            React.createElement("input", { value: teamForm.TEAM_NM, onChange: (e) => setTeamForm({ ...teamForm, TEAM_NM: e.target.value }), placeholder: "\uC608: \uC785\uC8FC\uD074\uB9B0 1\uD300", className: "w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" })),
+                        React.createElement("div", { className: "flex flex-col gap-1.5" },
+                            React.createElement("label", { className: "text-xs font-semibold text-slate-800" }, "\uC9C0\uD718 \uD300\uC7A5 \uC120\uD0DD"),
+                            React.createElement("select", { value: teamForm.LEADER_STAFF_NO, onChange: (e) => setTeamForm({ ...teamForm, LEADER_STAFF_NO: e.target.value }), className: "w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" },
+                                React.createElement("option", { value: "" }, "\uD300\uC7A5 \uC120\uD0DD"),
+                                staffList.map((st) => React.createElement("option", { key: st.STAFF_NO, value: st.STAFF_NO },
+                                    st.STAFF_NM,
+                                    " [",
+                                    st.STAFF_NO,
+                                    "]")))),
+                        React.createElement("div", { className: "flex flex-col gap-1.5" },
+                            React.createElement("label", { className: "text-xs font-semibold text-slate-800" }, "\uC8FC\uB825 \uBD84\uC57C \uBC0F \uD300 \uC124\uBA85"),
+                            React.createElement("input", { value: teamForm.TEAM_DESC, onChange: (e) => setTeamForm({ ...teamForm, TEAM_DESC: e.target.value }), placeholder: "\uC608: \uC544\uD30C\uD2B8 \uC785\uC8FC\uCCAD\uC18C \uC804\uB2F4", className: "w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" }))),
+                    React.createElement("div", { className: "flex flex-col gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl" },
+                        React.createElement("div", { className: "flex items-center justify-between" },
+                            React.createElement("span", { className: "text-xs font-bold text-slate-800" }, "\uD300\uC6D0 \uB2E4\uC911 \uC120\uD0DD (\uB4F1\uB85D\uB41C \uC9C1\uC6D0 \uBA85\uBD80)"),
+                            React.createElement("span", { className: "text-xs font-bold text-primary" },
+                                "\uC120\uD0DD\uB41C \uD300\uC6D0 \uC218: ",
+                                teamForm.memberStaffNos.length,
+                                "\uBA85")),
+                        React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3" }, staffList.map((st) => (React.createElement("label", { key: st.STAFF_NO, className: "flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer" },
+                            React.createElement("input", { type: "checkbox", checked: teamForm.memberStaffNos.includes(st.STAFF_NO), onChange: () => toggleTeamMember(st.STAFF_NO), className: "w-4 h-4 rounded text-primary" }),
+                            React.createElement("div", { className: "flex flex-col" },
+                                React.createElement("span", { className: "text-xs font-bold text-slate-900" },
+                                    st.STAFF_NM,
+                                    " (",
+                                    st.ROLE_CD,
+                                    ")"),
+                                React.createElement("span", { className: "text-[10px] font-mono text-slate-500" }, st.STAFF_NO))))))),
+                    React.createElement("div", { className: "flex justify-end" },
+                        React.createElement("button", { type: "submit", className: "px-6 py-2.5 rounded-xl bg-primary text-white text-xs font-bold cursor-pointer" }, "\uC2E0\uADDC \uD300 \uB4F1\uB85D \uC644\uB8CC")))),
+            React.createElement("section", { className: "bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-6" },
+                React.createElement("h2", { className: "text-base font-bold text-slate-900" },
+                    "\uB4F1\uB85D\uB41C \uC2DC\uACF5 \uD300 \uBAA9\uB85D (\uCD1D ",
+                    teamList.length,
+                    "\uAC1C \uD300)"),
+                React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-6" }, teamList.map((tm) => (React.createElement("div", { key: tm.TEAM_NO, className: "bg-slate-50 rounded-xl p-5 border border-slate-200 flex flex-col justify-between gap-4" },
+                    React.createElement("div", { className: "flex flex-col gap-2" },
+                        React.createElement("div", { className: "flex items-center justify-between" },
+                            React.createElement("div", { className: "flex items-center gap-2" },
+                                React.createElement("span", { className: "px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-blue-50 text-primary" }, tm.TEAM_NO),
+                                React.createElement("h3", { className: "text-sm font-bold text-slate-900" }, tm.TEAM_NM)),
+                            React.createElement("span", { className: "px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold" }, "\uC6B4\uC601 \uC911")),
+                        React.createElement("div", { className: "text-xs text-slate-600" },
+                            "\uC9C0\uD718 \uD300\uC7A5: ",
+                            React.createElement("strong", null, tm.LEADER_STAFF_NO || '미지정'),
+                            " \u00B7 \uD300\uC6D0 ",
+                            (tm.members || []).length,
+                            "\uBA85"),
+                        React.createElement("div", { className: "flex flex-wrap gap-1.5" }, (tm.members || []).map((m) => (React.createElement("span", { key: m.STAFF_NO, className: "px-2.5 py-1 rounded-lg bg-white border text-xs" },
+                            m.STAFF_NM || m.STAFF_NO,
+                            " ",
+                            m.IS_LEADER_YN === 'Y' ? '(팀장)' : '(팀원)')))),
+                        React.createElement("p", { className: "text-xs text-slate-600 bg-white p-2.5 rounded-xl border" }, tm.TEAM_DESC || '-')),
+                    React.createElement("div", { className: "flex justify-end pt-2 border-t" },
+                        React.createElement("button", { type: "button", onClick: () => handleDeleteTeam(tm.TEAM_NO), className: "text-xs font-semibold text-rose-600 cursor-pointer" }, "\uD300 \uC0AD\uC81C")))))))))));
+}
 function WebClntCom010000({ onNavigate }) {
     // 1. 필수 상태 관리 (요구사항 명세 100% 반영)
     const [feedList, setFeedList] = useState([]);
@@ -7313,11 +7762,13 @@ function WebClntCom010000({ onNavigate }) {
                     const userNo = parsed.USER_NO || parsed.userNo;
                     const userNm = parsed.USER_NM || parsed.userNm;
                     if (userNo && userNo !== 'GUEST') {
+                        const roleCd = parsed.USER_ROLE_CD || parsed.userRoleCd || (String(userNo).startsWith('S') ? 'S' : (String(userNo).startsWith('C') ? 'C' : 'GUEST'));
                         return {
                             isGuest: false,
                             ...parsed,
                             USER_NO: userNo,
                             USER_NM: userNm || '회원',
+                            USER_ROLE_CD: roleCd,
                         };
                     }
                 }
@@ -7521,7 +7972,7 @@ function WebClntCom010000({ onNavigate }) {
                             setIsRegisterModalOpen(true);
                         }, className: "absolute left-1/2 -translate-x-1/2 bottom-[7%] w-[34%] h-[10%] rounded-full cursor-pointer hover:bg-white/10 transition" })),
                 React.createElement("button", { type: "button", onClick: () => setIsPartnerRecruitModalOpen(false), className: "px-8 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-title-md text-title-md font-bold shadow-sm transition cursor-pointer" }, "\uB2EB\uAE30")))),
-        userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest && activeNavPath === 'WEB-SRVC-MYP-020100' ? (React.createElement(WebSrvcMyp020100, { userInfo: userInfo, onBack: () => setActiveNavPath('WEB-SRVC-COM-010000') })) : userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest ? (React.createElement(WebSrvcCom010000, { userInfo: userInfo, onNavigate: setActiveNavPath, onPartnerProfileLoaded: setPartnerHeaderProfile })) : userInfo?.USER_ROLE_CD === 'C' && !userInfo?.isGuest ? (React.createElement(WebClntCom010200, { userInfo: userInfo, onOpenReqModal: handleOpenReqModal, onNavigate: setActiveNavPath, onLogout: () => {
+        userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest && activeNavPath === 'WEB-SRVC-MYP-020200' ? (React.createElement(WebSrvcMyp020200, { userInfo: userInfo, onNavigate: setActiveNavPath })) : userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest && activeNavPath === 'WEB-SRVC-MYP-020100' ? (React.createElement(WebSrvcMyp020100, { userInfo: userInfo, onBack: () => setActiveNavPath('WEB-SRVC-COM-010000') })) : userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest ? (React.createElement(WebSrvcCom010000, { userInfo: userInfo, onNavigate: setActiveNavPath, onPartnerProfileLoaded: setPartnerHeaderProfile })) : userInfo?.USER_ROLE_CD === 'C' && !userInfo?.isGuest ? (React.createElement(WebClntCom010200, { userInfo: userInfo, onOpenReqModal: handleOpenReqModal, onNavigate: setActiveNavPath, onLogout: () => {
                 try {
                     localStorage.removeItem('SSEULDAKGO_KEEP_LOGIN');
                     localStorage.removeItem('SSEULDAKGO_AUTH_USER');

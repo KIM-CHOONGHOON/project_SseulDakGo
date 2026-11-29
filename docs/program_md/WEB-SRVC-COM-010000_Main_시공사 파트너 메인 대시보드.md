@@ -43,3 +43,9 @@
 
 ## 7. 프로그램 유지보수 가이드
 - `WEB-SRVC-COM-010000/index.jsx` 수정 시 `WEB-CLNT-COM-010000/index.jsx` 내 임베디드 `WebSrvcCom010000`도 동일하게 동기화 후 `node scripts/build-preview.js`를 재실행해야 합니다.
+
+---
+
+## 수정 이력 (2026-11-29)
+- **내용:** `preview/server.js`에서 시공사 청소 전문 분야(`TB_SERVICE_SPECIALTY`) 및 보유 자격·수료(`TB_SERVICE_CERT`) 조회 시 `OWNER_TYPE = 'COMPANY' AND DEL_YN = 'N'` 조건 적용
+- **대상 파일:** `preview/server.js`

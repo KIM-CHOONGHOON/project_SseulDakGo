@@ -46,3 +46,9 @@
   - `내 정보 관리` 오른쪽에 `직원/팀 관리` 메뉴(`WEB-SRVC-MYP-020200`) 추가
   - `WEB-CLNT-COM-010000/index.jsx` 메인 렌더 영역에서 시공사(`USER_ROLE_CD === 'S'`) 로그인 시 `<WebSrvcCom010002Header />` 호출로 교체
 - **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-29)
+- **내용:** 시공사 헤더 `직원/팀 관리` 메뉴 클릭 시 `WEB-SRVC-MYP-020200` 화면 렌더링 연결 완료
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
