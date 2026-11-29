@@ -40,3 +40,5 @@
   - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`: `WebClntCom010200`에 `onLogout` 핸들러 전달하여 로그아웃 시 세션/스토리지 초기화 및 게스트(`home`) 전환 처리.
   - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010200/index.jsx` & `WEB-CLNT-COM-010000/index.jsx`: GNB 로고 우측 `CLIENT PORTAL`, `공간 맞춤 직불 매칭` 문구 삭제.
   - `SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010200/route.js`: 벨 아이콘 미확인 알림 건수(`unreadNotiCnt`)를 시공사의 청약등록·데이터이용료 결제 완료·청소 용역 청약 취소(`NOTI_TYPE IN ('QUOTE_APPLY', 'PAY_COMPLETE', 'ORDER_CANCEL', 'BID_APPLY', 'PAYMENT_COMPLETE', 'BID_CANCEL')`) 중 미확인(`READ_YN = 'N' OR IS_READ = 'N'`) 건수만 카운트하도록 수정.
+
+- **2026-11-28 (이용자 새로고침 시 WEB-CLNT-COM-010200 유지)**: `WEB-CLNT-COM-010000/index.jsx`에서 `USER_ROLE_CD === 'C'`일 때 `activeNavPath === 'home'`인 경우에도 `WEB-CLNT-COM-010200`을 렌더링하도록 수정.

@@ -4,6 +4,8 @@ import { fileURLToPath } from 'url';
 import { processWebClntCom010000 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010000/route.js';
 import { processWebClntCom010200 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010200/route.js';
 import { processWebSrvcStt010000 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_STT_010000/route.js';
+import { processWebSrvcCom010200 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_COM_010200/route.js';
+import { handleGetSrvcQot010100, handlePostSrvcQot010100 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js';
 import { processWebClntReq010100 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010100/route.js';
 import { processWebClntReq010101 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010101/route.js';
 import { processWebClntAth010200100 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_ATH_010100/route.js';
@@ -503,6 +505,40 @@ app.post('/api/web/client/search_address', async (req, res) => {
     });
   }
 });
+app.get('/api/srvc/qot/010100', async (req, res) => {
+  try {
+    const { status, body } = await handleGetSrvcQot010100(req.query || {});
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (GET /api/srvc/qot/010100):', error);
+    return res.status(500).json({ success: false, message: error?.message || '청약 정보 조회 오류' });
+  }
+});
+
+app.post('/api/srvc/qot/010100', async (req, res) => {
+  try {
+    const { status, body } = await handlePostSrvcQot010100(req.body || {});
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (POST /api/srvc/qot/010100):', error);
+    return res.status(500).json({ success: false, message: error?.message || '청약 신청 처리 오류' });
+  }
+});
+
+app.get('/api/srvc/com/010200', async (req, res) => {
+  try {
+    const { status, body } = await processWebSrvcCom010200(req.query || {});
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (/api/srvc/com/010200):', error);
+    return res.status(500).json({
+      success: false,
+      screenId: 'WEB-SRVC-COM-010200',
+      message: error?.message || '요청 상세 조회 중 오류가 발생했습니다.',
+    });
+  }
+});
+
 app.get('/api/srvc/stt/010000', async (req, res) => {
   try {
     const { status, body } = await processWebSrvcStt010000(req.query || {});
@@ -1695,7 +1731,7 @@ app.get('/api/srvc/com/010000', async (req, res) => {
           const noBizNo = !doc.BIZ_REG_NO || doc.BIZ_REG_NO === '000-00-00000';
           const noCeo = !doc.CEO_NM || doc.CEO_NM === '대표자';
           const badVerify = doc.VERIFY_YN === 'N';
-          if (noBizNo || noCeo || badVerify) {
+          if (noBizNo || noCeo) {
             isBizRestricted = true;
           }
         }

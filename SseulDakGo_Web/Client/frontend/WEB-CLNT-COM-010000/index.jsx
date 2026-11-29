@@ -7802,6 +7802,212 @@ function PaginationBar({ page, totalPages, onPageChange }) {
  * 화면 ID: WEB-SRVC-COM-010000
  * 화면명: 시공사 파트너 메인 대시보드
  */
+function WebSrvcCom010200Body({ orderNo, userInfo, onClose, onApplyQuote }) {
+  const [detail, setDetail] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!orderNo) return;
+    setLoading(true);
+    const uNo = userInfo?.USER_NO || 'S20261000001';
+    fetch(`/api/srvc/com/010200?orderNo=${encodeURIComponent(orderNo)}&userNo=${encodeURIComponent(uNo)}`)
+      .then((res) => res.json())
+      .then((json) => { if (json?.success && json.data) setDetail(json.data); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [orderNo, userInfo?.USER_NO]);
+
+  const summary = detail?.orderSummary || { orderNo, cleanCatNm: '입주·이사 청소', orderStatNm: '단독 청약 가능', regDt: '', fixedServiceAmt: 0 };
+  const loc = detail?.scheduleAndLocation || { hopeWorkDt: '-', hopeTimeNm: '-', roadAddr: '-', zipCd: '', detailAddrNotice: '상세 동·호수 및 의뢰인 직통 연락처는 양방향 이용료 결제 및 청약 최종 체결 후 안전하게 공개됩니다.' };
+  const env = detail?.environmentInfo || { elevatorLabel: '있음', parkingLabel: '무료 주차 가능', petLabel: '없음' };
+
+  return (
+    <>
+      <header className="sticky top-0 z-30 bg-white px-6 py-5 flex items-center justify-between shadow-sm border-b border-slate-100">
+        <div className="flex flex-col min-w-0 pr-4">
+          <div className="flex items-center flex-wrap gap-2 mb-1.5">
+            <span className="bg-blue-50 text-blue-800 font-mono text-[11px] font-bold px-2.5 py-0.5 rounded">WEB-SRVC-COM-010200</span>
+            <span className="bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">{summary.cleanCatNm}</span>
+            <span className="bg-teal-50 text-teal-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">{summary.orderStatNm}</span>
+          </div>
+          <h2 className="text-xl font-bold text-slate-900 tracking-tight truncate">이용자 청소용역 요청 상세 내역</h2>
+          <div className="flex items-center gap-2 mt-1 text-slate-500 text-xs">
+            <span>발주번호 <strong className="font-semibold text-slate-900">{summary.orderNo}</strong></span>
+            <span>·</span>
+            <span>발주등록일시 {summary.regDt}</span>
+          </div>
+        </div>
+        <button type="button" onClick={onClose} aria-label="창 닫기" className="w-10 h-10 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center shrink-0 cursor-pointer">
+          <span className="material-symbols-outlined text-[22px]">close</span>
+        </button>
+      </header>
+      <div className="flex-1 overflow-y-auto p-6 bg-slate-50 space-y-5">
+        {loading ? (
+          <div className="py-12 text-center text-sm text-slate-500 font-semibold">요청 상세 내역을 불러오는 중...</div>
+        ) : (
+          <>
+            <section className="rounded-xl p-6 bg-blue-700 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <span className="bg-white/15 text-white text-xs font-semibold px-3 py-1 rounded-full inline-block">역경매·흥정 없는 100% 고객 확정 지정가</span>
+                <div className="text-base font-bold text-white/95">이용자 확정 용역 대금 (현장 직불 100%)</div>
+              </div>
+              <div className="flex items-baseline">
+                <span className="text-[38px] tracking-tight font-extrabold text-white">{Number(summary.fixedServiceAmt || 0).toLocaleString()}</span>
+                <span className="text-lg font-bold text-white ml-1">원</span>
+              </div>
+            </section>
+            <section className="bg-white rounded-xl p-5 shadow-sm space-y-4">
+              <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+                <span className="material-symbols-outlined text-blue-700 text-[20px]">calendar_month</span>
+                <h3 className="text-base font-bold text-slate-900">희망 일정 및 현장 위치</h3>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-slate-50 p-4 rounded-lg"><span className="text-xs text-slate-500 block">희망 시공 시작일</span><span className="text-sm font-bold text-slate-900">{loc.hopeWorkDt}</span></div>
+                <div className="bg-slate-50 p-4 rounded-lg"><span className="text-xs text-slate-500 block">희망 시간대</span><span className="text-sm font-bold text-teal-700">{loc.hopeTimeNm}</span></div>
+                <div className="bg-slate-50 p-4 rounded-lg md:col-span-2 flex items-center justify-between flex-wrap gap-2">
+                  <div><span className="text-xs text-slate-500 block">서비스 기본 주소</span><span className="text-sm font-semibold text-slate-900">{loc.roadAddr}</span></div>
+                  {loc.zipCd && <span className="bg-slate-200 px-2 py-0.5 rounded text-xs font-mono text-slate-700">우편번호 {loc.zipCd}</span>}
+                </div>
+                <div className="md:col-span-2 bg-slate-100 p-3.5 rounded-lg text-xs text-slate-700 font-medium">{loc.detailAddrNotice}</div>
+              </div>
+            </section>
+            <section className="bg-white rounded-xl p-5 shadow-sm space-y-3">
+              <div className="flex items-center gap-2"><span className="material-symbols-outlined text-blue-700 text-[20px]">engineering</span><h3 className="text-base font-bold text-slate-900">현장 작업 여건</h3></div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-slate-50 p-4 rounded-xl text-center"><span className="text-xs text-slate-500 block">엘리베이터</span><span className="text-sm font-bold text-blue-700">{env.elevatorLabel}</span></div>
+                <div className="bg-slate-50 p-4 rounded-xl text-center"><span className="text-xs text-slate-500 block">주차 지원 여건</span><span className="text-sm font-bold text-teal-700">{env.parkingLabel}</span></div>
+                <div className="bg-slate-50 p-4 rounded-xl text-center"><span className="text-xs text-slate-500 block">반려동물 잔여 털</span><span className="text-sm font-bold text-slate-900">{env.petLabel}</span></div>
+              </div>
+            </section>
+            <section className="bg-white rounded-xl p-5 shadow-sm space-y-3">
+              <div className="flex items-center gap-2"><span className="material-symbols-outlined text-blue-700 text-[20px]">sticky_note_2</span><h3 className="text-base font-bold text-slate-900">이용자 현장 요청사항 메모</h3></div>
+              <div className="bg-slate-50 p-4 rounded-xl text-sm text-slate-800 leading-relaxed">{detail?.clientMemo || '등록된 요청사항 메모가 없습니다.'}</div>
+            </section>
+          </>
+        )}
+      </div>
+      <footer className="sticky bottom-0 z-30 bg-white px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold cursor-pointer">닫기</button>
+        <button type="button" onClick={() => onApplyQuote?.(summary.orderNo)} className="px-6 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold shadow-sm flex items-center gap-1.5 cursor-pointer">
+          <span>이 요청건 단독 청약 신청하기</span>
+          <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+        </button>
+      </footer>
+    </>
+  );
+}
+
+function WebSrvcQot010100Body({ orderNo, userInfo, onClose, onSuccess }) {
+  const [orderSummary, setOrderSummary] = useState(null);
+  const [teams, setTeams] = useState([]);
+  const [assignedTeamNo, setAssignedTeamNo] = useState('');
+  const [planWorkTime, setPlanWorkTime] = useState('오전 (09:00 시작)');
+  const [appealMsg, setAppealMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  useEffect(() => {
+    if (!orderNo) return;
+    const uNo = userInfo?.USER_NO || '';
+    fetch(`/api/srvc/qot/010100?orderNo=${encodeURIComponent(orderNo)}&userNo=${encodeURIComponent(uNo)}`)
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.success && json.data) {
+          setOrderSummary(json.data.orderSummary || null);
+          const tList = Array.isArray(json.data.teams) ? json.data.teams : [];
+          setTeams(tList);
+          if (tList.length > 0) setAssignedTeamNo(tList[0].teamNo);
+        }
+      })
+      .catch(() => {});
+  }, [orderNo, userInfo?.USER_NO]);
+
+  const selectedTeam = teams.find((t) => t.teamNo === assignedTeamNo) || teams[0];
+
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/srvc/qot/010100', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userNo: userInfo?.USER_NO || '', orderNo, assignedTeamNo, planWorkTime, appealMsg }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setFeedback({ type: 'error', text: json?.message || '청약 신청 중 오류가 발생했습니다.' });
+        setSubmitting(false);
+        return;
+      }
+      setFeedback({ type: 'success', text: json.message || '청약 신청이 정상 접수되었습니다.' });
+      setTimeout(() => { onSuccess?.(json.data); }, 1200);
+    } catch {
+      setFeedback({ type: 'error', text: '서버 통신 중 오류가 발생했습니다.' });
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="h-1.5 w-full bg-gradient-to-r from-blue-600 via-teal-500 to-blue-600" />
+      <header className="px-6 py-5 bg-white flex items-start justify-between border-b border-slate-100">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="bg-slate-100 text-blue-700 font-mono text-xs font-bold px-2.5 py-0.5 rounded-md">WEB-SRVC-QOT-010100</span>
+            <span className="bg-teal-50 text-teal-800 text-xs font-bold px-2 py-0.5 rounded-md">선착순 1개사 단독 청약</span>
+          </div>
+          <h2 className="text-xl font-bold text-slate-900">확정가 청소용역 청약 신청</h2>
+          <p className="text-xs text-slate-500 flex items-center gap-1.5">
+            <span className="font-mono text-blue-700 font-semibold">{orderSummary?.orderNo || orderNo}</span>
+            <span>·</span>
+            <span>{orderSummary?.cleanCatNm || '청소 용역'}</span>
+          </p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="닫기" className="w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center cursor-pointer">
+          <span className="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </header>
+      <div className="flex-1 overflow-y-auto p-6 bg-slate-50 space-y-4">
+        <section className="p-4 bg-white rounded-xl shadow-sm space-y-3">
+          <label className="flex items-center gap-1.5 text-slate-900 text-sm font-bold">1. 투입 전담 팀 선택</label>
+          <select value={assignedTeamNo} onChange={(e) => setAssignedTeamNo(e.target.value)} className="w-full bg-white border border-slate-200 text-slate-900 text-sm font-semibold rounded-xl px-3.5 py-3 cursor-pointer">
+            {teams.length === 0 ? <option value="">등록된 전담 팀이 없습니다 (1인 시공사로 신청)</option> : teams.map((t) => (
+              <option key={t.teamNo} value={t.teamNo}>[{t.teamNm}] 제1팀장: {t.leaderNm} · 총 {t.staffCnt}명</option>
+            ))}
+          </select>
+          {selectedTeam && <div className="bg-blue-50 rounded-lg px-3.5 py-2.5 text-blue-900 flex items-center justify-between text-xs font-semibold"><span>담당 제1팀장: {selectedTeam.leaderNm}</span><span>총 투입 인원: {selectedTeam.staffCnt}명</span></div>}
+        </section>
+        <section className="p-4 bg-white rounded-xl shadow-sm space-y-3">
+          <span className="text-slate-900 text-sm font-bold block">2. 제안 시공 시간대 *</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {[{ val: '오전 (09:00 시작)', title: '오전', sub: '09:00 시작' }, { val: '오후 (13:00 시작)', title: '오후', sub: '13:00 시작' }, { val: '협의 (고객 시간 협의)', title: '협의', sub: '고객 시간 협의' }].map((slot) => (
+              <button key={slot.val} type="button" onClick={() => setPlanWorkTime(slot.val)} className={`p-3 rounded-xl text-center cursor-pointer flex flex-col items-center gap-1 ${planWorkTime === slot.val ? 'bg-blue-50 text-blue-900 font-bold ring-2 ring-blue-600' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>
+                <span className="text-sm">{slot.title}</span><span className="text-xs">{slot.sub}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="p-4 bg-white rounded-xl shadow-sm space-y-2.5">
+          <div className="flex items-center justify-between"><label className="text-slate-900 text-sm font-bold">3. 장비·전문성 어필 메시지</label><span className="text-xs text-slate-400 font-mono">{appealMsg.length} / 500자</span></div>
+          <textarea maxLength={500} rows={3} value={appealMsg} onChange={(e) => setAppealMsg(e.target.value)} placeholder="보유 전문 장비, 시공 경력, 작업 계획을 안내해 주세요." className="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 resize-none" />
+        </section>
+      </div>
+      <section className="px-6 py-3.5 bg-blue-50/50 border-t border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white rounded-xl p-3.5 shadow-xs">
+          <div><span className="text-xs text-slate-500 block">서비스 기본 주소</span><p className="text-sm font-bold text-slate-900 truncate">{orderSummary?.roadAddr || '-'}</p></div>
+          <div><span className="text-xs text-slate-500 block">희망 시공 시작일</span><p className="text-sm font-bold text-slate-900">{orderSummary?.hopeWorkDt || '-'}</p></div>
+          <div className="sm:text-right"><span className="text-xs text-slate-500 block">용역비용 (수정 불가)</span><p className="text-base font-extrabold text-blue-700">{Number(orderSummary?.fixedServiceAmt || 0).toLocaleString()}원</p></div>
+        </div>
+      </section>
+      <footer className="px-6 py-4 bg-white border-t border-slate-100 flex items-center justify-end gap-3">
+        {feedback && <div className={`mr-auto text-xs font-bold ${feedback.type === 'error' ? 'text-rose-600' : 'text-emerald-700'}`}>{feedback.text}</div>}
+        <button type="button" onClick={onClose} className="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold cursor-pointer">취소</button>
+        <button type="button" disabled={submitting} onClick={handleSubmit} className="px-8 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-extrabold shadow-sm cursor-pointer disabled:opacity-50">{submitting ? '청약 처리 중...' : '청약하기'}</button>
+      </footer>
+    </>
+  );
+}
+
 function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
   const partnerName = userInfo?.USER_NM || '클린마스터 김태호';
   const defaultRange = getCurrentMonthRange();
@@ -7821,10 +8027,13 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
 
   const [toastMsg, setToastMsg] = useState('');
   const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
+  const [detailOrderNo, setDetailOrderNo] = useState(null);
+  const [qotOrderNo, setQotOrderNo] = useState(null);
   const [partnerLogoUrl, setPartnerLogoUrl] = useState(userInfo?.PROFILE_IMG_URL || null);
   const [partnerCerts, setPartnerCerts] = useState([]);
   const [partnerSpecialties, setPartnerSpecialties] = useState([]);
   const [partnerCompNm, setPartnerCompNm] = useState('');
+  const [partnerBizNo, setPartnerBizNo] = useState('');
   const [isBizRestricted, setIsBizRestricted] = useState(false);
   const [showBizNotice, setShowBizNotice] = useState(false);
 
@@ -7885,6 +8094,11 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
           const resolvedLogo = logoJson?.logoUrl || partnerLogoUrl || userInfo?.PROFILE_IMG_URL || null;
           if (resolvedLogo) setPartnerLogoUrl(resolvedLogo);
           if (bizJson?.success && bizJson.data) {
+            if (bizJson.data.BIZ_REG_NO) {
+              setPartnerBizNo(bizJson.data.BIZ_REG_NO);
+              setIsBizRestricted(false);
+              setShowBizNotice(false);
+            }
             onPartnerProfileLoaded?.({
               logoUrl: resolvedLogo,
               ceoNm: bizJson.data.CEO_NM || '',
@@ -7994,6 +8208,22 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
         </div>
       )}
 
+      {detailOrderNo && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm" onClick={() => setDetailOrderNo(null)}>
+          <div className="relative w-full max-w-4xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[92vh]" onClick={(e) => e.stopPropagation()}>
+            <WebSrvcCom010200Body orderNo={detailOrderNo} userInfo={userInfo} onClose={() => setDetailOrderNo(null)} onApplyQuote={(ordNo) => { setDetailOrderNo(null); setQotOrderNo(ordNo); }} />
+          </div>
+        </div>
+      )}
+
+      {qotOrderNo && (
+        <div className="fixed inset-0 z-[130] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setQotOrderNo(null)}>
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <WebSrvcQot010100Body orderNo={qotOrderNo} userInfo={userInfo} onClose={() => setQotOrderNo(null)} onSuccess={() => { setQotOrderNo(null); fetchDashboardData({ tabVal: activeTab, tPage: tabPage, aPage: actPage, cType: cleaningType, dFrom: dateFrom, dTo: dateTo }); }} />
+          </div>
+        </div>
+      )}
+
       {showBizNotice && (
         <div
           onClick={() => setShowBizNotice(false)}
@@ -8042,8 +8272,8 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                   <span className="font-label-sm text-label-sm text-on-surface-variant font-medium">실시간 운영 모드</span>
                 </div>
                 <h1 className="font-headline-lg text-headline-lg text-on-surface font-extrabold tracking-tight leading-tight">
-                  <span className="block">{partnerCompNm || partnerName} 파트너님,</span>
-                  <span className="block">환영합니다</span>
+                  <span className="block text-[36px]"><span className="text-blue-800">{partnerCompNm || partnerName}</span> 파트너님,</span>
+                  <span className="block text-[36px]">환영합니다</span>
                 </h1>
               </div>
             </div>
@@ -8201,7 +8431,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => showToast(`[WEB-SRVC-QOT-010000] 발주(${item.orderNo}) 상세조회 모달을 호출합니다.`)}
+                            onClick={() => setDetailOrderNo(item.orderNo)}
                             className="bg-surface-container-lowest hover:bg-surface-container border border-slate-300 text-on-surface font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition cursor-pointer"
                           >
                             상세조회
@@ -8213,13 +8443,13 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                                 showToast('상단 메뉴에서 "내 정보 관리" 선택후 사업자등록 정보 입력하세요!.');
                                 return;
                               }
-                              const bizNo = userInfo?.BIZ_REG_NO || userInfo?.bizRegNo;
+                              const bizNo = partnerBizNo || userInfo?.BIZ_REG_NO || userInfo?.bizRegNo;
                               const bizStat = userInfo?.BIZ_STAT_CD || userInfo?.bizStatCd || 'ACTIVE';
                               if (!bizNo || ['CLOSED', 'SUSPENDED', '폐업', '휴업'].includes(bizStat)) {
                                 showToast('사업자등록 정보가 미등록되었거나 휴·폐업 상태이므로 청약할 수 없습니다.');
                                 return;
                               }
-                              showToast('[WEB-SRVC-QOT-010100] 확정가 청소용역 단독 청약 신청 모달을 호출합니다.');
+                              setQotOrderNo(item.orderNo);
                             }}
                             className="bg-primary hover:bg-primary-container text-on-primary font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition cursor-pointer"
                           >
@@ -9392,14 +9622,7 @@ function WebClntCom010201Header({
   );
 }
 
-function WebSrvcCom010002Header({
-  userInfo,
-  activeNavPath,
-  onNavigate,
-  unreadNotiCnt = 0,
-  onOpenNotification,
-  onLogout,
-}) {
+function WebSrvcCom010002Header({ userInfo, activeNavPath, onNavigate, unreadNotiCnt = 0, onOpenNotification, onLogout }) {
   return (
     <header className="h-[70px] flex-shrink-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 flex items-center sticky top-0">
       <div className="max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin flex items-center justify-between">
@@ -9409,25 +9632,10 @@ function WebSrvcCom010002Header({
           </button>
           <nav className="hidden md:flex items-center gap-1">
             <button type="button" onClick={() => onNavigate?.('WEB-SRVC-COM-010000')} className="px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer">홈</button>
-            <button type="button" onClick={() => onNavigate?.('WEB-SRVC-QOT-010000')} className={`px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${activeNavPath === 'WEB-SRVC-QOT-010000' ? 'bg-sky-50 text-sky-700' : 'text-slate-600 hover:text-sky-600 hover:bg-slate-100'}`}>청소·시공 청약</button>
-            <button type="button" onClick={() => onNavigate?.('WEB-SRVC-QOT-020000')} className={`px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${activeNavPath === 'WEB-SRVC-QOT-020000' ? 'bg-sky-50 text-sky-700' : 'text-slate-600 hover:text-sky-600 hover:bg-slate-100'}`}>내 청약 내역</button>
-            <button type="button" onClick={() => onNavigate?.('WEB-SRVC-JOB-020000')} className={`px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${activeNavPath === 'WEB-SRVC-JOB-020000' ? 'bg-sky-50 text-sky-700' : 'text-slate-600 hover:text-sky-600 hover:bg-slate-100'}`}>현장 시공 현황</button>
-            <button type="button" onClick={() => onNavigate?.('WEB-SRVC-PTN-010000')} className={`px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${activeNavPath === 'WEB-SRVC-PTN-010000' ? 'bg-sky-50 text-sky-700' : 'text-slate-600 hover:text-sky-600 hover:bg-slate-100'}`}>직원/팀구성</button>
-            <button type="button" onClick={() => onNavigate?.('WEB-SRVC-MYP-010100')} className={`px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${activeNavPath === 'WEB-SRVC-MYP-010100' ? 'bg-sky-50 text-sky-700' : 'text-slate-600 hover:text-sky-600 hover:bg-slate-100'}`}>내 정보</button>
-            <button type="button" onClick={() => onNavigate?.('WEB-SRVC-MYP-020100')} className={`px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${activeNavPath === 'WEB-SRVC-MYP-020100' ? 'bg-sky-50 text-sky-700' : 'text-slate-600 hover:text-sky-600 hover:bg-slate-100'}`}>사업자·자격증 관리</button>
           </nav>
         </div>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={onOpenNotification} className="relative p-2 text-slate-500 hover:text-sky-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer">
-            <span className="material-symbols-outlined text-[24px]">notifications</span>
-            {unreadNotiCnt > 0 && (
-              <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white">{unreadNotiCnt}</span>
-            )}
-          </button>
-          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-2xl p-1.5 pr-3">
-            <span className="text-xs font-bold text-slate-800">{userInfo?.USER_NM || '파트너'}님</span>
-            <button type="button" onClick={onLogout} className="text-xs font-medium text-slate-400 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition-all cursor-pointer">로그아웃</button>
-          </div>
+          <button type="button" onClick={onLogout} className="text-xs font-medium text-slate-400 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition-all cursor-pointer">로그아웃</button>
         </div>
       </div>
     </header>
@@ -9441,93 +9649,30 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
   const [page, setPage] = useState(1);
   const [dashboardData, setDashboardData] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
-
-  const showToast = useCallback((msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3500);
-  }, []);
-
+  const showToast = useCallback((msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(''), 3500); }, []);
   const fetchDashboard = useCallback(async (targetPage = page, targetFrom = dateFrom, targetTo = dateTo, targetStatus = orderStatus) => {
     try {
       const uNo = userInfo?.USER_NO || 'C20261100001';
-      const qs = new URLSearchParams({
-        userNo: uNo,
-        dateFrom: targetFrom,
-        dateTo: targetTo,
-        orderStatus: targetStatus,
-        page: String(targetPage),
-        pageSize: '10',
-      });
+      const qs = new URLSearchParams({ userNo: uNo, dateFrom: targetFrom, dateTo: targetTo, orderStatus: targetStatus, page: String(targetPage), pageSize: '10' });
       const res = await fetch(`/api/clnt/com/010200?${qs.toString()}`);
       const json = await res.json();
-      if (!res.ok || !json?.success) {
-        showToast(json?.message || '조회 중 오류가 발생했습니다.');
-        return;
-      }
-      setDashboardData(json.data);
-    } catch {
-      showToast('대시보드 데이터를 불러오는 중 오류가 발생했습니다.');
-    }
-  }, [userInfo?.USER_NO, page, dateFrom, dateTo, orderStatus, showToast]);
-
-  useEffect(() => {
-    fetchDashboard(1, dateFrom, dateTo, orderStatus);
-  }, [userInfo?.USER_NO]);
-
-  const profile = dashboardData?.clientProfile || {
-    userNo: userInfo?.USER_NO || 'C20261100001',
-    userNm: userInfo?.USER_NM || '김충훈',
-    roleLabel: '일반 회원 (C)',
-    badgeLabel: '안심회원',
-    unreadNotiCnt: 2,
-  };
-  const statusOptions = dashboardData?.filterMeta?.statusOptions || [
-    { code: 'ALL', label: '전체 (ALL)' },
-    { code: 'REQ_APPLY', label: '청소 청약 (REQ_APPLY)' },
-    { code: 'APPLY_CMPL', label: '단독 청약 접수 완료 (APPLY_CMPL)' },
-    { code: 'PAY_WAIT', label: '1차 이용료 결제대기 (PAY_WAIT)' },
-    { code: 'JOB_ING', label: '시공 확정/진행중 (JOB_ING)' },
-    { code: 'JOB_INSPECT', label: '시공 사진 검수/승인대기 (JOB_INSPECT)' },
-    { code: 'JOB_CMPL', label: '시공 완료 (JOB_CMPL)' },
-    { code: 'ORDER_CANCEL', label: '발주 취소 (ORDER_CANCEL)' },
-  ];
-  const pagination = dashboardData?.pagination || {
-    currentPage: page,
-    pageSize: 10,
-    totalItems: 0,
-    totalPages: 1,
-    startItem: 0,
-    endItem: 0,
-  };
+      if (res.ok && json?.success) setDashboardData(json.data);
+    } catch {}
+  }, [userInfo?.USER_NO, page, dateFrom, dateTo, orderStatus]);
+  useEffect(() => { fetchDashboard(1, dateFrom, dateTo, orderStatus); }, [userInfo?.USER_NO]);
+  const profile = dashboardData?.clientProfile || { userNo: userInfo?.USER_NO || 'C20261100001', userNm: userInfo?.USER_NM || '김충훈', roleLabel: '일반 회원 (C)', badgeLabel: '안심회원', unreadNotiCnt: 0 };
+  const statusOptions = dashboardData?.filterMeta?.statusOptions || [{ code: 'ALL', label: '전체 (ALL)' }, { code: 'REQ_APPLY', label: '청소 청약 (REQ_APPLY)' }];
+  const pagination = dashboardData?.pagination || { currentPage: page, pageSize: 10, totalItems: 0, totalPages: 1, startItem: 0, endItem: 0 };
   const orders = dashboardData?.orders || [];
-
   const setPeriodRange = (days) => {
     const toD = new Date();
     const fromD = new Date(toD.getTime() - days * 24 * 60 * 60 * 1000);
     const fmt = (d) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
     setDateFrom(fmt(fromD));
     setDateTo(fmt(toD));
-    showToast(`조회기간이 최근 ${days === 30 ? '1개월' : days === 90 ? '3개월' : days === 180 ? '6개월' : '1년'}으로 설정되었습니다.`);
   };
-
-  const handleResetFilter = () => {
-    const toD = new Date();
-    const fromD = new Date(toD.getTime() - 365 * 24 * 60 * 60 * 1000);
-    const fmt = (d) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-    const f = fmt(fromD);
-    const t = fmt(toD);
-    setDateFrom(f);
-    setDateTo(t);
-    setOrderStatus('REQ_APPLY');
-    setPage(1);
-    fetchDashboard(1, f, t, 'REQ_APPLY');
-  };
-
-  const handleApplyFilter = () => {
-    setPage(1);
-    fetchDashboard(1, dateFrom, dateTo, orderStatus);
-  };
-
+  const handleResetFilter = () => { setOrderStatus('REQ_APPLY'); setPage(1); fetchDashboard(1, dateFrom, dateTo, 'REQ_APPLY'); };
+  const handleApplyFilter = () => { setPage(1); fetchDashboard(1, dateFrom, dateTo, orderStatus); };
   const handlePageChange = (newPage) => {
     if (newPage < 1 || newPage > pagination.totalPages) return;
     setPage(newPage);
@@ -10160,9 +10305,11 @@ export default function WebClntCom010000({ onNavigate }) {
       {/* ====================================================================
           MAIN CONTENT (고객 C: WEB-CLNT-COM-010000 / 시공사 S: WEB-SRVC-COM-010000)
       ==================================================================== */}
-      {userInfo?.USER_ROLE_CD === 'S' && (activeNavPath === 'WEB-SRVC-COM-010000' || activeNavPath === 'home') ? (
+      {userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest && activeNavPath === 'WEB-SRVC-MYP-020100' ? (
+        <WebSrvcMyp020100 userInfo={userInfo} onBack={() => setActiveNavPath('WEB-SRVC-COM-010000')} />
+      ) : userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest ? (
         <WebSrvcCom010000 userInfo={userInfo} onNavigate={setActiveNavPath} onPartnerProfileLoaded={setPartnerHeaderProfile} />
-      ) : userInfo?.USER_ROLE_CD === 'C' && activeNavPath === 'WEB-CLNT-COM-010200' ? (
+      ) : userInfo?.USER_ROLE_CD === 'C' && !userInfo?.isGuest ? (
         <WebClntCom010200
           userInfo={userInfo}
           onOpenReqModal={handleOpenReqModal}
@@ -10177,8 +10324,6 @@ export default function WebClntCom010000({ onNavigate }) {
             setActiveNavPath('home');
           }}
         />
-      ) : userInfo?.USER_ROLE_CD === 'S' && activeNavPath === 'WEB-SRVC-MYP-020100' ? (
-        <WebSrvcMyp020100 userInfo={userInfo} onBack={() => setActiveNavPath('WEB-SRVC-COM-010000')} />
       ) : (
         <main className="w-full pt-[72px] bg-surface flex-1 overflow-y-auto overflow-x-hidden">
           <div className="max-w-[1440px] mx-auto px-margin-mobile lg:px-margin flex flex-col gap-0">

@@ -195,3 +195,6 @@
   - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`: `"실시간 발주·매칭 현황"` 제목 우측에 `"정렬순서 : "` 드롭다운(`전체`, `청소요청`, `청소청약`) 추가, 목록 최대 10줄 출력 및 10줄 초과 시 우측 하단에 `PaginationBar` 출력.
 - **2026-11-28 (실시간 발주·매칭 현황 10줄 고정 높이 및 PaginationBar 상시 표시)**
   - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`: 목록 컨테이너에 `min-h-[680px]`를 적용해 10개 미만일 때도 세로 크기를 고정하고, `PaginationBar`를 목록 우측 하단에 상시 표시(1페이지 포함)하도록 수정.
+
+- **2026-11-28 (새로고침 시 역할별 화면 유지 및 비회원/로그아웃 전용 랜딩 고정)**
+  - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`: `USER_ROLE_CD === 'C'` 로그인 상태에서 `activeNavPath === 'home'`일 때도 `WEB-CLNT-COM-010200`이 렌더링되도록 수정하여, 새로고침(`CTRL+F5` / `CTRL+SHIFT+R`) 시 시공사(`S`)는 `WEB-SRVC-COM-010000`, 이용자(`C`)는 `WEB-CLNT-COM-010200`이 유지되고 `WEB-CLNT-COM-010000`은 비회원/로그아웃 시에만 호출되도록 처리.

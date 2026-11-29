@@ -101,29 +101,6 @@ export async function handleUploadPartnerLogo({ userNo, origName, mimeType, buff
   let oldPhysPath = null;
   try {
     await executeTransaction(async (conn) => {
-      const [existing] = await conn.execute(
-        `SELECT USER_NO, LOGO_PHYS_PATH FROM TB_SERVICE_DOC WHERE USER_NO = ? LIMIT 1`,
-        [userNo]
-      );
-      if (existing && existing.length > 0) {
-        oldPhysPath = existing[0].LOGO_PHYS_PATH;
-        await conn.execute(
-          `UPDATE TB_SERVICE_DOC
-              SET LOGO_ORIG_FILE_NM = ?, LOGO_STORED_FILE_NM = ?, LOGO_PHYS_PATH = ?, LOGO_FILE_SIZE = ?, LOGO_EXT = ?,
-                  MOD_ID = ?, MOD_DT = NOW()
-            WHERE USER_NO = ?`,
-          [safeOrig, storedFileName, physPath, buffer.length, ext, userNo, userNo]
-        );
-      } else {
-        await conn.execute(
-          `INSERT INTO TB_SERVICE_DOC
-             (USER_NO, COMP_NM, CEO_NM, BIZ_REG_NO, VERIFY_YN,
-              LOGO_ORIG_FILE_NM, LOGO_STORED_FILE_NM, LOGO_PHYS_PATH, LOGO_FILE_SIZE, LOGO_EXT, REG_DT, REG_ID, MOD_ID, MOD_DT)
-           VALUES (?, '시공사 파트너', '대표자', '000-00-00000', 'Y', ?, ?, ?, ?, ?, NOW(), ?, ?, NOW())`,
-          [userNo, safeOrig, storedFileName, physPath, buffer.length, ext, userNo, userNo]
-        );
-      }
-
       await conn.execute(
         `UPDATE TB_USER SET PROFILE_IMG_URL = ?, MOD_ID = ?, MOD_DT = NOW() WHERE USER_NO = ?`,
         [logoImgUrl, userNo, userNo]
