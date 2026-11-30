@@ -69,3 +69,9 @@
 ## 수정 이력 (2026-11-29)
 - **내용:** `WebClntCom010001Header`의 `홈` 버튼 클릭 시 `window.scrollTo`, `document.documentElement.scrollTop = 0`, `document.body.scrollTop = 0`으로 최상단 이동 보완
 - **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-30)
+- **내용:** `WebClntCom010001Header`, `WebClntCom010201Header` 전체 섹션 외곽선을 파란색(`border border-blue-500`)으로 통일
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`

@@ -52,3 +52,9 @@
 ## 수정 이력 (2026-11-29)
 - **내용:** 시공사 헤더 `직원/팀 관리` 메뉴 클릭 시 `WEB-SRVC-MYP-020200` 화면 렌더링 연결 완료
 - **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-30)
+- **내용:** `WebSrvcCom010002Header` 전체 외곽선 파란색(`border border-blue-500`) 적용 및 회사로고·대표자명/회사명·회원상태·로그아웃 영역을 왼쪽으로 이동하고 파란색 사각형 섹션으로 분리
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`

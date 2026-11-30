@@ -9523,8 +9523,8 @@ function WebClntCom010001Header({
   onLogout,
 }) {
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 h-[72px] bg-white/95 backdrop-blur-md border-b border-outline-variant/50 flex items-center">
-      <div className="max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin flex items-center justify-between">
+    <header className="fixed top-0 left-0 right-0 z-50 h-[72px] bg-white/95 backdrop-blur-md border border-blue-500 flex items-center">
+      <div className="max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin flex items-center justify-start gap-4">
         <div className="flex items-center gap-6">
           <div className="w-12 h-12 rounded-full overflow-hidden shrink-0 cursor-pointer" onClick={onLogoClick}>
             <img src="/storage/sseuldakgo/logo/Logo_쓸고딱고.jpg" alt="쓸고닦고 로고" className="w-full h-full object-cover scale-150" />
@@ -9565,7 +9565,7 @@ function WebClntCom010201Header({
   onLogout,
 }) {
   return (
-    <header className="h-[70px] flex-shrink-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 flex items-center sticky top-0">
+    <header className="h-[70px] flex-shrink-0 z-50 bg-white/95 backdrop-blur-md border border-blue-500 flex items-center sticky top-0">
       <div className="max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin flex items-center justify-between">
         <div className="flex items-center gap-8">
           <button type="button" onClick={() => onNavigate?.('home')} className="w-12 h-12 rounded-full overflow-hidden shrink-0 cursor-pointer">
@@ -9631,8 +9631,8 @@ function WebClntCom010201Header({
 
 function WebSrvcCom010002Header({ userInfo, partnerHeaderProfile, onNavigate, onOpenBrandLogoModal, onOpenAboutModal, onLogout }) {
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 h-[72px] bg-white/95 backdrop-blur-md border-b border-outline-variant/50 flex items-center">
-      <div className="max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin flex items-center justify-between">
+    <header className="fixed top-0 left-0 right-0 z-50 h-[72px] bg-white/95 backdrop-blur-md border border-blue-500 flex items-center">
+      <div className="max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin flex items-center justify-start gap-4">
         <div className="flex items-center gap-6">
           <div className="w-12 h-12 rounded-full overflow-hidden shrink-0 cursor-pointer" onClick={() => onOpenBrandLogoModal?.()}>
             <img src="/storage/sseuldakgo/logo/Logo_쓸고딱고.jpg" alt="쓸고닦고 로고" className="w-full h-full object-cover scale-150" />
@@ -9649,36 +9649,32 @@ function WebSrvcCom010002Header({ userInfo, partnerHeaderProfile, onNavigate, on
             <button type="button" onClick={() => onOpenAboutModal?.()} className="px-3 py-2 rounded-xl text-sm font-semibold text-primary hover:bg-primary-fixed/30 transition-colors cursor-pointer">쓸고 딱고 란 ?</button>
           </nav>
         </div>
-        <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-space-sm pl-2">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center overflow-hidden shrink-0">
-                {userInfo?.USER_ROLE_CD === 'S' && (partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL) ? (
-                  <img src={partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL} alt="시공사 로고" className="w-full h-full object-cover" />
-                ) : (
-                  <span className="material-symbols-outlined text-on-primary text-[18px]">person</span>
-                )}
-              </div>
-              <div className="flex flex-col leading-tight">
-                <div className="flex items-center gap-1">
-                  <span className="font-label-md text-label-md text-on-surface" data-field="USER_NM">
-                    {userInfo?.USER_ROLE_CD === 'S' && partnerHeaderProfile?.ceoNm ? partnerHeaderProfile.ceoNm : userInfo?.USER_NM}님
-                  </span>
-                  <span className="font-caption text-caption px-1.5 py-0.2 bg-secondary-fixed text-on-secondary-fixed-variant rounded font-semibold">인증회원</span>
-                </div>
-                <span className="font-caption text-caption text-outline font-mono" data-field="USER_NO">
-                  {userInfo?.USER_ROLE_CD === 'S' && partnerHeaderProfile?.compNm ? partnerHeaderProfile.compNm : userInfo?.USER_NO}
-                </span>
-              </div>
-              <button
-                className="font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface px-2.5 py-1.5 rounded-lg transition-colors ml-1 cursor-pointer"
-                onClick={onLogout}
-                type="button"
-              >
-                로그아웃
-              </button>
-            </div>
+        <div className="flex items-center gap-2.5 p-1.5 rounded-xl border border-blue-500 bg-white">
+          <div className="w-8 h-8 rounded-lg border border-blue-400 bg-primary flex items-center justify-center overflow-hidden shrink-0">
+            {userInfo?.USER_ROLE_CD === 'S' && (partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL) ? (
+              <img src={partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL} alt="시공사 로고" className="w-full h-full object-cover" />
+            ) : (
+              <span className="material-symbols-outlined text-on-primary text-[18px]">person</span>
+            )}
           </div>
+          <div className="flex flex-col leading-tight rounded-lg border border-blue-400 px-2.5 py-1">
+            <span className="font-label-md text-label-md text-on-surface" data-field="USER_NM">
+              {userInfo?.USER_ROLE_CD === 'S' && partnerHeaderProfile?.ceoNm ? partnerHeaderProfile.ceoNm : userInfo?.USER_NM}님
+            </span>
+            <span className="font-caption text-caption text-outline font-mono" data-field="USER_NO">
+              {userInfo?.USER_ROLE_CD === 'S' && partnerHeaderProfile?.compNm ? partnerHeaderProfile.compNm : userInfo?.USER_NO}
+            </span>
+          </div>
+          <div className="rounded-lg border border-blue-400 px-2.5 py-1 flex items-center">
+            <span className="font-caption text-caption px-1.5 py-0.2 bg-secondary-fixed text-on-secondary-fixed-variant rounded font-semibold">인증회원</span>
+          </div>
+          <button
+            className="font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg border border-blue-400 px-2.5 py-1 transition-colors cursor-pointer"
+            onClick={onLogout}
+            type="button"
+          >
+            로그아웃
+          </button>
         </div>
       </div>
     </header>
@@ -9900,12 +9896,18 @@ function WebSrvcMyp020200({ userInfo }) {
   const [searchKw, setSearchKw] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [staffForm, setStaffForm] = useState({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', MEMO: '', specialties: ['입주청소'] });
+  const [staffPage, setStaffPage] = useState(1);
+  const [staffForm, setStaffForm] = useState({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', specialties: ['입주청소'], certs: [] });
+  const [stdCertKw, setStdCertKw] = useState('');
+  const [stdCertType, setStdCertType] = useState('LICENSE');
+  const [stdCertIssuer, setStdCertIssuer] = useState('');
   const [teamForm, setTeamForm] = useState({ TEAM_NM: '', TEAM_DESC: '', LEADER_STAFF_NO: '', memberStaffNos: [] });
-  const [specCd, setSpecCd] = useState('입주·이사 청소');
+  const [editingTeamNo, setEditingTeamNo] = useState(null);
+  const [teamSaveMsg, setTeamSaveMsg] = useState('');
+  const [specCd, setSpecCd] = useState('정기청소');
   const [certForm, setCertForm] = useState({ DOC_TYPE_CD: 'LICENSE', CUSTOM_CERT_NM: '', ISSUER_NM: '', ISSUED_YM: '' });
 
-  const SPECIALTY_OPTIONS = ['입주청소', '준공청소', '고온스팀살균', '가전분해케어 (에어컨/세탁기)', '바닥 연마 및 왁스코팅', '외벽 및 고소작업 유리창'];
+  const SPECIALTY_OPTIONS = ['정기청소', '입주청소', '계절가전청소'];
 
   const showToast = (msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(''), 3000); };
   const loadAll = useCallback(async () => {
@@ -9954,7 +9956,7 @@ function WebSrvcMyp020200({ userInfo }) {
     const json = await res.json();
     if (res.ok && json?.success) {
       showToast(`신규 직원 [${staffForm.STAFF_NM} / ${json.data?.STAFF_NO}]님이 등록되었습니다.`);
-      setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', MEMO: '', specialties: ['입주청소'] });
+      setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', specialties: ['입주청소'], certs: [] });
       loadAll();
     } else showToast(json?.message || '직원 등록 실패');
   };
@@ -10016,17 +10018,22 @@ function WebSrvcMyp020200({ userInfo }) {
   const handleCreateTeam = async (e) => {
     e.preventDefault();
     if (!teamForm.TEAM_NM) { showToast('팀명을 입력하세요.'); return; }
-    const res = await fetch('/api/srvc/myp/020200/team', {
-      method: 'POST',
+    const isEdit = Boolean(editingTeamNo);
+    const url = isEdit ? `/api/srvc/myp/020200/team/${encodeURIComponent(editingTeamNo)}` : '/api/srvc/myp/020200/team';
+    const res = await fetch(url, {
+      method: isEdit ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ serviceUserNo, ...teamForm }),
     });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast(`시공 팀 [${teamForm.TEAM_NM} / ${json.data?.TEAM_NO}]이 등록되었습니다.`);
+      const msg = isEdit ? `시공 팀 [${teamForm.TEAM_NM} / ${editingTeamNo}] 정보가 수정되었습니다.` : `시공 팀 [${teamForm.TEAM_NM} / ${json.data?.TEAM_NO}]이 등록되었습니다.`;
+      setTeamSaveMsg(msg);
+      setTimeout(() => setTeamSaveMsg(''), 3000);
+      setEditingTeamNo(null);
       setTeamForm({ TEAM_NM: '', TEAM_DESC: '', LEADER_STAFF_NO: '', memberStaffNos: [] });
       loadAll();
-    } else showToast(json?.message || '팀 등록 실패');
+    } else showToast(json?.message || (isEdit ? '팀 수정 실패' : '팀 등록 실패'));
   };
 
   const handleDeleteTeam = async (teamNo) => {
@@ -10143,9 +10150,45 @@ function WebSrvcMyp020200({ userInfo }) {
                   ))}
                 </div>
               </div>
-              <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">비고 (기술 역량 및 장비 숙련도)</label><input value={staffForm.MEMO} onChange={(e) => setStaffForm({ ...staffForm, MEMO: e.target.value })} placeholder="예: 바닥 폴리싱 및 연마 광택기 조작 가능" className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
+              <div className="flex flex-col gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <label className="text-xs font-bold text-slate-800">3. 표준 자격·수료 항목 검색 및 등록</label>
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <select value={stdCertType} onChange={(e) => setStdCertType(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs">
+                    <option value="LICENSE">자격증</option>
+                    <option value="COMPLETION">수료증</option>
+                    <option value="CAREER">경력</option>
+                  </select>
+                  <input value={stdCertKw} onChange={(e) => setStdCertKw(e.target.value)} placeholder="표준 자격·수료명 검색/입력" className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs" />
+                  <input value={stdCertIssuer} onChange={(e) => setStdCertIssuer(e.target.value)} placeholder="발급기관 / 근무처" className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!stdCertKw.trim()) { showToast('자격·수료명을 입력하세요.'); return; }
+                      setStaffForm((prev) => ({
+                        ...prev,
+                        certs: [...prev.certs, { DOC_TYPE_CD: stdCertType, CUSTOM_CERT_NM: stdCertKw.trim(), ISSUER_NM: stdCertIssuer.trim() }],
+                      }));
+                      setStdCertKw('');
+                      setStdCertIssuer('');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    + 항목 추가
+                  </button>
+                </div>
+                {staffForm.certs.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {staffForm.certs.map((c, idx) => (
+                      <span key={idx} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700">
+                        [{c.DOC_TYPE_CD}] {c.CUSTOM_CERT_NM} {c.ISSUER_NM ? `(${c.ISSUER_NM})` : ''}
+                        <button type="button" onClick={() => setStaffForm((prev) => ({ ...prev, certs: prev.certs.filter((_, i) => i !== idx) }))} className="text-rose-500 font-bold cursor-pointer">×</button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
-                <button type="button" onClick={() => setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', MEMO: '', specialties: ['입주청소'] })} className="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">초기화</button>
+                <button type="button" onClick={() => setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', specialties: ['입주청소'], certs: [] })} className="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">초기화</button>
                 <button type="submit" className="px-6 py-2.5 rounded-xl bg-primary text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"><span className="material-symbols-outlined text-[18px]">how_to_reg</span><span>신규 직원 등록 완료</span></button>
               </div>
             </form>
@@ -10164,7 +10207,7 @@ function WebSrvcMyp020200({ userInfo }) {
                 <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="text-xs px-3 py-1.5 rounded-xl border border-slate-200"><option value="">재직상태 전체</option><option value="ACTIVE">재직</option><option value="LEAVE">휴직</option><option value="RETIRED">퇴사</option></select>
               </div>
             </div>
-            <div className="overflow-x-auto w-full rounded-xl border border-slate-200">
+            <div className="overflow-x-auto w-full rounded-xl border border-slate-200 min-h-[540px] flex flex-col justify-between">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
@@ -10172,7 +10215,7 @@ function WebSrvcMyp020200({ userInfo }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 text-xs">
-                  {filteredStaff.map((st) => (
+                  {filteredStaff.slice((staffPage - 1) * 10, staffPage * 10).map((st) => (
                     <React.Fragment key={st.STAFF_NO}>
                       <tr className="hover:bg-slate-50">
                         <td className="py-3.5 px-4 font-mono font-bold text-primary">{st.STAFF_NO}</td>
@@ -10235,12 +10278,27 @@ function WebSrvcMyp020200({ userInfo }) {
                 </tbody>
               </table>
             </div>
+            {(() => {
+              const totalStaffPages = Math.max(1, Math.ceil(filteredStaff.length / 10));
+              const safeStaffPage = Math.min(staffPage, totalStaffPages);
+              return (
+                <div className="flex items-center justify-end gap-1.5 pt-2">
+                  <button type="button" disabled={safeStaffPage <= 1} onClick={() => setStaffPage(1)} className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-40 cursor-pointer">맨처음</button>
+                  <button type="button" disabled={safeStaffPage <= 1} onClick={() => setStaffPage(safeStaffPage - 1)} className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-40 cursor-pointer">이전페이지</button>
+                  {Array.from({ length: totalStaffPages }, (_, i) => i + 1).map((p) => (
+                    <button key={p} type="button" onClick={() => setStaffPage(p)} className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${p === safeStaffPage ? 'bg-primary text-white' : 'border border-slate-200 text-slate-600'}`}>{p}</button>
+                  ))}
+                  <button type="button" disabled={safeStaffPage >= totalStaffPages} onClick={() => setStaffPage(safeStaffPage + 1)} className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-40 cursor-pointer">다음페이지</button>
+                  <button type="button" disabled={safeStaffPage >= totalStaffPages} onClick={() => setStaffPage(totalStaffPages)} className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-40 cursor-pointer">마지막</button>
+                </div>
+              );
+            })()}
           </section>
         </div>
       ) : (
         <div className="flex flex-col gap-8">
-          <section className="bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-6">
-            <h2 className="text-base font-bold text-slate-900">팀 구성 및 신규 팀 등록</h2>
+          <section id="team-form-section" className="bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-6">
+            <h2 className="text-base font-bold text-slate-900">{editingTeamNo ? `팀 정보 수정 (${editingTeamNo})` : '팀 구성 및 신규 팀 등록'}</h2>
             <form onSubmit={handleCreateTeam} className="flex flex-col gap-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">팀명 *</label><input value={teamForm.TEAM_NM} onChange={(e) => setTeamForm({ ...teamForm, TEAM_NM: e.target.value })} placeholder="예: 입주클린 1팀" className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
@@ -10258,7 +10316,20 @@ function WebSrvcMyp020200({ userInfo }) {
                   ))}
                 </div>
               </div>
-              <div className="flex justify-end"><button type="submit" className="px-6 py-2.5 rounded-xl bg-primary text-white text-xs font-bold cursor-pointer">신규 팀 등록 완료</button></div>
+              <div className="flex flex-col items-end gap-2">
+                {teamSaveMsg && (
+                  <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                    <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                    <span>{teamSaveMsg}</span>
+                  </div>
+                )}
+                <div className="flex justify-end gap-2">
+                  {editingTeamNo && (
+                    <button type="button" onClick={() => { setEditingTeamNo(null); setTeamForm({ TEAM_NM: '', TEAM_DESC: '', LEADER_STAFF_NO: '', memberStaffNos: [] }); }} className="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">수정 취소</button>
+                  )}
+                  <button type="submit" className="px-6 py-2.5 rounded-xl bg-primary text-white text-xs font-bold cursor-pointer">{editingTeamNo ? '팀 정보 수정 완료' : '신규 팀 등록 완료'}</button>
+                </div>
+              </div>
             </form>
           </section>
 
@@ -10276,7 +10347,25 @@ function WebSrvcMyp020200({ userInfo }) {
                     <div className="flex flex-wrap gap-1.5">{(tm.members || []).map((m) => (<span key={m.STAFF_NO} className="px-2.5 py-1 rounded-lg bg-white border text-xs">{m.STAFF_NM || m.STAFF_NO} {m.IS_LEADER_YN === 'Y' ? '(팀장)' : '(팀원)'}</span>))}</div>
                     <p className="text-xs text-slate-600 bg-white p-2.5 rounded-xl border">{tm.TEAM_DESC || '-'}</p>
                   </div>
-                  <div className="flex justify-end pt-2 border-t"><button type="button" onClick={() => handleDeleteTeam(tm.TEAM_NO)} className="text-xs font-semibold text-rose-600 cursor-pointer">팀 삭제</button></div>
+                  <div className="flex justify-end gap-3 pt-2 border-t">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingTeamNo(tm.TEAM_NO);
+                        setTeamForm({
+                          TEAM_NM: tm.TEAM_NM || '',
+                          TEAM_DESC: tm.TEAM_DESC || '',
+                          LEADER_STAFF_NO: tm.LEADER_STAFF_NO || '',
+                          memberStaffNos: (tm.members || []).map((m) => m.STAFF_NO),
+                        });
+                        document.getElementById('team-form-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}
+                      className="text-xs font-semibold text-primary cursor-pointer"
+                    >
+                      팀 정보 수정
+                    </button>
+                    <button type="button" onClick={() => handleDeleteTeam(tm.TEAM_NO)} className="text-xs font-semibold text-rose-600 cursor-pointer">팀 삭제</button>
+                  </div>
                 </div>
               ))}
             </div>

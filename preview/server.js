@@ -1909,14 +1909,6 @@ app.get(['/app', '/app/client/com_000', '/app/client/req_000', '/preview/app', '
   res.sendFile(path.join(__dirname, 'app.html'));
 });
 
-// 모든 HTML 요청에 대해 프리뷰 index.html 반환 (Express 5 호환, 캐시 방지 보장)
-app.use((req, res) => {
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
-  res.sendFile(path.join(__dirname, 'index.html'));
-});
-
 // ============================================================================
 // [API 라우트] WEB-SRVC-MYP-020200 시공사 직원/팀 및 공용 전문분야·자격 관리
 // ============================================================================
@@ -1974,7 +1966,7 @@ app.get('/api/srvc/myp/020200', async (req, res) => {
 
 app.post('/api/srvc/myp/020200/staff', async (req, res) => {
   try {
-    const { serviceUserNo, STAFF_NM, PHONE_NO, EMAIL, ROLE_CD, WORK_STATUS, JOIN_DT, MEMO, specialties } = req.body || {};
+    const { serviceUserNo, STAFF_NM, PHONE_NO, EMAIL, ROLE_CD, WORK_STATUS, JOIN_DT, MEMO, specialties, certs } = req.body || {};
     const now = new Date();
     const ym = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
     const prefix = `L${ym}`;
@@ -1994,6 +1986,15 @@ app.post('/api/srvc/myp/020200/staff', async (req, res) => {
         await executeQuery(
           `INSERT INTO TB_SERVICE_SPECIALTY (OWNER_TYPE, OWNER_NO, SPECIALTY_CD, DEL_YN) VALUES ('STAFF', ?, ?, 'N')`,
           [staffNo, sp]
+        );
+      }
+    }
+    if (Array.isArray(certs)) {
+      for (const c of certs) {
+        await executeQuery(
+          `INSERT INTO TB_SERVICE_CERT (SRVC_NO, OWNER_TYPE, OWNER_NO, DOC_TYPE_CD, CERT_MASTER_CD, CUSTOM_CERT_NM, ISSUER_NM, ISSUED_YM, DEL_YN)
+           VALUES (?, 'STAFF', ?, ?, ?, ?, ?, ?, 'N')`,
+          [serviceUserNo, staffNo, c.DOC_TYPE_CD || 'LICENSE', c.CERT_MASTER_CD || null, c.CUSTOM_CERT_NM || c.name || '', c.ISSUER_NM || c.org || null, c.ISSUED_YM || null]
         );
       }
     }
@@ -2116,6 +2117,32 @@ app.post('/api/srvc/myp/020200/team', async (req, res) => {
   }
 });
 
+app.put('/api/srvc/myp/020200/team/:teamNo', async (req, res) => {
+  try {
+    const { teamNo } = req.params;
+    const { serviceUserNo, TEAM_NM, TEAM_DESC, LEADER_STAFF_NO, memberStaffNos } = req.body || {};
+    await executeQuery(
+      `UPDATE TB_SERVICE_TEAM
+          SET TEAM_NM = ?, TEAM_DESC = ?, TEAM_LEADER_STAFF_NO = ?, MOD_ID = ?
+        WHERE TEAM_NO = ? AND USE_YN = 'Y'`,
+      [TEAM_NM, TEAM_DESC || null, LEADER_STAFF_NO || null, serviceUserNo || 'SYSTEM', teamNo]
+    );
+    await executeQuery(`UPDATE TB_SERVICE_TEAM_MEMBER SET DEL_YN = 'Y' WHERE TEAM_NO = ?`, [teamNo]);
+    const membersToInsert = Array.from(new Set([LEADER_STAFF_NO, ...(Array.isArray(memberStaffNos) ? memberStaffNos : [])].filter(Boolean)));
+    for (const sNo of membersToInsert) {
+      await executeQuery(
+        `INSERT INTO TB_SERVICE_TEAM_MEMBER (TEAM_NO, STAFF_NO, IS_LEADER_YN, DEL_YN)
+         VALUES (?, ?, ?, 'N')
+         ON DUPLICATE KEY UPDATE IS_LEADER_YN = VALUES(IS_LEADER_YN), DEL_YN = 'N'`,
+        [teamNo, sNo, sNo === LEADER_STAFF_NO ? 'Y' : 'N']
+      );
+    }
+    return res.status(200).json({ success: true, data: { TEAM_NO: teamNo } });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err?.message });
+  }
+});
+
 app.delete('/api/srvc/myp/020200/team/:teamNo', async (req, res) => {
   try {
     await executeQuery(`UPDATE TB_SERVICE_TEAM SET USE_YN = 'N' WHERE TEAM_NO = ?`, [req.params.teamNo]);
@@ -2124,6 +2151,14 @@ app.delete('/api/srvc/myp/020200/team/:teamNo', async (req, res) => {
   } catch (err) {
     return res.status(500).json({ success: false, message: err?.message });
   }
+});
+
+// 모든 HTML 요청에 대해 프리뷰 index.html 반환 (Express 5 호환, 캐시 방지 보장)
+app.use((req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.sendFile(path.join(__dirname, 'index.html'));
 });
 
 const server = app.listen(PORT, () => {
