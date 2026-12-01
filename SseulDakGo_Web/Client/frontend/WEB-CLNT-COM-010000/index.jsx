@@ -675,6 +675,7 @@ const INITIAL_FORM_DATA = {
   cleanMidCdList: ['STAIRWAY', 'CORRIDOR', 'ELEVATOR', 'RECYCLE_ZONE'],
   weekCleanFreq: 2,
   cleanDaysConfig: ['WED', 'FRI'],
+  workTimeSlot: 'FLEXIBLE',
   supplyPyeong: 48,
   // 입주청소 특화 필드
   moveinBuildingType: 'APT',
@@ -2071,6 +2072,36 @@ export default function WebClntReq010100Modal({
                       <span className="font-body-sm text-body-sm text-on-surface-variant">평</span>
                     </div>
                   </div>
+
+                  {/* 정기청소 희망 작업 시간대 */}
+                  <div className="p-3 bg-surface-container-lowest rounded-xl shadow-sm text-left space-y-2">
+                    <span className="font-label-sm text-label-sm text-on-surface font-semibold block">
+                      희망 작업 시간대 *
+                    </span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        { code: 'FLEXIBLE', label: '시공사 직접 입력' },
+                        { code: 'MORNING', label: '오전' },
+                        { code: 'AFTERNOON', label: '오후' },
+                      ].map((slot) => {
+                        const active = (formData.workTimeSlot || 'FLEXIBLE') === slot.code;
+                        return (
+                          <button
+                            key={slot.code}
+                            type="button"
+                            onClick={() => handleFieldChange('workTimeSlot', slot.code)}
+                            className={`py-2 rounded-lg font-label-sm text-label-sm cursor-pointer transition-all ${
+                              active
+                                ? 'bg-secondary text-on-secondary font-bold shadow-sm ring-1 ring-secondary'
+                                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
+                            }`}
+                          >
+                            {slot.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </>
               )}
 
@@ -2895,7 +2926,7 @@ export function WebClntAth010100({
         );
       }
       const mockData = {
-        userNo: role === 'C' ? 'C20261000001' : 'S20261000001',
+        userNo: role === 'C' ? 'C20261100001' : 'S20261000001',
         userNm: role === 'C' ? '홍길동' : '김반장 (마스터)',
         userEmail: email.trim(),
         userRoleCd: (profile.userRoleCd || role),
@@ -3018,7 +3049,7 @@ export function WebClntAth010100({
     } catch (err) {
       // Fallback
       const mockData = {
-        userNo: role === 'C' ? 'C20261000001' : 'S20261000001',
+        userNo: role === 'C' ? 'C20261100001' : 'S20261000001',
         userNm: `${provider} 사용자`,
         userEmail: `${provider.toLowerCase()}@example.com`,
         userRoleCd: (profile.userRoleCd || role),
@@ -7897,8 +7928,22 @@ function WebSrvcCom010200Body({ orderNo, userInfo, onClose, onApplyQuote }) {
         )}
       </div>
       <footer className="sticky bottom-0 z-30 bg-white px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        {detail?.applyEligibility?.canApplyQuote === false && (
+          <span className="mr-auto text-xs font-bold text-rose-600">
+            {detail?.applyEligibility?.disableReason || '기존 청약 일정과 중복되어 청약할 수 없습니다.'}
+          </span>
+        )}
         <button type="button" onClick={onClose} className="px-5 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold cursor-pointer">닫기</button>
-        <button type="button" onClick={() => onApplyQuote?.(summary.orderNo)} className="px-6 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold shadow-sm flex items-center gap-1.5 cursor-pointer">
+        <button
+          type="button"
+          disabled={detail?.applyEligibility?.canApplyQuote === false}
+          onClick={() => onApplyQuote?.(summary.orderNo)}
+          className={`px-6 py-2.5 rounded-lg text-sm font-semibold shadow-sm flex items-center gap-1.5 ${
+            detail?.applyEligibility?.canApplyQuote === false
+              ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+              : 'bg-blue-700 hover:bg-blue-800 text-white cursor-pointer'
+          }`}
+        >
           <span>이 요청건 단독 청약 신청하기</span>
           <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
         </button>
@@ -7941,7 +7986,18 @@ function WebSrvcQot010100Body({ orderNo, userInfo, onClose, onSuccess }) {
       const res = await fetch('/api/srvc/qot/010100', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userNo: userInfo?.USER_NO || '', orderNo, assignedTeamNo, planWorkTime, appealMsg }),
+        body: JSON.stringify({
+          userNo: userInfo?.USER_NO || '',
+          orderNo,
+          assignedTeamNo,
+          timeSlotType: (orderSummary?.cleanLargeCd === 'REGULAR' && orderSummary?.workTimeSlot === 'FLEXIBLE')
+            ? (planWorkTime === 'AFTERNOON' ? 'AFTERNOON' : 'MORNING')
+            : '',
+          startTime: (orderSummary?.cleanLargeCd === 'REGULAR' && orderSummary?.workTimeSlot === 'FLEXIBLE')
+            ? (planWorkTime === 'AFTERNOON' ? '오후' : '오전')
+            : (orderSummary?.hopeTimeNm || ''),
+          appealMsg,
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json?.success) {
@@ -7989,9 +8045,31 @@ function WebSrvcQot010100Body({ orderNo, userInfo, onClose, onSuccess }) {
         </section>
         <section className="p-4 bg-white rounded-xl shadow-sm space-y-2.5">
           <span className="text-slate-900 text-sm font-bold block">2. 청소 시작 시간</span>
-          <div className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-teal-700 min-h-[46px] flex items-center">
-            {orderSummary?.hopeTimeNm || ''}
-          </div>
+          {orderSummary?.cleanLargeCd === 'REGULAR' && orderSummary?.workTimeSlot === 'FLEXIBLE' ? (
+            <div className="grid grid-cols-2 gap-2">
+              {[{ code: 'MORNING', label: '오전' }, { code: 'AFTERNOON', label: '오후' }].map((slot) => {
+                const active = (planWorkTime === 'AFTERNOON' ? 'AFTERNOON' : 'MORNING') === slot.code;
+                return (
+                  <button
+                    key={slot.code}
+                    type="button"
+                    onClick={() => setPlanWorkTime(slot.code)}
+                    className={`py-3 rounded-xl text-sm font-bold cursor-pointer transition-all ${
+                      active
+                        ? 'bg-blue-50 text-blue-900 ring-2 ring-blue-600'
+                        : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {slot.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-teal-700 min-h-[46px] flex items-center">
+              {orderSummary?.hopeTimeNm || ''}
+            </div>
+          )}
         </section>
         <section className="p-4 bg-white rounded-xl shadow-sm space-y-2.5">
           <div className="flex items-center justify-between"><label className="text-slate-900 text-sm font-bold">3. 장비·전문성 어필 메시지</label><span className="text-xs text-slate-400 font-mono">{appealMsg.length} / 500자</span></div>
@@ -8443,9 +8521,17 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                           >
                             상세조회
                           </button>
+                          {item.isScheduleConflict && (
+                            <span title={item.conflictReason || '기존 청약 일정과 중복'} className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-xs font-bold border border-rose-200">
+                              일정 중복
+                            </span>
+                          )}
                           <button
                             type="button"
+                            disabled={!!item.isScheduleConflict}
+                            title={item.isScheduleConflict ? (item.conflictReason || '기존 청약 일정과 중복되어 청약할 수 없습니다.') : ''}
                             onClick={() => {
+                              if (item.isScheduleConflict) return;
                               if (isBizRestricted) {
                                 showToast('상단 메뉴에서 "내 정보 관리" 선택후 사업자등록 정보 입력하세요!.');
                                 return;
@@ -8458,7 +8544,11 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                               }
                               setQotOrderNo(item.orderNo);
                             }}
-                            className="bg-primary hover:bg-primary-container text-on-primary font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition cursor-pointer"
+                            className={`font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition ${
+                              item.isScheduleConflict
+                                ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                : 'bg-primary hover:bg-primary-container text-on-primary cursor-pointer'
+                            }`}
                           >
                             단독 청약하기
                           </button>
@@ -9588,17 +9678,15 @@ function WebClntCom010201Header({
             </button>
             <button type="button" onClick={() => onOpenReqModal?.('REGULAR')} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
               <span className="material-symbols-outlined text-[18px]">post_add</span>
-              청소 용역 발주
-              <span className="text-[10px] bg-sky-100 text-sky-700 font-bold px-1.5 py-0.5 rounded">지정가</span>
+              우리집 청소 요청 등록하기
             </button>
-            <button type="button" onClick={onOpenOrderList} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
-              <span className="material-symbols-outlined text-[18px]">assignment</span>
-              청소 발주
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+            <button type="button" onClick={() => document.getElementById('upcoming-schedule-section')?.scrollIntoView({ behavior: 'smooth' })} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
+              <span className="material-symbols-outlined text-[18px]">calendar_month</span>
+              다가오는 청소 일정
             </button>
-            <button type="button" onClick={onOpenInspection} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
+            <button type="button" onClick={() => document.getElementById('order-list-section')?.scrollIntoView({ behavior: 'smooth' })} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
               <span className="material-symbols-outlined text-[18px]">fact_check</span>
-              시공 검수
+              내 진행 중인 청소 발주 현황
             </button>
             <button type="button" onClick={() => onNavigate?.('WEB-CLNT-MYP-010100')} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
               <span className="material-symbols-outlined text-[18px]">person</span>
@@ -9606,30 +9694,29 @@ function WebClntCom010201Header({
             </button>
           </nav>
         </div>
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={onOpenNotification} className="relative p-2 text-slate-500 hover:text-sky-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer">
-            <span className="material-symbols-outlined text-[24px]">notifications</span>
+        <div className="flex items-center gap-3 border-2 border-blue-800 rounded-2xl px-3 py-1.5 bg-white">
+          <button type="button" onClick={onOpenNotification} className="relative p-1.5 text-slate-600 hover:text-blue-800 hover:bg-slate-100 rounded-xl border border-blue-200 transition-all cursor-pointer">
+            <span className="material-symbols-outlined text-[22px]">notifications</span>
             {profile?.unreadNotiCnt > 0 && (
-              <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white">
+              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white">
                 {profile.unreadNotiCnt}
               </span>
             )}
           </button>
-          <div className="flex items-center gap-3 bg-slate-50 border border-slate-200/80 rounded-2xl p-1.5 pr-3">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-400 text-white flex items-center justify-center font-bold text-sm shadow-inner">
-              {(profile?.userNm || '김').slice(0, 1)}
-            </div>
-            <div className="flex flex-col text-left">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-slate-800">{profile?.userNm} 고객님</span>
-                <span className="text-[10px] bg-teal-100 text-teal-800 font-semibold px-1.5 py-0.2 rounded">{profile?.badgeLabel}</span>
-              </div>
-              <span className="text-[10px] text-slate-400">{profile?.roleLabel}</span>
-            </div>
-            <button type="button" onClick={onLogout} className="text-xs font-medium text-slate-400 hover:text-rose-600 px-2 py-1.5 rounded-lg hover:bg-rose-50 transition-all cursor-pointer">
-              로그아웃
-            </button>
+          <div className="flex flex-col text-left leading-tight border border-blue-200 rounded-xl px-3 py-1">
+            <span className="text-xs font-bold text-slate-900">{profile?.userNm}님</span>
+            <span className="text-[11px] text-slate-500 font-medium">{profile?.companyNm || profile?.roleLabel || '일반 회원 (C)'}</span>
           </div>
+          <div className="border border-blue-200 rounded-xl px-2.5 py-1 flex items-center">
+            <span className="text-[11px] bg-teal-100 text-teal-800 font-bold px-2 py-0.5 rounded">{profile?.badgeLabel || '안심회원'}</span>
+          </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="text-xs font-semibold text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-blue-200 rounded-xl px-3 py-1.5 transition-colors cursor-pointer"
+          >
+            로그아웃
+          </button>
         </div>
       </div>
     </header>
@@ -9689,22 +9776,29 @@ function WebSrvcCom010002Header({ userInfo, partnerHeaderProfile, onNavigate, on
 }
 
 function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
-  const [dateFrom, setDateFrom] = useState('2025.11.20');
-  const [dateTo, setDateTo] = useState('2026.11.20');
-  const [orderStatus, setOrderStatus] = useState('REQ_APPLY');
+  const [dateFrom, setDateFrom] = useState('2025.11.01');
+  const [dateTo, setDateTo] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  });
+  const [baseMonth, setBaseMonth] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
+  const [orderStatus, setOrderStatus] = useState('BID_OPEN');
   const [page, setPage] = useState(1);
   const [dashboardData, setDashboardData] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
   const showToast = useCallback((msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(''), 3500); }, []);
-  const fetchDashboard = useCallback(async (targetPage = page, targetFrom = dateFrom, targetTo = dateTo, targetStatus = orderStatus) => {
+  const fetchDashboard = useCallback(async (targetPage = page, targetFrom = dateFrom, targetTo = dateTo, targetStatus = orderStatus, targetMonth = baseMonth) => {
     try {
       const uNo = userInfo?.USER_NO || 'C20261100001';
-      const qs = new URLSearchParams({ userNo: uNo, dateFrom: targetFrom, dateTo: targetTo, orderStatus: targetStatus, page: String(targetPage), pageSize: '10' });
+      const qs = new URLSearchParams({ userNo: uNo, baseMonth: targetMonth, dateFrom: targetFrom, dateTo: targetTo, orderStatus: targetStatus, page: String(targetPage), pageSize: '10' });
       const res = await fetch(`/api/clnt/com/010200?${qs.toString()}`);
       const json = await res.json();
       if (res.ok && json?.success) setDashboardData(json.data);
     } catch {}
-  }, [userInfo?.USER_NO, page, dateFrom, dateTo, orderStatus]);
+  }, [userInfo?.USER_NO, page, dateFrom, dateTo, orderStatus, baseMonth]);
   useEffect(() => { fetchDashboard(1, dateFrom, dateTo, orderStatus); }, [userInfo?.USER_NO]);
   const profile = dashboardData?.clientProfile || { userNo: userInfo?.USER_NO || 'C20261100001', userNm: userInfo?.USER_NM || '김충훈', roleLabel: '일반 회원 (C)', badgeLabel: '안심회원', unreadNotiCnt: 0 };
   const statusOptions = dashboardData?.filterMeta?.statusOptions || [{ code: 'ALL', label: '전체 (ALL)' }, { code: 'REQ_APPLY', label: '청소 청약 (REQ_APPLY)' }];
@@ -9737,139 +9831,365 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
         onLogout={onLogout}
       />
 
-      <main className="flex-1 overflow-y-auto">
-        <div className="max-w-[1440px] mx-auto px-6 flex flex-col py-5 gap-4">
-          <section className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm relative overflow-hidden flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-            <div className="relative z-10 flex-1">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-sky-50 text-sky-700 border border-sky-200 tracking-wider">
-                  WEB-CLNT-COM-010200 · CLIENT DASHBOARD
+      <main className="flex-1 overflow-y-auto bg-slate-50">
+        <div className="w-full max-w-[1440px] mx-auto px-6 py-6 flex flex-col gap-6">
+          <section className="bg-white rounded-2xl p-6 shadow-sm flex flex-col gap-4 relative overflow-hidden border-2 border-blue-800">
+            <div className="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-sky-100/50 blur-3xl pointer-events-none" />
+            <div className="flex flex-wrap items-center gap-2 z-10">
+              <span className="inline-flex items-center bg-sky-50 text-blue-800 font-mono text-[11px] font-extrabold px-2.5 py-0.5 rounded-md tracking-wider border border-sky-200">
+                WEB-CLNT-COM-010200 · CLIENT DASHBOARD
+              </span>
+              <span className="inline-flex items-center gap-1.5 bg-teal-50 text-teal-700 text-[11px] font-bold px-2 py-0.5 rounded-md border border-teal-200/70">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-500 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-600" />
                 </span>
-                <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                  실시간 청약 매칭 활성화
-                </span>
-              </div>
-              <h1 className="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight leading-tight">
+                실시간 청약 매칭 활성화
+              </span>
+            </div>
+            <div className="flex flex-col z-10">
+              <h1 className="text-2xl sm:text-[28px] text-slate-900 font-black tracking-tight mt-1">
                 {profile.userNm} 고객님, 환영합니다!
               </h1>
-              <p className="mt-2 text-sm sm:text-base text-slate-600 leading-relaxed max-w-3xl">
-                고객님이 <span className="font-bold text-sky-700 underline decoration-sky-300 underline-offset-4">직접 정한 요금 그대로!</span> 흥정·역경매 없는 1:1 단독 선착순 매칭으로 정기청소·입주이사청소·계절가전 분해케어를 간편하게 발주하고 실시간 진행 현황을 확인하세요.
+              <p className="text-sm text-slate-600 mt-1.5 max-w-4xl leading-relaxed">
+                고객님이 직접 정한 요금 그대로! 흥정·역경매 없는 1:1 단독 선착순 매칭으로 정기청소·입주이사청소·계절가전 분해케어를 간편하게 발주하고 실시간 진행 현황을 확인하세요.
               </p>
             </div>
-            <div className="relative z-10 flex-shrink-0 flex items-center gap-3 w-full lg:w-auto">
-              <button type="button" onClick={() => onOpenReqModal?.('REGULAR')} className="w-full lg:w-auto px-7 py-4 rounded-xl font-bold text-base text-white bg-[#0284C7] hover:bg-[#0369A1] transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer">
-                <span className="material-symbols-outlined text-[22px]">post_add</span>
-                <span>확정 지정가로 청소 발주하기</span>
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+          </section>
+
+          <section className="bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-800 flex flex-col gap-3">
+            <div className="flex items-center justify-between px-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="w-1.5 h-4 bg-blue-700 rounded-full" />
+                <span className="text-base text-slate-900 font-bold">당월 운영 지표 현황</span>
+                <div className="flex items-center gap-1.5 ml-2 bg-slate-100 px-3 py-1 rounded-lg">
+                  <span className="text-base text-slate-700 font-bold">기준년월 :</span>
+                  <input
+                    type="text"
+                    value={baseMonth}
+                    onChange={(e) => setBaseMonth(e.target.value)}
+                    placeholder="YYYY/MM"
+                    aria-label="기준년월"
+                    className="w-20 bg-transparent font-mono text-base text-slate-900 font-bold focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { fetchDashboard(1, dateFrom, dateTo, orderStatus, baseMonth); showToast(`${baseMonth} 기준 운영 지표를 조회했습니다.`); }}
+                  className="px-4 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-base font-bold cursor-pointer"
+                >
+                  조회
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-6">
+              <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-slate-600 font-medium">당월 청소요청건수</span>
+                  <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[20px]">assignment</span>
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-col">
+                  <div className="flex items-baseline">
+                    <span className="text-[30px] text-slate-900 font-black tabular-nums">{dashboardData?.summary?.totalReqCnt ?? 0}</span>
+                    <span className="text-sm font-semibold text-slate-500 ml-1">건</span>
+                  </div>
+                  <span className="text-xs text-slate-400 mt-1">이번 달 등록된 총 발주 건수</span>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-slate-600 font-medium">당월 시공완료 건수</span>
+                  <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[20px]">task_alt</span>
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-col">
+                  <div className="flex items-baseline">
+                    <span className="text-[30px] text-teal-700 font-black tabular-nums">{dashboardData?.summary?.completedCnt ?? 0}</span>
+                    <span className="text-sm font-semibold text-slate-500 ml-1">건</span>
+                  </div>
+                  <span className="text-xs text-slate-400 mt-1">시공 및 정산 완료 건수</span>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-amber-50 to-white rounded-2xl p-5 shadow-sm border border-amber-200/80 flex flex-col justify-between hover:shadow-md transition-all">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-slate-900 font-bold">결제 대기</span>
+                  <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[20px]">credit_card</span>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-col">
+                  <div className="flex items-baseline">
+                    <span className="text-[30px] text-amber-800 font-black tabular-nums">{dashboardData?.summary?.payWaitCnt ?? 0}</span>
+                    <span className="text-sm font-semibold text-amber-700 ml-1">건</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setOrderStatus('CNTR_WAIT_FEE'); showToast('결제 대기 목록으로 이동합니다.'); }}
+                    className="text-xs text-amber-900 hover:text-amber-950 flex items-center gap-0.5 mt-2 font-bold cursor-pointer text-left"
+                  >
+                    <span>바로 결제하기</span>
+                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                  </button>
+                  <span className="text-xs text-slate-500 mt-1">1차 이용료 결제 대기</span>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm text-slate-600 font-medium">확정 대기</span>
+                    <span className="bg-blue-50 text-blue-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full">최종 확정</span>
+                  </div>
+                  <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[20px]">pending_actions</span>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-col">
+                  <div className="flex items-baseline">
+                    <span className="text-[30px] text-blue-700 font-black tabular-nums">{dashboardData?.summary?.confirmWaitCnt ?? 0}</span>
+                    <span className="text-sm font-semibold text-slate-500 ml-1">건</span>
+                  </div>
+                  <span className="text-xs text-slate-400 mt-1">최종 계약 확정 대기</span>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-slate-600 font-medium">시공 검수 대기 건수</span>
+                  <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[20px]">fact_check</span>
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-col">
+                  <div className="flex items-baseline">
+                    <span className="text-[30px] text-teal-700 font-black tabular-nums">{dashboardData?.summary?.inspectWaitCnt ?? 0}</span>
+                    <span className="text-sm font-semibold text-slate-500 ml-1">건</span>
+                  </div>
+                  <span className="text-xs text-slate-400 mt-1">완료 사진 검수 및 고객 승인 대기</span>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-slate-600 font-medium">확정 용역 금액 합계</span>
+                  <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[20px]">payments</span>
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-col">
+                  <div className="flex items-baseline">
+                    <span className="text-[24px] text-blue-700 font-black tabular-nums">{Number(dashboardData?.summary?.totalFixedAmt ?? 0).toLocaleString()}</span>
+                    <span className="text-sm font-semibold text-slate-500 ml-1">원</span>
+                  </div>
+                  <span className="text-xs text-slate-400 mt-1">취소·만료 제외 확정 지정가 총액</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="upcoming-schedule-section" className="bg-white rounded-2xl p-6 shadow-sm border-2 border-blue-800 flex flex-col gap-5 relative overflow-hidden">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[20px]">calendar_month</span>
+                </div>
+                <h2 className="text-base text-slate-900 font-bold">다가오는 청소 일정</h2>
+                <span className="inline-flex items-center text-[11px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded-md">
+                  방문 예정 (확정)
+                </span>
+              </div>
+              {dashboardData?.upcomingSchedule?.dDay && (
+                <span className="bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full shadow-sm animate-pulse tracking-wide">
+                  {dashboardData.upcomingSchedule.dDay}
+                </span>
+              )}
+            </div>
+            {!dashboardData?.upcomingSchedule ? (
+              <div className="p-6 rounded-xl bg-slate-50 text-center text-sm text-slate-500">
+                예정된 청소 일정이 없습니다.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[14px]">schedule</span> 방문 예정 일시
+                  </span>
+                  <span className="text-sm text-slate-900 font-bold tabular-nums">
+                    {dashboardData.upcomingSchedule.hopeWorkDt} {dashboardData.upcomingSchedule.hopeTimeNm}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[14px]">category</span> 청소 서비스 유형
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 text-xs font-semibold w-fit">
+                    <span className="material-symbols-outlined text-[15px]">mode_fan</span> {dashboardData.upcomingSchedule.cleanCatNm}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[14px]">engineering</span> 배정 시공 마스터
+                  </span>
+                  <span className="text-sm text-slate-900 font-bold">{dashboardData.upcomingSchedule.serviceUserNm}</span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[14px]">location_on</span> 시공 현장 주소
+                  </span>
+                  <span className="text-sm text-slate-900 truncate">{dashboardData.upcomingSchedule.roadAddr}</span>
+                </div>
+              </div>
+            )}
+            <div className="flex items-center justify-between pt-1">
+              <div className="flex items-center gap-2 text-slate-500 text-xs">
+                <span className="material-symbols-outlined text-[16px] text-blue-700">info</span>
+                <span>시공 당일 방문 전 기사님이 안심번호로 사전 연락을 드립니다.</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => showToast('방문 예정 시공 상세 안내 화면으로 이동합니다.')}
+                className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <span>일정 상세 보기</span>
+                <span className="material-symbols-outlined text-[16px]">chevron_right</span>
               </button>
             </div>
           </section>
 
-          <section className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm flex flex-col gap-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
-              <div className="flex items-center gap-2">
-                <span className="p-1.5 bg-sky-100 text-sky-700 rounded-lg">
-                  <span className="material-symbols-outlined text-[20px]">sync_alt</span>
-                </span>
-                <h2 className="text-lg font-bold text-slate-900 tracking-tight">내 진행 중인 청소 발주 현황</h2>
-                <span className="text-xs font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
-                  총 {pagination.totalItems}건 (페이지 {pagination.currentPage}/{pagination.totalPages})
-                </span>
-              </div>
-            </div>
-
-            <div className="bg-slate-50/80 p-4 rounded-xl border border-slate-200/80 flex flex-col gap-3.5">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-end">
-                <div className="lg:col-span-7 flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[16px] text-slate-500">calendar_today</span>
-                      조회기간
-                    </label>
-                    <span className="text-[11px] text-slate-400">최대 1년(365일) 범위 내에서만 조회가 가능합니다</span>
-                  </div>
-                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                    <div className="flex items-center gap-1.5 flex-1 min-w-[240px]">
-                      <input type="text" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-sky-500 font-mono text-center" />
-                      <span className="text-slate-400 text-xs font-bold">~</span>
-                      <input type="text" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-sky-500 font-mono text-center" />
-                    </div>
-                    <div className="inline-flex items-center gap-1 flex-shrink-0">
-                      <button type="button" onClick={() => setPeriodRange(30)} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer">최근 1개월</button>
-                      <button type="button" onClick={() => setPeriodRange(90)} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer">3개월</button>
-                      <button type="button" onClick={() => setPeriodRange(180)} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer">6개월</button>
-                      <button type="button" onClick={() => setPeriodRange(365)} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 border border-sky-300 text-sky-700 cursor-pointer">1년</button>
-                    </div>
-                  </div>
+          <section className="bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-800 flex flex-col gap-4" id="order-list-section">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-1.5 h-5 bg-blue-700 rounded-full" />
+                  <h2 className="text-lg text-slate-900 font-bold">내 진행 중인 청소 발주 현황</h2>
                 </div>
-                <div className="lg:col-span-3 flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[16px] text-slate-500">filter_list</span>
-                    진행상태
-                  </label>
-                  <select id="filter-order-status" value={orderStatus} onChange={(e) => setOrderStatus(e.target.value)} className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-800 cursor-pointer">
-                    {statusOptions.map((opt) => (
-                      <option key={opt.code} value={opt.code}>{opt.label}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="lg:col-span-2 flex items-center gap-2">
-                  <button type="button" onClick={handleResetFilter} className="flex-1 px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer">초기화</button>
-                  <button type="button" onClick={handleApplyFilter} className="flex-1 px-3.5 py-2 rounded-lg text-xs font-bold bg-[#0284C7] hover:bg-[#0369A1] text-white cursor-pointer">조회</button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-3.5">
-              {orders.map((ord) => (
-                <div key={ord.orderNo} className="p-5 rounded-xl border border-sky-200 bg-sky-50/40 hover:bg-sky-50/80 transition-all flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-                  <div className="flex-1 flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-sky-600 text-white">{ord.cleanCatNm}</span>
-                      <span className="text-xs font-bold text-sky-800 bg-sky-100 px-2 py-0.5 rounded border border-sky-300">{ord.orderStatNm}</span>
-                      <span className="text-xs text-slate-400 font-mono">발주번호: {ord.orderNo}</span>
-                    </div>
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-sm font-medium text-slate-800">
-                      <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[18px] text-slate-400">location_on</span>{ord.locationSummary}</span>
-                      {ord.scheduleSummary && (
-                        <>
-                          <span className="hidden sm:inline text-slate-300">|</span>
-                          <span className="flex items-center gap-1 text-slate-600"><span className="material-symbols-outlined text-[18px] text-slate-400">calendar_month</span>{ord.scheduleSummary}</span>
-                        </>
-                      )}
-                    </div>
-                    <div className="text-xs font-semibold text-slate-700 flex items-center gap-2">
-                      <span className="text-slate-500">고객 확정 지정가:</span>
-                      <span className="text-base font-extrabold text-[#0284C7]">{Number(ord.fixedServiceAmt || 0).toLocaleString()}원</span>
-                    </div>
-                  </div>
-                  <div className="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                    <button type="button" onClick={() => showToast(`[${ord.orderNo}] ${ord.ctaAction?.label || '상세 조회'}`)} className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-sm cursor-pointer">
-                      {ord.ctaAction?.label || '발주 상세 조회'}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 mt-1 border-t border-slate-200/80 select-none">
-              <div className="text-xs text-slate-500 flex items-center gap-1.5 font-medium">
-                <span>전체 <strong className="text-slate-800 font-bold">{pagination.totalItems}</strong>건 중 <strong className="text-sky-700 font-bold">{pagination.startItem}-{pagination.endItem}</strong>건 표시</span>
-              </div>
-              <div className="flex items-center justify-end w-full sm:w-auto">
-                <nav className="inline-flex items-center gap-1 rounded-xl bg-slate-50/80 p-1 border border-slate-200/80 shadow-sm">
-                  <button type="button" disabled={pagination.currentPage <= 1} onClick={() => handlePageChange(1)} className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-50 font-mono text-xs font-bold cursor-pointer">«</button>
-                  <button type="button" disabled={pagination.currentPage <= 1} onClick={() => handlePageChange(pagination.currentPage - 1)} className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-50 font-mono text-xs font-bold cursor-pointer">‹</button>
-                  {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((p) => (
-                    <button key={p} type="button" onClick={() => handlePageChange(p)} className={`h-8 min-w-[32px] px-2.5 inline-flex items-center justify-center rounded-lg text-xs font-bold cursor-pointer ${p === pagination.currentPage ? 'bg-[#0284C7] text-white' : 'text-slate-600 hover:bg-white'}`}>
-                      {p}
+                <div className="flex flex-wrap items-center gap-2 border-2 border-blue-800 rounded-xl px-3 py-1.5 bg-white">
+                  <span className="text-lg font-bold text-slate-700 mr-1">진행상태</span>
+                  {[
+                    { code: 'BID_OPEN', label: '청소요청' },
+                    { code: 'CNTR_WAIT_FEE', label: '결제대기' },
+                    { code: 'SVC_PROGRESS', label: '확정대기' },
+                    { code: 'SVC_COMPLETED', label: '청소 검수 대기' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.code}
+                      type="button"
+                      onClick={() => { setOrderStatus(tab.code); fetchDashboard(1, dateFrom, dateTo, tab.code); }}
+                      className={`px-3 py-1 rounded-lg text-lg font-bold transition-colors cursor-pointer ${
+                        orderStatus === tab.code ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {tab.label}
                     </button>
                   ))}
-                  <button type="button" disabled={pagination.currentPage >= pagination.totalPages} onClick={() => handlePageChange(pagination.currentPage + 1)} className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-50 font-mono text-xs font-bold cursor-pointer">›</button>
-                  <button type="button" disabled={pagination.currentPage >= pagination.totalPages} onClick={() => handlePageChange(pagination.totalPages)} className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-50 font-mono text-xs font-bold cursor-pointer">»</button>
-                </nav>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => onOpenReqModal?.('REGULAR')}
+                className="h-9 px-3.5 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">add_circle</span>
+                <span>신규 발주 신청</span>
+              </button>
+            </div>
+
+            <div className="w-full bg-white rounded-xl p-4 shadow-sm border-2 border-blue-800 flex flex-wrap items-center gap-3">
+              <span className="text-lg font-bold text-slate-700 mr-1">조회기간</span>
+              <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-lg">
+                <input type="text" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-28 bg-transparent font-mono text-lg font-bold text-slate-900 focus:outline-none" />
+                <span className="text-slate-400 text-lg font-bold">~</span>
+                <input type="text" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-28 bg-transparent font-mono text-lg font-bold text-slate-900 focus:outline-none" />
+              </div>
+              <div className="flex items-center gap-1.5">
+                {[{ label: '최근 1개월', days: 30 }, { label: '3개월', days: 90 }, { label: '6개월', days: 180 }, { label: '1년', days: 365 }].map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => {
+                      const toD = new Date();
+                      const fromD = new Date(toD.getTime() - p.days * 24 * 60 * 60 * 1000);
+                      const fmt = (d) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+                      const newFrom = fmt(fromD);
+                      const newTo = fmt(toD);
+                      setDateFrom(newFrom);
+                      setDateTo(newTo);
+                      fetchDashboard(1, newFrom, newTo, orderStatus);
+                      showToast(`${p.label} 기준 발주 데이터를 조회했습니다.`);
+                    }}
+                    className="px-3 py-1.5 rounded-lg text-lg font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleApplyFilter}
+                  className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-lg font-bold cursor-pointer"
+                >
+                  조회
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 min-h-[1100px]">
+              {orders.length === 0 ? (
+                <div className="bg-white rounded-2xl p-10 text-center text-sm text-slate-500 border border-slate-100">
+                  조회된 청소 발주 내역이 없습니다.
+                </div>
+              ) : (
+                orders.map((ord) => (
+                  <article key={ord.orderNo} className="bg-white rounded-2xl p-6 shadow-sm border-2 border-blue-800 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                    <div className="flex flex-col gap-2 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-50 text-blue-700">{ord.statusNm || ord.orderStatus}</span>
+                        <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-teal-50 text-teal-700">{ord.cleanCatNm || '청소 용역'}</span>
+                        <span className="font-mono text-xs text-slate-400 font-semibold">{ord.orderNo}</span>
+                      </div>
+                      <h3 className="text-base text-slate-900 font-bold">{ord.roadAddr || ord.orderTitle}</h3>
+                      <div className="flex items-center gap-2 pt-1">
+                        <span className="text-xs text-slate-500">고객 확정 지정가:</span>
+                        <span className="text-lg text-slate-900 font-black tabular-nums">{Number(ord.proposedPrice || 0).toLocaleString()}원</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => showToast(`발주 상세 조회(${ord.orderNo}) 페이지로 이동합니다.`)}
+                      className="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <span>발주 상세 조회</span>
+                      <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                    </button>
+                  </article>
+                ))
+              )}
+            </div>
+
+            <div className="flex items-center justify-end bg-white rounded-xl px-5 py-3.5 shadow-sm border border-slate-100">
+              <nav className="flex items-center gap-1.5">
+                <button type="button" disabled={pagination.currentPage <= 1} onClick={() => handlePageChange(1)} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-40 text-xs font-semibold cursor-pointer">맨처음</button>
+                <button type="button" disabled={pagination.currentPage <= 1} onClick={() => handlePageChange(pagination.currentPage - 1)} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-40 text-xs font-semibold cursor-pointer">이전페이지</button>
+                {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => handlePageChange(p)}
+                    className={`w-8 h-8 rounded-lg text-xs font-bold cursor-pointer ${
+                      p === pagination.currentPage ? 'bg-[#003262] text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+                <button type="button" disabled={pagination.currentPage >= pagination.totalPages} onClick={() => handlePageChange(pagination.currentPage + 1)} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-40 text-xs font-semibold cursor-pointer">다음페이지</button>
+                <button type="button" disabled={pagination.currentPage >= pagination.totalPages} onClick={() => handlePageChange(pagination.totalPages)} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-40 text-xs font-semibold cursor-pointer">마지막페이지</button>
+                <span className="ml-2 text-xs font-semibold text-slate-600">전체 {pagination.totalPages}페이지</span>
+              </nav>
             </div>
           </section>
         </div>
@@ -10412,7 +10732,14 @@ export default function WebClntCom010000({ onNavigate }) {
   const [regionInfo, setRegionInfo] = useState(INITIAL_REGION_INFO);
   const [isReqModalOpen, setIsReqModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+
+  useEffect(() => {
+    const handleOpenLoginModal = () => setIsLoginModalOpen(true);
+    window.addEventListener('OPEN_LOGIN_MODAL', handleOpenLoginModal);
+    return () => window.removeEventListener('OPEN_LOGIN_MODAL', handleOpenLoginModal);
+  }, []);
   const [isPartnerRecruitModalOpen, setIsPartnerRecruitModalOpen] = useState(false);
+  const [partnerBtnNotice, setPartnerBtnNotice] = useState('');
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [socialPrefill, setSocialPrefill] = useState(null);
   const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(false);
@@ -10769,9 +11096,21 @@ export default function WebClntCom010000({ onNavigate }) {
           <span className="material-symbols-outlined text-[18px]">edit_note</span>
           <span>우리집 청소 요청 등록하기</span>
         </button>
+        {partnerBtnNotice && (
+          <div className="w-60 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold text-center shadow-md">
+            {partnerBtnNotice}
+          </div>
+        )}
         <button
           type="button"
-          onClick={() => setIsPartnerRecruitModalOpen(true)}
+          onClick={() => {
+            if (userInfo?.USER_ROLE_CD === 'C') {
+              setPartnerBtnNotice('본 버튼은 이용자가 로그아웃 했을때 선택할 수 있습니다');
+              setTimeout(() => setPartnerBtnNotice(''), 2000);
+              return;
+            }
+            setIsPartnerRecruitModalOpen(true);
+          }}
           className="w-60 h-12 rounded-2xl bg-[#003d9b] hover:bg-[#002f7a] text-white font-bold text-[12px] shadow-lg flex items-center justify-center gap-1.5 px-3 transition cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px] shrink-0">article</span>
@@ -11129,6 +11468,9 @@ export default function WebClntCom010000({ onNavigate }) {
           setActiveNavPath(targetHome);
           if (typeof onNavigate === 'function') onNavigate(targetHome);
           setIsLoginModalOpen(false);
+          if (userRoleCd === 'C' && (user?.hasTempReq || localStorage.getItem('SSEULDAKGO_GUEST_TEMP_REQ'))) {
+            setIsReqModalOpen(true);
+          }
         }}
         onOpenRegister={() => {
           setIsLoginModalOpen(false);
@@ -11150,6 +11492,9 @@ export default function WebClntCom010000({ onNavigate }) {
           setActiveNavPath(targetHome);
           if (typeof onNavigate === 'function') onNavigate(targetHome);
           setIsRegisterModalOpen(false);
+          if (userRoleCd === 'C' && (user?.hasTempReq || localStorage.getItem('SSEULDAKGO_GUEST_TEMP_REQ'))) {
+            setIsReqModalOpen(true);
+          }
         }}
         onOpenLogin={() => {
           setIsRegisterModalOpen(false);

@@ -6,6 +6,7 @@
  * ============================================================================
  */
 import { executeQuery } from '../../../../lib/db.js';
+import { checkScheduleConflict } from '../api_WEB_SRVC_QOT_010100/route.js';
 
 export async function processWebSrvcCom010200(query = {}) {
   const orderNo = String(query.orderNo || '').trim();
@@ -29,7 +30,7 @@ export async function processWebSrvcCom010200(query = {}) {
       `SELECT O.ORDER_NO, D.CLEAN_LARGE_CD, O.ORDER_STATUS, O.ADDR_TEXT, O.PROPOSED_PRICE,
               O.PARKING_AVAIL_CD, O.DETAIL_REQ_NOTE,
               DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS HOPE_DT,
-              D.HOPE_CLEAN_TIME, D.WORK_TIME_SLOT,
+              D.HOPE_CLEAN_TIME, D.WORK_TIME_SLOT, D.CONTRACT_TERM_DAYS, D.CLEAN_DAYS_CONFIG,
               O.REG_DT, C.USER_NM AS CLIENT_NM
          FROM TB_ORDER_MSTR O
          LEFT JOIN TB_ORDER_DTL D ON O.ORDER_NO = D.ORDER_NO
@@ -63,6 +64,8 @@ export async function processWebSrvcCom010200(query = {}) {
            FROM TB_ORDER_PHOTO WHERE ORDER_NO = ? AND PHOTO_STAGE_CD = 'REQ' ORDER BY MAIN_YN DESC, PHOTO_SEQ ASC`,
         [orderNo]
       ).catch(() => []);
+
+      const conflict = await checkScheduleConflict(executeQuery, serviceUserNo, o);
 
       orderData = {
         orderSummary: {
@@ -124,8 +127,8 @@ export async function processWebSrvcCom010200(query = {}) {
           mainYn: p.MAIN_YN,
         })),
         applyEligibility: {
-          canApplyQuote: true,
-          disableReason: null,
+          canApplyQuote: !conflict.isConflict,
+          disableReason: conflict.isConflict ? (conflict.reason || '기존 청약 일정과 중복되어 청약할 수 없습니다.') : null,
           nextScreenId: 'WEB-SRVC-QOT-010100',
         },
       };

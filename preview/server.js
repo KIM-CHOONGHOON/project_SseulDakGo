@@ -5,6 +5,7 @@ import { processWebClntCom010000 } from '../SseulDakGo_Web/Client/backend/api_WE
 import { processWebClntCom010200 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010200/route.js';
 import { processWebSrvcStt010000 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_STT_010000/route.js';
 import { processWebSrvcCom010200 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_COM_010200/route.js';
+import { checkScheduleConflict } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js';
 import { handleGetSrvcQot010100, handlePostSrvcQot010100 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js';
 import { processWebClntReq010100 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010100/route.js';
 import { processWebClntReq010101 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010101/route.js';
@@ -1696,7 +1697,12 @@ app.get('/api/srvc/com/010000', async (req, res) => {
               DATE_FORMAT(M.REG_DT, '%Y-%m-%d') AS regDate,
               D.CLEAN_LARGE_CD,
               D.SELECTED_SRV_ITEMS,
-              D.SUPPLY_PYEONG
+              D.SUPPLY_PYEONG,
+              DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS HOPE_DT,
+              D.HOPE_CLEAN_TIME,
+              D.CONTRACT_TERM_DAYS,
+              D.CLEAN_DAYS_CONFIG,
+              D.WORK_TIME_SLOT
          FROM TB_ORDER_MSTR M
          JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
         WHERE ${statusWhere}
@@ -1714,9 +1720,11 @@ app.get('/api/srvc/com/010000', async (req, res) => {
 
     const formatDoSi = (addr) => String(addr || '').trim().split(/\s+/).slice(0, 2).join(' ');
     const formatPrice = (val) => `${Number(val || 0).toLocaleString('ko-KR')}원`;
-    const tabItems = (tabRows || []).map((r) => {
+    const userNo = String(req.query.userNo || 'S20261000001').trim();
+    const tabItems = await Promise.all((tabRows || []).map(async (r) => {
       const meta = catMap[r.CLEAN_LARGE_CD] || catMap.REGULAR;
       const scope = r.SELECTED_SRV_ITEMS || (r.SUPPLY_PYEONG ? `공급 ${r.SUPPLY_PYEONG}평형` : meta.badge);
+      const conflict = tab === 'waiting-bid' ? await checkScheduleConflict(executeQuery, userNo, r) : { isConflict: false, reason: null };
       return {
         orderNo: r.ORDER_NO,
         badge: meta.badge,
@@ -1727,10 +1735,10 @@ app.get('/api/srvc/com/010000', async (req, res) => {
         price: formatPrice(r.PROPOSED_PRICE),
         fee: '16,500원',
         btn: '2차 데이터 이용료 결제',
+        isScheduleConflict: conflict.isConflict,
+        conflictReason: conflict.reason,
       };
-    });
-
-    const userNo = String(req.query.userNo || '').trim();
+    }));
     const actParams = [dateFrom, dateTo];
     let actWhere = 'DATE(M.REG_DT) BETWEEN ? AND ?';
     if (userNo) {
@@ -1766,7 +1774,12 @@ app.get('/api/srvc/com/010000', async (req, res) => {
               DATE_FORMAT(M.REG_DT, '%Y-%m-%d') AS regDate,
               D.CLEAN_LARGE_CD,
               D.SELECTED_SRV_ITEMS,
-              D.SUPPLY_PYEONG
+              D.SUPPLY_PYEONG,
+              DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS HOPE_DT,
+              D.HOPE_CLEAN_TIME,
+              D.CONTRACT_TERM_DAYS,
+              D.CLEAN_DAYS_CONFIG,
+              D.WORK_TIME_SLOT
          FROM TB_ORDER_MSTR M
          JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
         WHERE ${actWhere}

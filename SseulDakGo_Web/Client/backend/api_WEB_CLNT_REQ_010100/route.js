@@ -413,7 +413,7 @@ export async function processWebClntReq010100(body = {}) {
         calcAirconCnt,
         calcWasherCnt,
         calcKitchenCnt,
-        workTimeSlot || null,
+        workTimeSlot || (cleanLargeCd === 'REGULAR' ? 'FLEXIBLE' : null),
         effectiveClientUserNo,
       ]);
 

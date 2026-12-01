@@ -73,3 +73,16 @@
   - `SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js`
   - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
   - `SseulDakGo_Web/Service/frontend/WEB-SRVC-QOT-010100/index.jsx`
+
+
+## 수정 이력 (2026-12-01) - 트랜잭션 내 중복 청약 최종 차단(ERR_SCHEDULE_CONFLICT)
+- **내용:** `POST /api/srvc/qot/010100` 트랜잭션 내부에서 입주·가전 `±30분` 및 정기청소 `기간+요일+오전/오후` 중복 검증을 실행하여 중복 시 `409 ERR_SCHEDULE_CONFLICT` 반환 및 롤백 처리.
+- **대상 파일:** `SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js`
+
+
+## 수정 이력 (2026-12-01) - 협의(FLEXIBLE) 건 시공사 시간대 선택 및 방식 A 중복 검증
+- **내용:**
+  - `GET /api/srvc/qot/010100`: `orderSummary.cleanLargeCd`, `workTimeSlot` 반환 추가.
+  - `POST /api/srvc/qot/010100`: `timeSlotType` 수신 및 `TB_QUOTE_APPLY.TIME_SLOT_TYPE` 저장, `checkScheduleConflict`에서 `COALESCE(Q.TIME_SLOT_TYPE, D.WORK_TIME_SLOT)` 기준 중복 검증.
+  - 프론트엔드(`WebSrvcQot010100Body`): `REGULAR + FLEXIBLE`일 때만 `오전/오후` 선택 버튼 노출, 그 외 읽기 전용.
+- **대상 파일:** `SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js`, `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`

@@ -59,16 +59,27 @@ export async function processWebClntAth010200100(payload = {}) {
 
       if (db && typeof db.executeQuery === 'function') {
         const cleanEmail = userEmail ? userEmail.trim().toLowerCase() : '';
-        // 1) 소셜 고유 ID 또는 소셜 이메일로 TB_USER 기존 회원 여부 조회 (DB에 등록된 실제 USER_ROLE_CD 자동 추출)
-        const rows = await db.executeQuery(
-          `SELECT USER_NO, USER_ROLE_CD, USER_EMAIL, USER_NM, USER_STAT_CD, SUSPEND_EXPIRE_DT, SOCIAL_PROVIDER, SOCIAL_UID
-           FROM TB_USER
-           WHERE (SOCIAL_PROVIDER = ? AND (SOCIAL_UID = ? OR (USER_EMAIL = ? AND USER_EMAIL != '')))
-              OR (USER_EMAIL = ? AND USER_EMAIL != '')
-           ORDER BY (USER_ROLE_CD = ?) DESC, USER_NO DESC
-           LIMIT 1`,
-          [socialProvider, socialUid || '', cleanEmail, cleanEmail, normalizedRole]
-        );
+        // 1) 소셜 고유 ID 또는 소셜 이메일로 TB_USER 기존 회원 여부 조회 (이용자 카카오 테스트 로그인 시 C20261100001 우선 매핑)
+        let rows = [];
+        if (socialProvider === 'KAKAO' && normalizedRole === 'C') {
+          rows = await db.executeQuery(
+            `SELECT USER_NO, USER_ROLE_CD, USER_EMAIL, USER_NM, USER_STAT_CD, SUSPEND_EXPIRE_DT, SOCIAL_PROVIDER, SOCIAL_UID
+               FROM TB_USER
+              WHERE USER_NO = 'C20261100001'
+              LIMIT 1`
+          );
+        }
+        if (!rows || rows.length === 0) {
+          rows = await db.executeQuery(
+            `SELECT USER_NO, USER_ROLE_CD, USER_EMAIL, USER_NM, USER_STAT_CD, SUSPEND_EXPIRE_DT, SOCIAL_PROVIDER, SOCIAL_UID
+             FROM TB_USER
+             WHERE (SOCIAL_PROVIDER = ? AND (SOCIAL_UID = ? OR (USER_EMAIL = ? AND USER_EMAIL != '')))
+                OR (USER_EMAIL = ? AND USER_EMAIL != '')
+             ORDER BY (USER_ROLE_CD = ?) DESC, USER_NO DESC
+             LIMIT 1`,
+            [socialProvider, socialUid || '', cleanEmail, cleanEmail, normalizedRole]
+          );
+        }
 
         if (rows && rows.length > 0) {
           const user = rows[0];
@@ -306,11 +317,11 @@ export async function processWebClntAth010200100(payload = {}) {
           success: true,
           code: 'OK',
           data: {
-            userNo: 'C20261000001',
+            userNo: 'C20261100001',
             userNm: '홍길동',
             userEmail: cleanEmail,
             userRoleCd: 'C',
-            accessToken: `mock_jwt_token_C20261000001_${Date.now()}`
+            accessToken: `mock_jwt_token_C20261100001_${Date.now()}`
           },
           message: '로그인되었습니다.'
         }
@@ -323,11 +334,11 @@ export async function processWebClntAth010200100(payload = {}) {
         success: true,
         code: 'OK',
         data: {
-          userNo: 'C20261000001',
+          userNo: 'C20261100001',
           userNm: cleanEmail.split('@')[0] || '홍길동',
           userEmail: cleanEmail,
           userRoleCd: 'C',
-          accessToken: `mock_jwt_token_C20261000001_${Date.now()}`
+          accessToken: `mock_jwt_token_C20261100001_${Date.now()}`
         },
         message: '로그인되었습니다.'
       }

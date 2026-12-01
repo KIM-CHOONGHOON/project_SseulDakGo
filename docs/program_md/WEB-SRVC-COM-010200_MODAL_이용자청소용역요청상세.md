@@ -29,3 +29,8 @@
   - `SseulDakGo_Web/Service/backend/api_WEB_SRVC_COM_010200/route.js`
   - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
   - `SseulDakGo_Web/Service/frontend/WEB-SRVC-COM-010200/index.jsx`
+
+
+## 수정 이력 (2026-12-01) - 상세 모달 일정 중복 시 청약 신청 버튼 비활성화
+- **내용:** `GET /api/srvc/com/010200`에서 `applyEligibility.canApplyQuote` / `disableReason`에 일정 중복 판정 결과를 반영하고, 프론트엔드 `이 요청건 단독 청약 신청하기` 버튼을 `disabled` 처리.
+- **대상 파일:** `SseulDakGo_Web/Service/backend/api_WEB_SRVC_COM_010200/route.js`, `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`

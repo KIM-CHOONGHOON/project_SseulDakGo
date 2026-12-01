@@ -61,10 +61,12 @@ export async function handleGetSrvcQot010100(query = {}) {
       data: {
         orderSummary: {
           orderNo: o.ORDER_NO,
+          cleanLargeCd: catCd,
           cleanCatNm,
           roadAddr: o.ADDR_TEXT || '',
           hopeWorkDt: o.HOPE_DT ? String(o.HOPE_DT).slice(0, 10) : '',
           hopeTimeNm: catCd === 'REGULAR' ? '' : (o.HOPE_CLEAN_TIME || o.WORK_TIME_SLOT || ''),
+          workTimeSlot: o.WORK_TIME_SLOT || '',
           fixedServiceAmt: Number(o.PROPOSED_PRICE || 0),
         },
         teams: (teams || []).map((t) => ({
@@ -78,6 +80,81 @@ export async function handleGetSrvcQot010100(query = {}) {
   };
 }
 
+function toMinutes(timeStr) {
+  const m = String(timeStr || '').match(/(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function parseDays(daysVal) {
+  if (!daysVal) return [];
+  if (Array.isArray(daysVal)) return daysVal.map((s) => String(s).trim().toUpperCase()).filter(Boolean);
+  return String(daysVal).replace(/[\[\]"']/g, '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+}
+
+/**
+ * 시공사(serviceUserNo)의 기존 유효 청약 건과 신규 발주(targetOrder) 간 일정 중복 여부를 판별한다.
+ */
+export async function checkScheduleConflict(queryFn, serviceUserNo, targetOrder, selectedSlot = null) {
+  if (!serviceUserNo || !targetOrder) return { isConflict: false, reason: null };
+  const activeRows = await queryFn(
+    `SELECT M.ORDER_NO, D.CLEAN_LARGE_CD, DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS HOPE_DT,
+            D.HOPE_CLEAN_TIME, D.CONTRACT_TERM_DAYS, D.CLEAN_DAYS_CONFIG,
+            COALESCE(NULLIF(Q.TIME_SLOT_TYPE, ''), D.WORK_TIME_SLOT) AS EFFECTIVE_SLOT
+       FROM TB_ORDER_MSTR M
+      INNER JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
+       LEFT JOIN TB_QUOTE_APPLY Q ON M.ORDER_NO = Q.ORDER_NO AND Q.SERVICE_USER_NO = D.SELECTED_SERVICE_USER_NO
+      WHERE M.ORDER_STATUS IN ('CNTR_WAIT_FEE', 'CNTR_WAIT_SVC_FEE', 'SVC_PROGRESS', 'CNTR_FINAL_CONFIRMED')
+        AND D.SELECTED_SERVICE_USER_NO = ?
+        AND M.ORDER_NO != ?`,
+    [serviceUserNo, targetOrder.ORDER_NO || '']
+  );
+
+  const tCat = targetOrder.CLEAN_LARGE_CD || '';
+  const tDate = targetOrder.HOPE_DT ? String(targetOrder.HOPE_DT).slice(0, 10) : '';
+  const tSlot = String(selectedSlot || targetOrder.WORK_TIME_SLOT || '').toUpperCase();
+  const occupiedRegularSlots = new Set();
+
+  for (const row of activeRows || []) {
+    const rCat = row.CLEAN_LARGE_CD || '';
+    const rDate = row.HOPE_DT ? String(row.HOPE_DT).slice(0, 10) : '';
+
+    if (tCat !== 'REGULAR' && rCat !== 'REGULAR') {
+      if (tDate && rDate && tDate === rDate) {
+        const tMin = toMinutes(targetOrder.HOPE_CLEAN_TIME);
+        const rMin = toMinutes(row.HOPE_CLEAN_TIME);
+        if (tMin !== null && rMin !== null && Math.abs(tMin - rMin) <= 30) {
+          return { isConflict: true, reason: `기존 청약(${row.ORDER_NO})과 동일 날짜·시간대(±30분) 중복` };
+        }
+      }
+    } else if (tCat === 'REGULAR' && rCat === 'REGULAR') {
+      if (tDate && rDate) {
+        const tStart = new Date(tDate).getTime();
+        const tEnd = tStart + (Number(targetOrder.CONTRACT_TERM_DAYS || 30) * 86400000);
+        const rStart = new Date(rDate).getTime();
+        const rEnd = rStart + (Number(row.CONTRACT_TERM_DAYS || 30) * 86400000);
+        if (tStart <= rEnd && rStart <= tEnd) {
+          const tDays = parseDays(targetOrder.CLEAN_DAYS_CONFIG);
+          const rDays = parseDays(row.CLEAN_DAYS_CONFIG);
+          const hasDayOverlap = tDays.some((d) => rDays.includes(d));
+          const rSlot = String(row.EFFECTIVE_SLOT || '').toUpperCase();
+          if (hasDayOverlap && (rSlot === 'MORNING' || rSlot === 'AFTERNOON')) {
+            if (!selectedSlot && tSlot === 'FLEXIBLE') {
+              occupiedRegularSlots.add(rSlot);
+            } else if (tSlot === rSlot) {
+              return { isConflict: true, reason: `기존 정기청약(${row.ORDER_NO})과 기간·요일·시간대 중복` };
+            }
+          }
+        }
+      }
+    }
+  }
+  if (!selectedSlot && tCat === 'REGULAR' && tSlot === 'FLEXIBLE' && occupiedRegularSlots.has('MORNING') && occupiedRegularSlots.has('AFTERNOON')) {
+    return { isConflict: true, reason: '겹치는 기간·요일의 오전/오후 시간대가 모두 예약됨' };
+  }
+  return { isConflict: false, reason: null };
+}
+
 export async function handlePostSrvcQot010100(body = {}) {
   const serviceUserNo = String(body.userNo || '').trim();
   const orderNo = String(body.orderNo || '').trim();
@@ -89,6 +166,7 @@ export async function handlePostSrvcQot010100(body = {}) {
     );
     assignedTeamNo = defTeams?.[0]?.TEAM_NO || '';
   }
+  const timeSlotType = String(body.timeSlotType || '').trim().toUpperCase();
   const startTime = String(body.startTime || body.planWorkTime || '').trim();
   const appealMsg = String(body.appealMsg || '').trim();
 
@@ -103,12 +181,44 @@ export async function handlePostSrvcQot010100(body = {}) {
     };
   }
 
+  let conflictErr = null;
   await executeTransaction(async (conn) => {
+    const [targetRows] = await conn.execute(
+      `SELECT M.ORDER_NO, D.CLEAN_LARGE_CD, DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS HOPE_DT,
+              D.HOPE_CLEAN_TIME, D.CONTRACT_TERM_DAYS, D.CLEAN_DAYS_CONFIG, D.WORK_TIME_SLOT
+         FROM TB_ORDER_MSTR M
+         LEFT JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
+        WHERE M.ORDER_NO = ? LIMIT 1`,
+      [orderNo]
+    );
+    if (targetRows && targetRows.length > 0) {
+      const conflict = await checkScheduleConflict(
+        async (sql, params) => {
+          const [r] = await conn.execute(sql, params);
+          return r;
+        },
+        serviceUserNo,
+        targetRows[0],
+        timeSlotType || null
+      );
+      if (conflict.isConflict) {
+        conflictErr = {
+          status: 409,
+          body: {
+            success: false,
+            code: 'ERR_SCHEDULE_CONFLICT',
+            message: '기존 청약 일정과 중복되어 신청할 수 없습니다.',
+          },
+        };
+        return;
+      }
+    }
+
     await conn.execute(
       `INSERT INTO TB_QUOTE_APPLY
-         (ORDER_NO, SERVICE_USER_NO, ASSIGNED_TEAM_NO, START_TIME, APPEAL_MSG, APPLY_STAT_CD, REG_DT)
-       VALUES (?, ?, ?, ?, ?, 'APPLIED', NOW())`,
-      [orderNo, serviceUserNo, assignedTeamNo || null, startTime || null, appealMsg]
+         (ORDER_NO, SERVICE_USER_NO, ASSIGNED_TEAM_NO, TIME_SLOT_TYPE, START_TIME, APPEAL_MSG, APPLY_STAT_CD, REG_DT)
+       VALUES (?, ?, ?, ?, ?, ?, 'APPLIED', NOW())`,
+      [orderNo, serviceUserNo, assignedTeamNo || null, timeSlotType || null, startTime || null, appealMsg]
     );
 
     await conn.execute(
@@ -118,6 +228,8 @@ export async function handlePostSrvcQot010100(body = {}) {
       [orderNo]
     );
   });
+
+  if (conflictErr) return conflictErr;
 
   return {
     status: 200,
