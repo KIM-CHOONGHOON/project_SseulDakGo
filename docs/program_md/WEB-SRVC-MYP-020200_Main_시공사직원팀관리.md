@@ -56,3 +56,15 @@
 ## 수정 이력 (2026-11-30)
 - **내용:** 팀 등록/수정 완료 안내 문구(`teamSaveMsg`)를 `팀 정보 수정 완료` / `신규 팀 등록 완료` 버튼 바로 위 1줄 인라인 배너로 출력하도록 변경
 - **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-30)
+- **내용:** `WEB-SRVC-MYP-020200` 직원 목록 하단 페이지네이션을 공용 `<PaginationBar />` 컴포넌트로 교체 (`맨처음 / 이전페이지 / 페이지번호 / 다음페이지 / 마지막페이지 / 전체 N페이지`)
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-30)
+- **내용:** `WebSrvcMyp020200` 최상위 `<main>`에 `overflow-y-auto` 적용하여 세로 스크롤 보장
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`

@@ -91,44 +91,27 @@ export default function WebSrvcCom010200({ isOpen = true, orderNo, onClose, onAp
                   <span className="material-symbols-outlined text-blue-700 text-[20px]">calendar_month</span>
                   <h3 className="text-base font-bold text-slate-900">희망 일정 및 현장 위치</h3>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="bg-slate-50 p-4 rounded-lg">
                     <span className="text-xs text-slate-500 block">희망 시공 시작일</span>
                     <span className="text-sm font-bold text-slate-900">{loc.hopeWorkDt}</span>
                   </div>
                   <div className="bg-slate-50 p-4 rounded-lg">
-                    <span className="text-xs text-slate-500 block">희망 시간대</span>
+                    <span className="text-xs text-slate-500 block">청소 시작 시간</span>
                     <span className="text-sm font-bold text-teal-700">{loc.hopeTimeNm}</span>
                   </div>
-                  <div className="bg-slate-50 p-4 rounded-lg md:col-span-2 flex items-center justify-between flex-wrap gap-2">
+                  <div className="bg-slate-50 p-4 rounded-lg">
+                    <span className="text-xs text-slate-500 block">현장 주차 여건</span>
+                    <span className="text-sm font-bold text-teal-700">{env.parkingLabel}</span>
+                  </div>
+                  <div className="bg-slate-50 p-4 rounded-lg md:col-span-3 flex items-center justify-between flex-wrap gap-2">
                     <div>
                       <span className="text-xs text-slate-500 block">서비스 기본 주소</span>
                       <span className="text-sm font-semibold text-slate-900">{loc.roadAddr}</span>
                     </div>
                     {loc.zipCd && <span className="bg-slate-200 px-2 py-0.5 rounded text-xs font-mono text-slate-700">우편번호 {loc.zipCd}</span>}
                   </div>
-                  <div className="md:col-span-2 bg-slate-100 p-3.5 rounded-lg text-xs text-slate-700 font-medium">{loc.detailAddrNotice}</div>
-                </div>
-              </section>
-
-              <section className="bg-white rounded-xl p-5 shadow-sm space-y-3">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-blue-700 text-[20px]">engineering</span>
-                  <h3 className="text-base font-bold text-slate-900">현장 작업 여건</h3>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="bg-slate-50 p-4 rounded-xl text-center">
-                    <span className="text-xs text-slate-500 block">엘리베이터</span>
-                    <span className="text-sm font-bold text-blue-700">{env.elevatorLabel}</span>
-                  </div>
-                  <div className="bg-slate-50 p-4 rounded-xl text-center">
-                    <span className="text-xs text-slate-500 block">주차 지원 여건</span>
-                    <span className="text-sm font-bold text-teal-700">{env.parkingLabel}</span>
-                  </div>
-                  <div className="bg-slate-50 p-4 rounded-xl text-center">
-                    <span className="text-xs text-slate-500 block">반려동물 잔여 털</span>
-                    <span className="text-sm font-bold text-slate-900">{env.petLabel}</span>
-                  </div>
+                  <div className="md:col-span-3 bg-slate-100 p-3.5 rounded-lg text-xs text-rose-600 font-bold">{loc.detailAddrNotice}</div>
                 </div>
               </section>
 

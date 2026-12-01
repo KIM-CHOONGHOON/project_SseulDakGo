@@ -26,9 +26,13 @@ export async function processWebSrvcCom010200(query = {}) {
 
   try {
     const rows = await executeQuery(
-      `SELECT O.ORDER_NO, O.CLEAN_LARGE_CD, O.ORDER_STATUS, O.ADDR_TEXT, O.PROPOSED_PRICE,
-              O.HOPE_DT, O.REG_DT, C.USER_NM AS CLIENT_NM
+      `SELECT O.ORDER_NO, D.CLEAN_LARGE_CD, O.ORDER_STATUS, O.ADDR_TEXT, O.PROPOSED_PRICE,
+              O.PARKING_AVAIL_CD, O.DETAIL_REQ_NOTE,
+              DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS HOPE_DT,
+              D.HOPE_CLEAN_TIME, D.WORK_TIME_SLOT,
+              O.REG_DT, C.USER_NM AS CLIENT_NM
          FROM TB_ORDER_MSTR O
+         LEFT JOIN TB_ORDER_DTL D ON O.ORDER_NO = D.ORDER_NO
          LEFT JOIN TB_USER C ON O.CLIENT_USER_NO = C.USER_NO
         WHERE O.ORDER_NO = ?
         LIMIT 1`,
@@ -73,24 +77,27 @@ export async function processWebSrvcCom010200(query = {}) {
           clientMaskedNm: maskedNm,
         },
         scheduleAndLocation: {
-          hopeWorkDt: o.HOPE_DT ? String(o.HOPE_DT).slice(0, 10) : '2026.11.30 (월)',
+          hopeWorkDt: o.HOPE_DT ? String(o.HOPE_DT).slice(0, 10) : '-',
           contractEndDt: null,
-          hopeTimeCd: 'MORNING',
-          hopeTimeNm: '오전 (09:00 ~ 12:00 착수)',
+          hopeTimeCd: catCd === 'REGULAR' ? '' : (o.WORK_TIME_SLOT || ''),
+          hopeTimeNm: catCd === 'REGULAR' ? '' : (o.HOPE_CLEAN_TIME || o.WORK_TIME_SLOT || '-'),
           sidoNm: '',
           sigunguNm: '',
-          roadAddr: o.ADDR_TEXT || '경기 고양시 덕양구 화정동',
-          zipCd: '10498',
+          roadAddr: o.ADDR_TEXT || '-',
+          zipCd: '',
           detailAddr: null,
           detailAddrNotice: '상세 동·호수 및 의뢰인 직통 연락처는 양방향 이용료 결제 및 청약 최종 체결 후 안전하게 공개됩니다.',
         },
         environmentInfo: {
-          elevatorYn: 'Y',
-          elevatorLabel: '있음 (사용 가능)',
-          parkingTypeCd: 'FREE',
-          parkingLabel: '무료 주차 가능',
-          petTypeCd: 'NONE',
-          petLabel: '없음 (신규 공실)',
+          parkingTypeCd: o.PARKING_AVAIL_CD || '',
+          parkingLabel:
+            o.PARKING_AVAIL_CD === 'YES' || o.PARKING_AVAIL_CD === 'FREE'
+              ? '무료 주차 가능'
+              : o.PARKING_AVAIL_CD === 'PAID'
+              ? '유료 주차'
+              : o.PARKING_AVAIL_CD === 'NO' || o.PARKING_AVAIL_CD === 'NONE'
+              ? '주차 불가'
+              : '-',
         },
         detailItems: (dtlRows || []).map((d) => ({
           detailSeq: d.ORDER_DTL_SEQ,
@@ -109,7 +116,7 @@ export async function processWebSrvcCom010200(query = {}) {
           qty: Number(a.QTY || 1),
           unitAmt: Number(a.UNIT_AMT || 0),
         })),
-        clientMemo: '주방 후드 필터 안쪽 기름때와 안방 부부욕실 타일 줄눈 곰팡이 제거를 특히 꼼꼼하게 부탁드립니다.',
+        clientMemo: o.DETAIL_REQ_NOTE ? String(o.DETAIL_REQ_NOTE).trim() : '등록된 요청사항 메모가 없습니다.',
         attachedPhotos: (photoRows || []).map((p) => ({
           photoSeq: p.PHOTO_SEQ,
           areaLabel: p.AREA_LABEL,
@@ -123,60 +130,25 @@ export async function processWebSrvcCom010200(query = {}) {
         },
       };
     }
-  } catch {
-    // DB 미연결 시 기본 시드 반환
+  } catch (err) {
+    console.error('❌ [api_WEB_SRVC_COM_010200] DB 조회 오류:', err);
+    return {
+      status: 500,
+      body: {
+        success: false,
+        code: 'ERR_DB_QUERY',
+        message: '발주 상세 정보를 조회하는 중 오류가 발생했습니다.',
+      },
+    };
   }
 
   if (!orderData) {
-    orderData = {
-      orderSummary: {
-        orderNo,
-        cleanCatCd: 'MOVE_IN',
-        cleanCatNm: '입주·이사 청소',
-        orderTitle: '아파트 32평형 입주청소 요청',
-        orderStatCd: 'QUOTE_WAIT',
-        orderStatNm: '단독 청약 가능',
-        regDt: '2026.11.27 14:20',
-        fixedServiceAmt: 380000,
-        clientMaskedNm: '김*훈',
-      },
-      scheduleAndLocation: {
-        hopeWorkDt: '2026.11.30 (월)',
-        contractEndDt: null,
-        hopeTimeCd: 'MORNING',
-        hopeTimeNm: '오전 (09:00 ~ 12:00 착수)',
-        sidoNm: '경기',
-        sigunguNm: '고양시 덕양구',
-        roadAddr: '경기 고양시 덕양구 화정동',
-        zipCd: '10498',
-        detailAddr: null,
-        detailAddrNotice: '상세 동·호수 및 의뢰인 직통 연락처는 양방향 이용료 결제 및 청약 최종 체결 후 안전하게 공개됩니다.',
-      },
-      environmentInfo: {
-        elevatorYn: 'Y',
-        elevatorLabel: '있음 (사용 가능)',
-        parkingTypeCd: 'FREE',
-        parkingLabel: '무료 주차 가능',
-        petTypeCd: 'NONE',
-        petLabel: '없음 (신규 공실)',
-      },
-      detailItems: [
-        {
-          detailSeq: 1,
-          subCatCd: 'APT',
-          subCatNm: '아파트 (방 3 · 욕실 2 · 발코니 2)',
-          areaPyeong: 32,
-          cycleDesc: null,
-          unitServiceAmt: 380000,
-        },
-      ],
-      applianceItems: [],
-      clientMemo: '새집증후군 방지 및 환기 케어를 병행해주시면 감사하겠습니다. 주방 후드 필터 안쪽 기름때와 안방 부부욕실 타일 줄눈 곰팡이 제거를 특히 꼼꼼하게 부탁드립니다.',
-      attachedPhotos: [],
-      applyEligibility: {
-        canApplyQuote: true,
-        disableReason: null,
-        nextScreenId: 'WEB-SRVC-QOT-010100',
+    return {
+      status: 404,
+      body: {
+        success: false,
+        code: 'ERR_ORDER_NOT_FOUND',
+        message: '해당 발주 정보를 찾을 수 없습니다.',
       },
     };
   }

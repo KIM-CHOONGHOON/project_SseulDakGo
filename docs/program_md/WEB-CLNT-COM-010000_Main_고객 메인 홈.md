@@ -245,3 +245,9 @@
 ## 수정 이력 (2026-11-30)
 - **내용:** 새로고침 시 `SSEULDAKGO_AUTH_USER` 복원 과정에서 `USER_ROLE_CD`가 누락되거나 `userRoleCd`로 저장된 경우 `S`/`C` 접두어 기준으로 `USER_ROLE_CD`를 정규화하여 시공사(`WEB-SRVC-COM-010000`) 및 고객(`WEB-CLNT-COM-010200`) 화면이 정상 유지되도록 수정
 - **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-30)
+- **내용:** 전체 화면 섹션 제목(`section h2`: `18px`) 및 필드 라벨(`section label:not(:has(input[type="checkbox"]))`: `16px`) 전역 타이포그래피 통일
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`

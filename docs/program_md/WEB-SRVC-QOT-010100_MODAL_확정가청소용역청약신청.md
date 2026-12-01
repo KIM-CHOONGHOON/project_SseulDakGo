@@ -35,3 +35,41 @@
 - **대상 파일:**
   - `SseulDakGo_Web/Service/frontend/WEB-SRVC-QOT-010100/index.jsx`
   - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-30)
+- **내용:**
+  - 하위 백엔드 `WEB-SRVC-QOT-010101` (`GET /api/srvc/qot/010101`) 신규 구현: 로그인 시공사의 팀 목록 조회, 기본 팀 최상단 정렬, `팀장 {전체이름} 외 {N}명` 표기
+  - `POST /api/srvc/qot/010100`에서 `assignedTeamNo` 미전달 시 기본 팀 `TEAM_NO` fallback 조회 후 `TB_QUOTE_APPLY.ASSIGNED_TEAM_NO` 저장
+  - `WEB-SRVC-QOT-010100` 모달 `1. 투입 전담 팀 선택 *` 필수 표기 및 `DISPLAY_LABEL` 반영
+- **대상 파일:**
+  - `SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010101/route.js`
+  - `SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js`
+  - `preview/server.js`
+  - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-30)
+- **내용:** `GET /api/srvc/qot/010100`에서 `TB_ORDER_MSTR LEFT JOIN TB_ORDER_DTL` 및 `TB_SERVICE_TEAM.USER_NO` 기준으로 팀 목록·발주 요약 조회 수정, 모달 하단 4열(`청소 요청 유형`, `서비스 기본 주소(시/군/구)`, `희망 시공 시작일`, `용역비용`) 출력 반영
+- **대상 파일:**
+  - `SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js`
+  - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+---
+
+## 수정 이력 (2026-11-30)
+- **내용:** `GET /api/srvc/qot/010100`에서 `M.HOPE_DT`를 실제 컬럼 `DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS HOPE_DT`로 수정
+- **대상 파일:** `SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js`
+
+
+## 수정 이력 (2026-12-01) - 2. 청소 시작 시간 읽기 전용 변경 및 APPEAL_MSG 저장 연동
+- **내용:**
+  - `GET /api/srvc/qot/010100`: `TB_ORDER_DTL.HOPE_CLEAN_TIME`, `WORK_TIME_SLOT`을 조회하여 `orderSummary.hopeTimeNm`으로 반환 (`REGULAR` 정기청소일 때는 `""` 반환).
+  - `POST /api/srvc/qot/010100`: `TB_QUOTE_APPLY` INSERT 시 `START_TIME` 및 `APPEAL_MSG` 컬럼에 정상 저장되도록 보완.
+  - 프론트엔드(`WebSrvcQot010100Body`, `WEB-SRVC-QOT-010100/index.jsx`): `"2. 제안 시공 시간대 *"` 선택 UI를 제거하고, 수정 불가한 `"2. 청소 시작 시간"` 읽기 전용 박스로 변경.
+- **대상 파일:**
+  - `SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js`
+  - `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+  - `SseulDakGo_Web/Service/frontend/WEB-SRVC-QOT-010100/index.jsx`

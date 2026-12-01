@@ -2766,6 +2766,9 @@ export function WebClntAth010100({
   const [showPwd, setShowPwd] = useState(false);
   const [saveId, setSaveId] = useState(true);
   const [keepLogin, setKeepLogin] = useState(true);
+  const [guideYn, setGuideYn] = useState(() => {
+    try { return localStorage.getItem('SSEULDAKGO_GUIDE_YN') !== 'N'; } catch (e) { return true; }
+  });
 
   // 3. UI 처리 상태
   const [hasTempReq, setHasTempReq] = useState(false);
@@ -3226,8 +3229,8 @@ export function WebClntAth010100({
             </div>
           </div>
 
-          {/* 아이디 저장 & 로그인 상태 유지 */}
-          <div className="flex items-center justify-between font-caption text-caption text-on-surface-variant pt-1 pb-1">
+          {/* 아이디 저장 & 로그인 유지 & 가이드 받기 */}
+          <div className="flex items-center justify-between font-caption text-caption text-on-surface-variant border border-emerald-700 rounded-xl px-3 py-2">
             <label className="flex items-center gap-1.5 cursor-pointer select-none">
               <input
                 checked={saveId}
@@ -3246,7 +3249,21 @@ export function WebClntAth010100({
                 onChange={(e) => setKeepLogin(e.target.checked)}
                 type="checkbox"
               />
-              <span>로그인 상태 유지</span>
+              <span>로그인 유지</span>
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer select-none">
+              <input
+                checked={guideYn}
+                className="w-4 h-4 rounded text-secondary focus:ring-secondary/30 bg-surface-container-low accent-secondary cursor-pointer"
+                data-field="GUIDE_YN"
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setGuideYn(checked);
+                  try { localStorage.setItem('SSEULDAKGO_GUIDE_YN', checked ? 'Y' : 'N'); } catch (err) { }
+                }}
+                type="checkbox"
+              />
+              <span>가이드 받기</span>
             </label>
           </div>
 
@@ -7817,9 +7834,9 @@ function WebSrvcCom010200Body({ orderNo, userInfo, onClose, onApplyQuote }) {
       .finally(() => setLoading(false));
   }, [orderNo, userInfo?.USER_NO]);
 
-  const summary = detail?.orderSummary || { orderNo, cleanCatNm: '입주·이사 청소', orderStatNm: '단독 청약 가능', regDt: '', fixedServiceAmt: 0 };
-  const loc = detail?.scheduleAndLocation || { hopeWorkDt: '-', hopeTimeNm: '-', roadAddr: '-', zipCd: '', detailAddrNotice: '상세 동·호수 및 의뢰인 직통 연락처는 양방향 이용료 결제 및 청약 최종 체결 후 안전하게 공개됩니다.' };
-  const env = detail?.environmentInfo || { elevatorLabel: '있음', parkingLabel: '무료 주차 가능', petLabel: '없음' };
+  const summary = detail?.orderSummary || { orderNo, cleanCatNm: '-', orderStatNm: '-', regDt: '', fixedServiceAmt: 0 };
+  const loc = detail?.scheduleAndLocation || { hopeWorkDt: '-', hopeTimeNm: '', roadAddr: '-', zipCd: '', detailAddrNotice: '상세 동·호수 및 의뢰인 직통 연락처는 양방향 이용료 결제 및 청약 최종 체결 후 안전하게 공개됩니다.' };
+  const env = detail?.environmentInfo || { parkingLabel: '-' };
 
   return (
     <>
@@ -7861,22 +7878,15 @@ function WebSrvcCom010200Body({ orderNo, userInfo, onClose, onApplyQuote }) {
                 <span className="material-symbols-outlined text-blue-700 text-[20px]">calendar_month</span>
                 <h3 className="text-base font-bold text-slate-900">희망 일정 및 현장 위치</h3>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-slate-50 p-4 rounded-lg"><span className="text-xs text-slate-500 block">희망 시공 시작일</span><span className="text-sm font-bold text-slate-900">{loc.hopeWorkDt}</span></div>
-                <div className="bg-slate-50 p-4 rounded-lg"><span className="text-xs text-slate-500 block">희망 시간대</span><span className="text-sm font-bold text-teal-700">{loc.hopeTimeNm}</span></div>
-                <div className="bg-slate-50 p-4 rounded-lg md:col-span-2 flex items-center justify-between flex-wrap gap-2">
+                <div className="bg-slate-50 p-4 rounded-lg"><span className="text-xs text-slate-500 block">청소 시작 시간</span><span className="text-sm font-bold text-teal-700">{loc.hopeTimeNm}</span></div>
+                <div className="bg-slate-50 p-4 rounded-lg"><span className="text-xs text-slate-500 block">현장 주차 여건</span><span className="text-sm font-bold text-teal-700">{env.parkingLabel}</span></div>
+                <div className="bg-slate-50 p-4 rounded-lg md:col-span-3 flex items-center justify-between flex-wrap gap-2">
                   <div><span className="text-xs text-slate-500 block">서비스 기본 주소</span><span className="text-sm font-semibold text-slate-900">{loc.roadAddr}</span></div>
                   {loc.zipCd && <span className="bg-slate-200 px-2 py-0.5 rounded text-xs font-mono text-slate-700">우편번호 {loc.zipCd}</span>}
                 </div>
-                <div className="md:col-span-2 bg-slate-100 p-3.5 rounded-lg text-xs text-slate-700 font-medium">{loc.detailAddrNotice}</div>
-              </div>
-            </section>
-            <section className="bg-white rounded-xl p-5 shadow-sm space-y-3">
-              <div className="flex items-center gap-2"><span className="material-symbols-outlined text-blue-700 text-[20px]">engineering</span><h3 className="text-base font-bold text-slate-900">현장 작업 여건</h3></div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="bg-slate-50 p-4 rounded-xl text-center"><span className="text-xs text-slate-500 block">엘리베이터</span><span className="text-sm font-bold text-blue-700">{env.elevatorLabel}</span></div>
-                <div className="bg-slate-50 p-4 rounded-xl text-center"><span className="text-xs text-slate-500 block">주차 지원 여건</span><span className="text-sm font-bold text-teal-700">{env.parkingLabel}</span></div>
-                <div className="bg-slate-50 p-4 rounded-xl text-center"><span className="text-xs text-slate-500 block">반려동물 잔여 털</span><span className="text-sm font-bold text-slate-900">{env.petLabel}</span></div>
+                <div className="md:col-span-3 bg-slate-100 p-3.5 rounded-lg text-xs text-rose-600 font-bold">{loc.detailAddrNotice}</div>
               </div>
             </section>
             <section className="bg-white rounded-xl p-5 shadow-sm space-y-3">
@@ -7969,22 +7979,18 @@ function WebSrvcQot010100Body({ orderNo, userInfo, onClose, onSuccess }) {
       </header>
       <div className="flex-1 overflow-y-auto p-6 bg-slate-50 space-y-4">
         <section className="p-4 bg-white rounded-xl shadow-sm space-y-3">
-          <label className="flex items-center gap-1.5 text-slate-900 text-sm font-bold">1. 투입 전담 팀 선택</label>
+          <label className="flex items-center gap-1.5 text-slate-900 text-sm font-bold">1. 투입 전담 팀 선택 *</label>
           <select value={assignedTeamNo} onChange={(e) => setAssignedTeamNo(e.target.value)} className="w-full bg-white border border-slate-200 text-slate-900 text-sm font-semibold rounded-xl px-3.5 py-3 cursor-pointer">
-            {teams.length === 0 ? <option value="">등록된 전담 팀이 없습니다 (1인 시공사로 신청)</option> : teams.map((t) => (
-              <option key={t.teamNo} value={t.teamNo}>[{t.teamNm}] 제1팀장: {t.leaderNm} · 총 {t.staffCnt}명</option>
+            {teams.length === 0 ? <option value="">등록된 전담 팀이 없습니다</option> : teams.map((t) => (
+              <option key={t.teamNo || t.TEAM_NO} value={t.teamNo || t.TEAM_NO}>{t.DISPLAY_LABEL || `[${t.teamNm || t.TEAM_NM}] 팀장 ${t.leaderNm || t.LEADER_NM} 외 ${Math.max(0, Number(t.EXTRA_MEMBER_CNT ?? ((t.staffCnt || 1) - 1)))}명`}</option>
             ))}
           </select>
-          {selectedTeam && <div className="bg-blue-50 rounded-lg px-3.5 py-2.5 text-blue-900 flex items-center justify-between text-xs font-semibold"><span>담당 제1팀장: {selectedTeam.leaderNm}</span><span>총 투입 인원: {selectedTeam.staffCnt}명</span></div>}
+          {selectedTeam && <div className="bg-blue-50 rounded-lg px-3.5 py-2.5 text-blue-900 flex items-center justify-between text-xs font-semibold"><span>담당 팀장: {selectedTeam.leaderNm || selectedTeam.LEADER_NM}</span><span>팀장 외 팀원: {Math.max(0, Number(selectedTeam.EXTRA_MEMBER_CNT ?? ((selectedTeam.staffCnt || 1) - 1)))}명</span></div>}
         </section>
-        <section className="p-4 bg-white rounded-xl shadow-sm space-y-3">
-          <span className="text-slate-900 text-sm font-bold block">2. 제안 시공 시간대 *</span>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {[{ val: '오전 (09:00 시작)', title: '오전', sub: '09:00 시작' }, { val: '오후 (13:00 시작)', title: '오후', sub: '13:00 시작' }, { val: '협의 (고객 시간 협의)', title: '협의', sub: '고객 시간 협의' }].map((slot) => (
-              <button key={slot.val} type="button" onClick={() => setPlanWorkTime(slot.val)} className={`p-3 rounded-xl text-center cursor-pointer flex flex-col items-center gap-1 ${planWorkTime === slot.val ? 'bg-blue-50 text-blue-900 font-bold ring-2 ring-blue-600' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>
-                <span className="text-sm">{slot.title}</span><span className="text-xs">{slot.sub}</span>
-              </button>
-            ))}
+        <section className="p-4 bg-white rounded-xl shadow-sm space-y-2.5">
+          <span className="text-slate-900 text-sm font-bold block">2. 청소 시작 시간</span>
+          <div className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-teal-700 min-h-[46px] flex items-center">
+            {orderSummary?.hopeTimeNm || ''}
           </div>
         </section>
         <section className="p-4 bg-white rounded-xl shadow-sm space-y-2.5">
@@ -7993,8 +7999,9 @@ function WebSrvcQot010100Body({ orderNo, userInfo, onClose, onSuccess }) {
         </section>
       </div>
       <section className="px-6 py-3.5 bg-blue-50/50 border-t border-slate-100">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white rounded-xl p-3.5 shadow-xs">
-          <div><span className="text-xs text-slate-500 block">서비스 기본 주소</span><p className="text-sm font-bold text-slate-900 truncate">{orderSummary?.roadAddr || '-'}</p></div>
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-white rounded-xl p-3.5 shadow-xs">
+          <div><span className="text-xs text-slate-500 block">청소 요청 유형</span><p className="text-sm font-bold text-slate-900 truncate">{orderSummary?.cleanCatNm || '-'}</p></div>
+          <div><span className="text-xs text-slate-500 block">서비스 기본 주소</span><p className="text-sm font-bold text-slate-900 truncate">{String(orderSummary?.roadAddr || '').trim().split(/\s+/).slice(0, 2).join(' ') || '-'}</p></div>
           <div><span className="text-xs text-slate-500 block">희망 시공 시작일</span><p className="text-sm font-bold text-slate-900">{orderSummary?.hopeWorkDt || '-'}</p></div>
           <div className="sm:text-right"><span className="text-xs text-slate-500 block">용역비용 (수정 불가)</span><p className="text-base font-extrabold text-blue-700">{Number(orderSummary?.fixedServiceAmt || 0).toLocaleString()}원</p></div>
         </div>
@@ -10049,7 +10056,7 @@ function WebSrvcMyp020200({ userInfo }) {
   });
 
   return (
-    <main className="flex-1 w-full max-w-[1440px] mx-auto px-8 py-8 pt-[96px] flex flex-col gap-8">
+    <main className="flex-1 min-h-0 overflow-y-auto w-full max-w-[1440px] mx-auto px-8 py-8 pt-[96px] flex flex-col gap-8">
       {toastMsg && (
         <div className="fixed top-20 right-8 z-[100] flex items-center gap-3 bg-white px-5 py-3.5 rounded-xl shadow-xl border border-slate-200 border-l-4 border-l-primary">
           <span className="material-symbols-outlined text-primary text-[22px]">check_circle</span>
@@ -10282,14 +10289,8 @@ function WebSrvcMyp020200({ userInfo }) {
               const totalStaffPages = Math.max(1, Math.ceil(filteredStaff.length / 10));
               const safeStaffPage = Math.min(staffPage, totalStaffPages);
               return (
-                <div className="flex items-center justify-end gap-1.5 pt-2">
-                  <button type="button" disabled={safeStaffPage <= 1} onClick={() => setStaffPage(1)} className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-40 cursor-pointer">맨처음</button>
-                  <button type="button" disabled={safeStaffPage <= 1} onClick={() => setStaffPage(safeStaffPage - 1)} className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-40 cursor-pointer">이전페이지</button>
-                  {Array.from({ length: totalStaffPages }, (_, i) => i + 1).map((p) => (
-                    <button key={p} type="button" onClick={() => setStaffPage(p)} className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${p === safeStaffPage ? 'bg-primary text-white' : 'border border-slate-200 text-slate-600'}`}>{p}</button>
-                  ))}
-                  <button type="button" disabled={safeStaffPage >= totalStaffPages} onClick={() => setStaffPage(safeStaffPage + 1)} className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-40 cursor-pointer">다음페이지</button>
-                  <button type="button" disabled={safeStaffPage >= totalStaffPages} onClick={() => setStaffPage(totalStaffPages)} className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-40 cursor-pointer">마지막</button>
+                <div className="flex justify-end pt-2">
+                  <PaginationBar page={safeStaffPage} totalPages={totalStaffPages} onPageChange={(p) => setStaffPage(p)} />
                 </div>
               );
             })()}
@@ -10649,6 +10650,8 @@ export default function WebClntCom010000({ onNavigate }) {
         .bg-primary-fixed { background-color: #d5e3ff; }
         .text-on-primary-fixed { color: #001c3b; }
         .text-on-primary-fixed-variant { color: #1d477b; }
+        section h2 { font-size: 18px !important; line-height: 1.4; }
+        section label:not(:has(input[type="checkbox"])) { font-size: 16px !important; line-height: 1.5; }
       `}</style>
       {userInfo?.USER_ROLE_CD === 'S' ? (
         <WebSrvcCom010002Header
