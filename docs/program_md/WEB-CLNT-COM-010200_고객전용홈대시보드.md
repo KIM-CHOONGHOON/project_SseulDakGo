@@ -57,3 +57,43 @@
 ## 수정 이력 (2026-12-02) - 총 건수 배지 삭제 및 필터 바·목록 카드 파랑색 외곽선 적용
 - **내용:** `WebClntCom010200`에서 `"내 진행 중인 청소 발주 현황"` 우측 `"총 N건"` 배지를 삭제하고, `"조회기간 ... [조회]"` 필터 바(`w-full`) 및 목록 각 발주 카드(`<article>`)에 파랑색 외곽선(`border-2 border-blue-800`) 적용.
 - **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+
+## 수정 이력 (2026-12-02) - 신규 발주 신청 버튼 삭제 및 진행상태 우측 배치·색상 변경
+- **내용:** `WebClntCom010200`에서 `"신규 발주 신청"` 버튼을 삭제하고, `"진행상태"` 그룹을 우측 끝(`justify-between`)으로 이동. `"진행상태"` 라벨을 `text-sky-500`으로, 선택된 탭을 `bg-yellow-100 text-yellow-900 border border-yellow-300`으로 변경.
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+
+## 수정 이력 (2026-12-02) - 상단 환영 섹션 우측 청소기 이미지 배치
+- **내용:** `WebClntCom010200` 상단 환영 섹션을 좌·우 배치(`flex-col md:flex-row md:items-center justify-between`)로 변경하고, 우측 끝에 `/storage/sseuldakgo/logo/청소기_쓸고딱고.jpg` 이미지를 비율 유지 크기(`h-24 sm:h-28 w-auto object-contain`)로 추가.
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+
+## 수정 이력 (2026-12-02) - 6개 KPI 묶음 외곽선 및 다가오는 청소 일정 3건 페이징
+- **내용:**
+  - `api_WEB_CLNT_COM_010200/route.js`: `upcomingPage` 기반 3건 단위 페이징 조회(`upcomingSchedules`, `upcomingPagination`) 구현.
+  - `WebClntCom010200`: 6개 KPI 그리드를 `border-2 border-blue-800 rounded-2xl p-4`로 묶고, `"다가오는 청소 일정"`에서 `"일정 상세 보기"` 버튼을 삭제한 뒤 3건 출력 고정 높이(`min-h-[340px]`) 및 우측 하단 페이지네이션(`맨처음 / 이전페이지 / 다음페이지 / 마지막페이지 / 전체 N페이지`) 적용.
+- **대상 파일:** `SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010200/route.js`, `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+
+## 수정 이력 (2026-12-02) - 다가오는 청소 일정 목록 카드 파랑색 외곽선 적용
+- **내용:** `WebClntCom010200`의 `"다가오는 청소 일정"` 내 각 일정 카드 및 빈 상태 박스에 파랑색 외곽선(`border-2 border-blue-800 rounded-xl`) 적용.
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+
+## 수정 이력 (2026-12-02) - 다가오는 청소 일정 목록 끝 "상세조회" 버튼 추가
+- **내용:** `WebClntCom010200`의 `"다가오는 청소 일정"` 각 일정 카드 우측 끝에 `"상세조회"` 버튼을 추가하고 클릭 시 해당 발주번호(`up.orderNo`) 상세 조회 안내를 호출하도록 연결.
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+
+## 수정 이력 (2026-12-02) - 전체 목록 페이지네이션 UI 통일 (|< < 1 2 3 4 5 > >|)
+- **내용:** 공통 `PaginationBar` 컴포넌트 및 `WebClntCom010200` 인라인 페이지네이션 2곳을 모두 `|<  <  [1] 2 3 4 5  >  >|` 아이콘/기호형 스타일(최대 5페이지 단위 윈도우, 활성 페이지 `bg-[#003d9b] text-white`)로 통일.
+- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+## 수정 이력 (2026-12-03) - 4개 탭 `ORDER_STATUS` 매핑 정합성 수정
+- **내용:**
+  - `결제대기` (`CNTR_WAIT_FEE`): `M.ORDER_STATUS IN ('BID_APPLIED', 'CNTR_WAIT_FEE')`로 수정하여 3단계 시공사 청약 완료(`BID_APPLIED`) 건이 결제대기 탭에 출력되도록 보완.
+  - `확정대기`: `M.ORDER_STATUS = 'CNTR_FINAL_CONFIRMED'`로 수정.
+- **대상 파일:** `SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010200/route.js`, `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+- **KPI 카드 외곽선 변경 (2026-12-03)**: `"당월 운영 지표 현황"` 내 5개 KPI 카드(`당월 청소요청건수`, `당월 시공완료 건수`, `결제 대기`, `시공 검수 대기 건수`, `확정 용역 금액 합계`) 외곽선을 파란색(`border-2 border-[#003d9b]`)으로 변경.
+- **확정 대기 카드 외곽선 변경 (2026-12-03)**: `"확정 대기"` KPI 카드 외곽선을 파란색(`border-2 border-[#003d9b]`)으로 변경.

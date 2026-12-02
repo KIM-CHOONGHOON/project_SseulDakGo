@@ -58,3 +58,5 @@
 ## 수정 이력 (2026-11-30)
 - **내용:** `WebSrvcCom010002Header` 전체 외곽선 파란색(`border border-blue-500`) 적용 및 회사로고·대표자명/회사명·회원상태·로그아웃 영역을 왼쪽으로 이동하고 파란색 사각형 섹션으로 분리
 - **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+- **헤더 우측 캡슐 통일 (2026-12-03)**: `HeaderMemberBox` (`border-2 border-[#003d9b] rounded-full`) 적용.

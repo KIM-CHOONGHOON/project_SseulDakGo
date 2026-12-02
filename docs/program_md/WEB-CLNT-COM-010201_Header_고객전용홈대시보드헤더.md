@@ -25,3 +25,5 @@
 ## ⑦ 유지보수 가이드
 - 로고 우측 `CLIENT PORTAL` / `공간 맞춤 직불 매칭` 문구 미포함 상태를 유지합니다.
 - **2026-11-28 (Header 가로 폭 통일)**: `WEB-CLNT-COM-010001`과 동일하게 `max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin` 컨테이너 적용.
+
+- **헤더 우측 캡슐 통일 (2026-12-03)**: `HeaderMemberBox` (`border-2 border-[#003d9b] rounded-full`) 적용.

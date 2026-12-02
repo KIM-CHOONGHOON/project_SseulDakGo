@@ -16,6 +16,7 @@ const CAT_NAME_MAP = {
 
 const STATUS_NAME_MAP = {
   BID_OPEN: '청약 모집중',
+  BID_APPLIED: '시공사 청약완료 (결제대기)',
   CNTR_WAIT_FEE: '1차 이용료 결제대기',
   CNTR_WAIT_SVC_FEE: '시공사 결제대기',
   SVC_PROGRESS: '최종 확정 대기',
@@ -46,6 +47,9 @@ export async function processWebClntCom010200(query = {}) {
   const pageSize = 10;
   const currentPage = Math.max(1, Number(query.page || 1) || 1);
   const offset = (currentPage - 1) * pageSize;
+  const upcomingPageSize = 3;
+  const upcomingPage = Math.max(1, Number(query.upcomingPage || 1) || 1);
+  const upcomingOffset = (upcomingPage - 1) * upcomingPageSize;
 
   try {
     const userRows = await executeQuery(
@@ -58,8 +62,8 @@ export async function processWebClntCom010200(query = {}) {
     const sumRows = await executeQuery(
       `SELECT COUNT(1) AS totalReqCnt,
               SUM(CASE WHEN M.ORDER_STATUS IN ('SVC_COMPLETED', 'SETTL_COMPLETED') THEN 1 ELSE 0 END) AS completedCnt,
-              SUM(CASE WHEN M.ORDER_STATUS = 'CNTR_WAIT_FEE' THEN 1 ELSE 0 END) AS payWaitCnt,
-              SUM(CASE WHEN M.ORDER_STATUS = 'SVC_PROGRESS' THEN 1 ELSE 0 END) AS confirmWaitCnt,
+              SUM(CASE WHEN M.ORDER_STATUS IN ('BID_APPLIED', 'CNTR_WAIT_FEE') THEN 1 ELSE 0 END) AS payWaitCnt,
+              SUM(CASE WHEN M.ORDER_STATUS = 'CNTR_FINAL_CONFIRMED' THEN 1 ELSE 0 END) AS confirmWaitCnt,
               SUM(CASE WHEN M.ORDER_STATUS = 'SVC_COMPLETED' THEN 1 ELSE 0 END) AS inspectWaitCnt,
               COALESCE(SUM(CASE WHEN M.ORDER_STATUS NOT IN ('ORD_CANCEL', 'BID_EXPIRED') THEN M.PROPOSED_PRICE ELSE 0 END), 0) AS totalFixedAmt
          FROM TB_ORDER_MSTR M
@@ -77,7 +81,19 @@ export async function processWebClntCom010200(query = {}) {
       totalFixedAmt: Number(s.totalFixedAmt || 0),
     };
 
-    // 2. 다가오는 청소 일정 (확정된 건 중 가장 가까운 1건)
+    // 2. 다가오는 청소 일정 (확정된 건 3건 단위 페이징)
+    const upCntRows = await executeQuery(
+      `SELECT COUNT(1) AS cnt
+         FROM TB_ORDER_MSTR M
+        INNER JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
+        WHERE M.CLIENT_USER_NO = ?
+          AND M.ORDER_STATUS = 'CNTR_FINAL_CONFIRMED'
+          AND D.HOPE_CLEAN_DATE >= CURDATE()`,
+      [userNo]
+    );
+    const upTotalItems = Number(upCntRows?.[0]?.cnt || 0);
+    const upTotalPages = Math.max(1, Math.ceil(upTotalItems / upcomingPageSize));
+
     const upRows = await executeQuery(
       `SELECT M.ORDER_NO,
               DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS hopeWorkDt,
@@ -92,28 +108,36 @@ export async function processWebClntCom010200(query = {}) {
           AND M.ORDER_STATUS = 'CNTR_FINAL_CONFIRMED'
           AND D.HOPE_CLEAN_DATE >= CURDATE()
         ORDER BY D.HOPE_CLEAN_DATE ASC
-        LIMIT 1`,
-      [userNo]
+        LIMIT ? OFFSET ?`,
+      [userNo, upcomingPageSize, upcomingOffset]
     );
-    const up = upRows?.[0] || null;
-    const upcomingSchedule = up
-      ? {
-          orderNo: up.ORDER_NO,
-          dDay: Number(up.dDayNum) === 0 ? 'D-Day' : `D-${up.dDayNum}`,
-          hopeWorkDt: up.hopeWorkDt,
-          hopeTimeNm: up.HOPE_CLEAN_TIME || up.WORK_TIME_SLOT || '',
-          cleanCatNm: CAT_NAME_MAP[up.CLEAN_LARGE_CD] || '청소 용역',
-          serviceUserNm: up.serviceUserNm,
-          roadAddr: up.ADDR_TEXT || '-',
-        }
-      : null;
+    const upcomingSchedules = (upRows || []).map((up) => ({
+      orderNo: up.ORDER_NO,
+      dDay: Number(up.dDayNum) === 0 ? 'D-Day' : `D-${up.dDayNum}`,
+      hopeWorkDt: up.hopeWorkDt,
+      hopeTimeNm: up.HOPE_CLEAN_TIME || up.WORK_TIME_SLOT || '',
+      cleanCatNm: CAT_NAME_MAP[up.CLEAN_LARGE_CD] || '청소 용역',
+      serviceUserNm: up.serviceUserNm,
+      roadAddr: up.ADDR_TEXT || '-',
+    }));
+    const upcomingSchedule = upcomingSchedules[0] || null;
+    const upcomingPagination = {
+      totalItems: upTotalItems,
+      currentPage: upcomingPage,
+      totalPages: upTotalPages,
+      pageSize: upcomingPageSize,
+    };
 
     // 3. 내 진행 중인 청소 발주 현황 (선택 탭 기준, 최대 10건 페이징)
     const whereParts = ['M.CLIENT_USER_NO = ?'];
     const params = [userNo];
     if (orderStatus && orderStatus !== 'ALL') {
-      whereParts.push('M.ORDER_STATUS = ?');
-      params.push(orderStatus);
+      if (orderStatus === 'CNTR_WAIT_FEE' || orderStatus === 'BID_APPLIED') {
+        whereParts.push("M.ORDER_STATUS IN ('BID_APPLIED', 'CNTR_WAIT_FEE')");
+      } else {
+        whereParts.push('M.ORDER_STATUS = ?');
+        params.push(orderStatus);
+      }
     }
     if (/^\d{4}-\d{2}-\d{2}$/.test(dateFrom) && /^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
       whereParts.push('DATE(M.REG_DT) BETWEEN ? AND ?');
@@ -172,6 +196,8 @@ export async function processWebClntCom010200(query = {}) {
           },
           summary,
           upcomingSchedule,
+          upcomingSchedules,
+          upcomingPagination,
           orders,
           pagination: { totalItems, currentPage, totalPages, pageSize },
         },

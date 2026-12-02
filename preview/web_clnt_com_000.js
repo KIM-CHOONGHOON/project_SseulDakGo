@@ -868,6 +868,627 @@ function WebSrvcMyp010100({ currentUser = {
 }
 
 
+function WebAdmnSys010100() {
+    const [groupKeyword, setGroupKeyword] = useState('');
+    const [groupUseYn, setGroupUseYn] = useState('ALL');
+    const [selectedGrpId, setSelectedGrpId] = useState('');
+    const [detailKeyword, setDetailKeyword] = useState('');
+    const [detailUseYn, setDetailUseYn] = useState('ALL');
+    const [summary, setSummary] = useState({ totalGroups: 0, activeGroups: 0, totalCodes: 0, activeCodes: 0 });
+    const [groups, setGroups] = useState([]);
+    const [selectedGroup, setSelectedGroup] = useState(null);
+    const [details, setDetails] = useState([]);
+    const [loading, setLoading] = useState(false);
+    // 그룹 모달 상태
+    const [groupModal, setGroupModal] = useState(null); // { mode: 'CREATE_GROUP'|'UPDATE_GROUP', form: {...} }
+    // 상세 코드 모달 상태
+    const [detailModal, setDetailModal] = useState(null); // { mode: 'CREATE_DETAIL'|'UPDATE_DETAIL', form: {...} }
+    // 연쇄 삭제 확인 모달
+    const [cascadeConfirm, setCascadeConfirm] = useState(null); // { targetType, grpId, codeId, childCount, message }
+    const [toast, setToast] = useState('');
+    const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 3000);
+    };
+    const fetchCodes = useCallback(async (overrideGrpId) => {
+        setLoading(true);
+        try {
+            const qs = new URLSearchParams({
+                groupKeyword,
+                groupUseYn,
+                selectedGrpId: overrideGrpId !== undefined ? overrideGrpId : selectedGrpId,
+                detailKeyword,
+                detailUseYn,
+            });
+            const res = await fetch(`/api/admn/sys/010100?${qs.toString()}`);
+            const json = await res.json();
+            if (res.ok && json?.success) {
+                setSummary(json.data.summary || { totalGroups: 0, activeGroups: 0, totalCodes: 0, activeCodes: 0 });
+                setGroups(json.data.groups || []);
+                setSelectedGroup(json.data.selectedGroup || null);
+                setDetails(json.data.details || []);
+                if (!selectedGrpId && json.data.selectedGroup?.GRP_CD) {
+                    setSelectedGrpId(json.data.selectedGroup.GRP_CD);
+                }
+            }
+        }
+        catch {
+            showToast('공통 코드 조회 중 오류가 발생했습니다.');
+        }
+        finally {
+            setLoading(false);
+        }
+    }, [groupKeyword, groupUseYn, selectedGrpId, detailKeyword, detailUseYn]);
+    useEffect(() => {
+        fetchCodes();
+    }, [groupUseYn, detailUseYn, selectedGrpId]);
+    const handleSaveGroup = async (e) => {
+        e.preventDefault();
+        if (!groupModal)
+            return;
+        const isCreate = groupModal.mode === 'CREATE_GROUP';
+        const res = await fetch('/api/admn/sys/010100', {
+            method: isCreate ? 'POST' : 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: groupModal.mode, ...groupModal.form }),
+        });
+        const json = await res.json();
+        if (res.ok && json?.success) {
+            showToast(json.message || '저장되었습니다.');
+            const nextGrp = groupModal.form.GRP_CD?.toUpperCase();
+            setGroupModal(null);
+            if (isCreate && nextGrp)
+                setSelectedGrpId(nextGrp);
+            fetchCodes(isCreate && nextGrp ? nextGrp : selectedGrpId);
+        }
+        else {
+            showToast(json?.message || '저장에 실패했습니다.');
+        }
+    };
+    const handleSaveDetail = async (e) => {
+        e.preventDefault();
+        if (!detailModal)
+            return;
+        const isCreate = detailModal.mode === 'CREATE_DETAIL';
+        const res = await fetch('/api/admn/sys/010100', {
+            method: isCreate ? 'POST' : 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: detailModal.mode, ...detailModal.form }),
+        });
+        const json = await res.json();
+        if (res.ok && json?.success) {
+            showToast(json.message || '저장되었습니다.');
+            setDetailModal(null);
+            fetchCodes();
+        }
+        else {
+            showToast(json?.message || '저장에 실패했습니다.');
+        }
+    };
+    const handleDelete = async (targetType, grpId, codeId = '', cascade = false) => {
+        const res = await fetch('/api/admn/sys/010100', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ targetType, grpId, codeId, cascade }),
+        });
+        const json = await res.json();
+        if (res.status === 409 && json?.errorCode === 'REQUIRE_CASCADE_CONFIRM') {
+            setCascadeConfirm({
+                targetType,
+                grpId,
+                codeId,
+                childCount: json.childCount,
+                message: json.message,
+            });
+            return;
+        }
+        if (res.ok && json?.success) {
+            showToast(json.message || '삭제되었습니다.');
+            setCascadeConfirm(null);
+            if (targetType === 'GROUP' && grpId === selectedGrpId) {
+                setSelectedGrpId('');
+                fetchCodes('');
+            }
+            else {
+                fetchCodes();
+            }
+        }
+        else {
+            showToast(json?.message || '삭제에 실패했습니다.');
+        }
+    };
+    return (React.createElement("div", { className: "space-y-6" },
+        toast && (React.createElement("div", { className: "fixed bottom-6 right-6 z-50 bg-[#003d9b] text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-semibold" }, toast)),
+        React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-4" },
+            React.createElement("div", null,
+                React.createElement("h1", { className: "text-2xl font-extrabold text-[#191c1e] tracking-tight" }, "\uACF5\uD1B5 \uCF54\uB4DC \uBC0F \uACC4\uCE35\uD615 \uBD84\uB958 \uAD00\uB9AC"),
+                React.createElement("p", { className: "text-xs text-[#434654] mt-1" }, "\uC2DC\uC2A4\uD15C \uC804\uC5ED \uACF5\uD1B5 \uCF54\uB4DC \uADF8\uB8F9(TB_COM_CODE_GRP) \uBC0F \uACC4\uCE35\uD615 \uC0C1\uC138 \uCF54\uB4DC(TB_COM_CODE)\uB97C \uAD00\uB9AC\uD569\uB2C8\uB2E4.")),
+            React.createElement("button", { type: "button", onClick: () => fetchCodes(), className: "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-[#c3c6d6] text-xs font-semibold text-[#191c1e] hover:bg-[#f2f4f6] cursor-pointer" },
+                React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "refresh"),
+                "\uC0C8\uB85C\uACE0\uCE68")),
+        React.createElement("div", { className: "grid grid-cols-2 lg:grid-cols-4 gap-4" }, [
+            { label: '전체 코드 그룹', value: summary.totalGroups, icon: 'folder_copy', color: 'text-[#003d9b]' },
+            { label: '활성 코드 그룹', value: summary.activeGroups, icon: 'check_circle', color: 'text-[#006a61]' },
+            { label: '전체 상세 코드', value: summary.totalCodes, icon: 'account_tree', color: 'text-[#003d9b]' },
+            { label: '활성 상세 코드', value: summary.activeCodes, icon: 'verified', color: 'text-[#006a61]' },
+        ].map((kpi) => (React.createElement("div", { key: kpi.label, className: "bg-white rounded-xl p-4 border border-[#e0e3e5] shadow-sm flex items-center justify-between" },
+            React.createElement("div", null,
+                React.createElement("div", { className: "text-xs font-semibold text-[#434654]" }, kpi.label),
+                React.createElement("div", { className: `text-2xl font-extrabold mt-1 ${kpi.color}` }, kpi.value)),
+            React.createElement("span", { className: `material-symbols-outlined text-[28px] opacity-80 ${kpi.color}` }, kpi.icon))))),
+        React.createElement("div", { className: "grid grid-cols-1 xl:grid-cols-12 gap-6 items-start" },
+            React.createElement("section", { className: "xl:col-span-5 bg-white rounded-xl border border-[#e0e3e5] shadow-sm overflow-hidden" },
+                React.createElement("div", { className: "p-4 border-b border-[#e0e3e5] flex items-center justify-between gap-2 bg-[#f7f9fb]" },
+                    React.createElement("div", { className: "font-bold text-sm text-[#191c1e] flex items-center gap-2" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[#003d9b] text-[18px]" }, "folder_open"),
+                        "\uCF54\uB4DC \uADF8\uB8F9 \uBAA9\uB85D (",
+                        groups.length,
+                        ")"),
+                    React.createElement("button", { type: "button", onClick: () => setGroupModal({ mode: 'CREATE_GROUP', form: { GRP_CD: '', GRP_NM: '', USE_YN: 'Y', RMK: '' } }), className: "inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#003d9b] text-white text-xs font-bold hover:bg-[#002e7a] cursor-pointer" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[15px]" }, "add"),
+                        "\uC2E0\uADDC \uADF8\uB8F9")),
+                React.createElement("div", { className: "p-3 border-b border-[#e0e3e5] flex gap-2" },
+                    React.createElement("input", { type: "text", value: groupKeyword, onChange: (e) => setGroupKeyword(e.target.value), onKeyDown: (e) => e.key === 'Enter' && fetchCodes(), placeholder: "\uADF8\uB8F9 \uCF54\uB4DC / \uADF8\uB8F9\uBA85 \uAC80\uC0C9", className: "flex-1 px-3 py-1.5 text-xs border border-[#c3c6d6] rounded-lg focus:outline-none focus:border-[#003d9b]" }),
+                    React.createElement("select", { value: groupUseYn, onChange: (e) => setGroupUseYn(e.target.value), className: "px-2.5 py-1.5 text-xs border border-[#c3c6d6] rounded-lg bg-white" },
+                        React.createElement("option", { value: "ALL" }, "\uC804\uCCB4"),
+                        React.createElement("option", { value: "Y" }, "\uC0AC\uC6A9(Y)"),
+                        React.createElement("option", { value: "N" }, "\uBBF8\uC0AC\uC6A9(N)")),
+                    React.createElement("button", { type: "button", onClick: () => fetchCodes(), className: "px-3 py-1.5 rounded-lg bg-[#eceef0] text-xs font-semibold text-[#191c1e] hover:bg-[#e0e3e5] cursor-pointer" }, "\uAC80\uC0C9")),
+                React.createElement("div", { className: "divide-y divide-[#eceef0] max-h-[540px] overflow-y-auto" }, groups.length === 0 ? (React.createElement("div", { className: "p-8 text-center text-xs text-[#737685]" }, "\uC870\uD68C\uB41C \uCF54\uB4DC \uADF8\uB8F9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.")) : (groups.map((g) => {
+                    const isSelected = selectedGroup?.GRP_CD === g.GRP_CD;
+                    return (React.createElement("div", { key: g.GRP_CD, onClick: () => setSelectedGrpId(g.GRP_CD), className: `p-3.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${isSelected ? 'bg-[#dae2ff]/50 border-l-4 border-l-[#003d9b]' : 'hover:bg-[#f7f9fb]'}` },
+                        React.createElement("div", { className: "min-w-0" },
+                            React.createElement("div", { className: "flex items-center gap-2" },
+                                React.createElement("span", { className: "font-mono text-xs font-bold text-[#003d9b]" }, g.GRP_CD),
+                                React.createElement("span", { className: `px-1.5 py-0.5 rounded text-[10px] font-bold ${g.USE_YN === 'Y' ? 'bg-[#86f2e4] text-[#005049]' : 'bg-[#e0e3e5] text-[#434654]'}` }, g.USE_YN === 'Y' ? '사용' : '미사용'),
+                                React.createElement("span", { className: "text-[11px] text-[#737685]" },
+                                    "(",
+                                    g.CODE_CNT || 0,
+                                    "\uAC74)")),
+                            React.createElement("div", { className: "text-sm font-semibold text-[#191c1e] truncate mt-0.5" }, g.GRP_NM),
+                            g.RMK && React.createElement("div", { className: "text-[11px] text-[#737685] truncate" }, g.RMK)),
+                        React.createElement("div", { className: "flex items-center gap-1 shrink-0", onClick: (e) => e.stopPropagation() },
+                            React.createElement("button", { type: "button", onClick: () => setGroupModal({ mode: 'UPDATE_GROUP', form: { GRP_CD: g.GRP_CD, GRP_NM: g.GRP_NM, USE_YN: g.USE_YN, RMK: g.RMK || '' } }), className: "p-1.5 rounded-lg text-[#434654] hover:bg-[#e6e8ea] cursor-pointer", title: "\uADF8\uB8F9 \uC218\uC815" },
+                                React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "edit")),
+                            React.createElement("button", { type: "button", onClick: () => handleDelete('GROUP', g.GRP_CD), className: "p-1.5 rounded-lg text-[#ba1a1a] hover:bg-[#ffdad6] cursor-pointer", title: "\uADF8\uB8F9 \uC0AD\uC81C" },
+                                React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "delete")))));
+                })))),
+            React.createElement("section", { className: "xl:col-span-7 bg-white rounded-xl border border-[#e0e3e5] shadow-sm overflow-hidden" },
+                React.createElement("div", { className: "p-4 border-b border-[#e0e3e5] flex flex-wrap items-center justify-between gap-2 bg-[#f7f9fb]" },
+                    React.createElement("div", { className: "flex items-center gap-2" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[#006a61] text-[18px]" }, "account_tree"),
+                        React.createElement("span", { className: "font-bold text-sm text-[#191c1e]" }, "\uC0C1\uC138 \uCF54\uB4DC \uBAA9\uB85D"),
+                        selectedGroup && (React.createElement("span", { className: "px-2 py-0.5 rounded-full bg-[#003d9b] text-white text-[11px] font-bold" },
+                            selectedGroup.GRP_CD,
+                            " \u00B7 ",
+                            selectedGroup.GRP_NM))),
+                    React.createElement("button", { type: "button", disabled: !selectedGroup, onClick: () => setDetailModal({
+                            mode: 'CREATE_DETAIL',
+                            form: {
+                                GRP_CD: selectedGroup?.GRP_CD || '',
+                                COM_CD: '',
+                                COM_NM: '',
+                                PARENT_COM_CD: '',
+                                ATTR_VAL1: '',
+                                ATTR_VAL2: '',
+                                SORT_ORD: details.length + 1,
+                                USE_YN: 'Y',
+                            },
+                        }), className: "inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#006a61] text-white text-xs font-bold hover:bg-[#005049] disabled:opacity-40 cursor-pointer" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[15px]" }, "add"),
+                        "\uC2E0\uADDC \uC0C1\uC138 \uCF54\uB4DC")),
+                React.createElement("div", { className: "p-3 border-b border-[#e0e3e5] flex gap-2" },
+                    React.createElement("input", { type: "text", value: detailKeyword, onChange: (e) => setDetailKeyword(e.target.value), onKeyDown: (e) => e.key === 'Enter' && fetchCodes(), placeholder: "\uC0C1\uC138 \uCF54\uB4DC / \uCF54\uB4DC\uBA85 \uAC80\uC0C9", className: "flex-1 px-3 py-1.5 text-xs border border-[#c3c6d6] rounded-lg focus:outline-none focus:border-[#003d9b]" }),
+                    React.createElement("select", { value: detailUseYn, onChange: (e) => setDetailUseYn(e.target.value), className: "px-2.5 py-1.5 text-xs border border-[#c3c6d6] rounded-lg bg-white" },
+                        React.createElement("option", { value: "ALL" }, "\uC804\uCCB4"),
+                        React.createElement("option", { value: "Y" }, "\uC0AC\uC6A9(Y)"),
+                        React.createElement("option", { value: "N" }, "\uBBF8\uC0AC\uC6A9(N)")),
+                    React.createElement("button", { type: "button", onClick: () => fetchCodes(), className: "px-3 py-1.5 rounded-lg bg-[#eceef0] text-xs font-semibold text-[#191c1e] hover:bg-[#e0e3e5] cursor-pointer" }, "\uAC80\uC0C9")),
+                React.createElement("div", { className: "overflow-x-auto max-h-[540px] overflow-y-auto" },
+                    React.createElement("table", { className: "w-full text-left border-collapse" },
+                        React.createElement("thead", { className: "bg-[#f2f4f6] text-[11px] font-bold text-[#434654] uppercase sticky top-0" },
+                            React.createElement("tr", null,
+                                React.createElement("th", { className: "py-2.5 px-3" }, "\uC0C1\uC138 \uCF54\uB4DC (\uACC4\uCE35)"),
+                                React.createElement("th", { className: "py-2.5 px-3" }, "\uCF54\uB4DC\uBA85"),
+                                React.createElement("th", { className: "py-2.5 px-3" }, "\uC0C1\uC704 \uCF54\uB4DC"),
+                                React.createElement("th", { className: "py-2.5 px-3 text-center" }, "\uC815\uB82C"),
+                                React.createElement("th", { className: "py-2.5 px-3 text-center" }, "\uC0C1\uD0DC"),
+                                React.createElement("th", { className: "py-2.5 px-3 text-right" }, "\uAD00\uB9AC"))),
+                        React.createElement("tbody", { className: "divide-y divide-[#eceef0] text-xs" }, loading ? (React.createElement("tr", null,
+                            React.createElement("td", { colSpan: 6, className: "p-8 text-center text-[#737685]" }, "\uBD88\uB7EC\uC624\uB294 \uC911..."))) : details.length === 0 ? (React.createElement("tr", null,
+                            React.createElement("td", { colSpan: 6, className: "p-8 text-center text-[#737685]" }, "\uB4F1\uB85D\uB41C \uC0C1\uC138 \uCF54\uB4DC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4."))) : (details.map((d) => {
+                            const lvl = Number(d.CODE_LVL || 1);
+                            return (React.createElement("tr", { key: d.COM_CD, className: "hover:bg-[#f7f9fb]" },
+                                React.createElement("td", { className: "py-2.5 px-3 font-mono font-bold text-[#003d9b]" },
+                                    React.createElement("div", { className: "flex items-center gap-1", style: { paddingLeft: `${(lvl - 1) * 16}px` } },
+                                        lvl > 1 && React.createElement("span", { className: "material-symbols-outlined text-[14px] text-[#737685]" }, "subdirectory_arrow_right"),
+                                        React.createElement("span", null, d.COM_CD))),
+                                React.createElement("td", { className: "py-2.5 px-3 font-semibold text-[#191c1e]" }, d.COM_NM),
+                                React.createElement("td", { className: "py-2.5 px-3 font-mono text-[#434654]" }, d.PARENT_COM_CD || '-'),
+                                React.createElement("td", { className: "py-2.5 px-3 text-center" }, d.SORT_ORD),
+                                React.createElement("td", { className: "py-2.5 px-3 text-center" },
+                                    React.createElement("span", { className: `px-2 py-0.5 rounded text-[10px] font-bold ${d.USE_YN === 'Y' ? 'bg-[#86f2e4] text-[#005049]' : 'bg-[#e0e3e5] text-[#434654]'}` }, d.USE_YN === 'Y' ? '사용' : '미사용')),
+                                React.createElement("td", { className: "py-2.5 px-3 text-right" },
+                                    React.createElement("div", { className: "inline-flex items-center gap-1" },
+                                        React.createElement("button", { type: "button", onClick: () => setDetailModal({
+                                                mode: 'UPDATE_DETAIL',
+                                                form: {
+                                                    GRP_CD: d.GRP_CD,
+                                                    COM_CD: d.COM_CD,
+                                                    COM_NM: d.COM_NM,
+                                                    PARENT_COM_CD: d.PARENT_COM_CD || '',
+                                                    ATTR_VAL1: d.ATTR_VAL1 || '',
+                                                    ATTR_VAL2: d.ATTR_VAL2 || '',
+                                                    SORT_ORD: d.SORT_ORD || 1,
+                                                    USE_YN: d.USE_YN || 'Y',
+                                                },
+                                            }), className: "p-1 rounded text-[#434654] hover:bg-[#e6e8ea] cursor-pointer", title: "\uC218\uC815" },
+                                            React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "edit")),
+                                        React.createElement("button", { type: "button", onClick: () => handleDelete('DETAIL', d.GRP_CD, d.COM_CD), className: "p-1 rounded text-[#ba1a1a] hover:bg-[#ffdad6] cursor-pointer", title: "\uC0AD\uC81C" },
+                                            React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "delete"))))));
+                        }))))))),
+        groupModal && (React.createElement("div", { className: "fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" },
+            React.createElement("form", { onSubmit: handleSaveGroup, className: "bg-white rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4" },
+                React.createElement("h2", { className: "text-base font-extrabold text-[#191c1e]" }, groupModal.mode === 'CREATE_GROUP' ? '신규 코드 그룹 등록' : '코드 그룹 수정'),
+                React.createElement("div", { className: "space-y-3 text-xs" },
+                    React.createElement("div", null,
+                        React.createElement("label", { className: "block font-bold text-[#434654] mb-1" }, "\uADF8\uB8F9 \uCF54\uB4DC (GRP_CD)"),
+                        React.createElement("input", { type: "text", required: true, disabled: groupModal.mode === 'UPDATE_GROUP', value: groupModal.form.GRP_CD, onChange: (e) => setGroupModal({ ...groupModal, form: { ...groupModal.form, GRP_CD: e.target.value } }), className: "w-full px-3 py-2 border border-[#c3c6d6] rounded-lg disabled:bg-[#f2f4f6]" })),
+                    React.createElement("div", null,
+                        React.createElement("label", { className: "block font-bold text-[#434654] mb-1" }, "\uADF8\uB8F9\uBA85 (GRP_NM)"),
+                        React.createElement("input", { type: "text", required: true, value: groupModal.form.GRP_NM, onChange: (e) => setGroupModal({ ...groupModal, form: { ...groupModal.form, GRP_NM: e.target.value } }), className: "w-full px-3 py-2 border border-[#c3c6d6] rounded-lg" })),
+                    React.createElement("div", null,
+                        React.createElement("label", { className: "block font-bold text-[#434654] mb-1" }, "\uC0AC\uC6A9\uC5EC\uBD80"),
+                        React.createElement("select", { value: groupModal.form.USE_YN, onChange: (e) => setGroupModal({ ...groupModal, form: { ...groupModal.form, USE_YN: e.target.value } }), className: "w-full px-3 py-2 border border-[#c3c6d6] rounded-lg" },
+                            React.createElement("option", { value: "Y" }, "\uC0AC\uC6A9 (Y)"),
+                            React.createElement("option", { value: "N" }, "\uBBF8\uC0AC\uC6A9 (N)"))),
+                    React.createElement("div", null,
+                        React.createElement("label", { className: "block font-bold text-[#434654] mb-1" }, "\uBE44\uACE0 (RMK)"),
+                        React.createElement("input", { type: "text", value: groupModal.form.RMK, onChange: (e) => setGroupModal({ ...groupModal, form: { ...groupModal.form, RMK: e.target.value } }), className: "w-full px-3 py-2 border border-[#c3c6d6] rounded-lg" }))),
+                React.createElement("div", { className: "flex justify-end gap-2 pt-2" },
+                    React.createElement("button", { type: "button", onClick: () => setGroupModal(null), className: "px-4 py-2 rounded-lg bg-[#eceef0] text-xs font-bold cursor-pointer" }, "\uCDE8\uC18C"),
+                    React.createElement("button", { type: "submit", className: "px-4 py-2 rounded-lg bg-[#003d9b] text-white text-xs font-bold cursor-pointer" }, "\uC800\uC7A5"))))),
+        detailModal && (React.createElement("div", { className: "fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" },
+            React.createElement("form", { onSubmit: handleSaveDetail, className: "bg-white rounded-2xl w-full max-w-md p-6 shadow-xl space-y-4" },
+                React.createElement("h2", { className: "text-base font-extrabold text-[#191c1e]" }, detailModal.mode === 'CREATE_DETAIL' ? '신규 상세 코드 등록' : '상세 코드 수정'),
+                React.createElement("div", { className: "grid grid-cols-2 gap-3 text-xs" },
+                    React.createElement("div", null,
+                        React.createElement("label", { className: "block font-bold text-[#434654] mb-1" }, "\uADF8\uB8F9 \uCF54\uB4DC"),
+                        React.createElement("input", { type: "text", disabled: true, value: detailModal.form.GRP_CD, className: "w-full px-3 py-2 border border-[#c3c6d6] rounded-lg bg-[#f2f4f6]" })),
+                    React.createElement("div", null,
+                        React.createElement("label", { className: "block font-bold text-[#434654] mb-1" }, "\uC0C1\uC138 \uCF54\uB4DC (COM_CD)"),
+                        React.createElement("input", { type: "text", required: true, disabled: detailModal.mode === 'UPDATE_DETAIL', value: detailModal.form.COM_CD, onChange: (e) => setDetailModal({ ...detailModal, form: { ...detailModal.form, COM_CD: e.target.value } }), className: "w-full px-3 py-2 border border-[#c3c6d6] rounded-lg disabled:bg-[#f2f4f6]" })),
+                    React.createElement("div", { className: "col-span-2" },
+                        React.createElement("label", { className: "block font-bold text-[#434654] mb-1" }, "\uCF54\uB4DC\uBA85 (COM_NM)"),
+                        React.createElement("input", { type: "text", required: true, value: detailModal.form.COM_NM, onChange: (e) => setDetailModal({ ...detailModal, form: { ...detailModal.form, COM_NM: e.target.value } }), className: "w-full px-3 py-2 border border-[#c3c6d6] rounded-lg" })),
+                    React.createElement("div", null,
+                        React.createElement("label", { className: "block font-bold text-[#434654] mb-1" }, "\uC0C1\uC704 \uCF54\uB4DC (PARENT_COM_CD)"),
+                        React.createElement("input", { type: "text", value: detailModal.form.PARENT_COM_CD, onChange: (e) => setDetailModal({ ...detailModal, form: { ...detailModal.form, PARENT_COM_CD: e.target.value } }), placeholder: "\uCD5C\uC0C1\uC704\uBA74 \uBE44\uC6C0", className: "w-full px-3 py-2 border border-[#c3c6d6] rounded-lg" })),
+                    React.createElement("div", null,
+                        React.createElement("label", { className: "block font-bold text-[#434654] mb-1" }, "\uC815\uB82C\uC21C\uC11C"),
+                        React.createElement("input", { type: "number", value: detailModal.form.SORT_ORD, onChange: (e) => setDetailModal({ ...detailModal, form: { ...detailModal.form, SORT_ORD: Number(e.target.value) } }), className: "w-full px-3 py-2 border border-[#c3c6d6] rounded-lg" })),
+                    React.createElement("div", null,
+                        React.createElement("label", { className: "block font-bold text-[#434654] mb-1" }, "\uC18D\uC131\uAC12 1"),
+                        React.createElement("input", { type: "text", value: detailModal.form.ATTR_VAL1, onChange: (e) => setDetailModal({ ...detailModal, form: { ...detailModal.form, ATTR_VAL1: e.target.value } }), className: "w-full px-3 py-2 border border-[#c3c6d6] rounded-lg" })),
+                    React.createElement("div", null,
+                        React.createElement("label", { className: "block font-bold text-[#434654] mb-1" }, "\uC0AC\uC6A9\uC5EC\uBD80"),
+                        React.createElement("select", { value: detailModal.form.USE_YN, onChange: (e) => setDetailModal({ ...detailModal, form: { ...detailModal.form, USE_YN: e.target.value } }), className: "w-full px-3 py-2 border border-[#c3c6d6] rounded-lg" },
+                            React.createElement("option", { value: "Y" }, "\uC0AC\uC6A9 (Y)"),
+                            React.createElement("option", { value: "N" }, "\uBBF8\uC0AC\uC6A9 (N)")))),
+                React.createElement("div", { className: "flex justify-end gap-2 pt-2" },
+                    React.createElement("button", { type: "button", onClick: () => setDetailModal(null), className: "px-4 py-2 rounded-lg bg-[#eceef0] text-xs font-bold cursor-pointer" }, "\uCDE8\uC18C"),
+                    React.createElement("button", { type: "submit", className: "px-4 py-2 rounded-lg bg-[#006a61] text-white text-xs font-bold cursor-pointer" }, "\uC800\uC7A5"))))),
+        cascadeConfirm && (React.createElement("div", { className: "fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" },
+            React.createElement("div", { className: "bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl space-y-4" },
+                React.createElement("div", { className: "flex items-center gap-2 text-[#ba1a1a] font-extrabold text-sm" },
+                    React.createElement("span", { className: "material-symbols-outlined" }, "warning"),
+                    "\uC5F0\uC1C4 \uC0AD\uC81C \uD655\uC778"),
+                React.createElement("p", { className: "text-xs text-[#434654] leading-relaxed" }, cascadeConfirm.message),
+                React.createElement("div", { className: "flex justify-end gap-2" },
+                    React.createElement("button", { type: "button", onClick: () => setCascadeConfirm(null), className: "px-4 py-2 rounded-lg bg-[#eceef0] text-xs font-bold cursor-pointer" }, "\uCDE8\uC18C"),
+                    React.createElement("button", { type: "button", onClick: () => handleDelete(cascadeConfirm.targetType, cascadeConfirm.grpId, cascadeConfirm.codeId, true), className: "px-4 py-2 rounded-lg bg-[#ba1a1a] text-white text-xs font-bold cursor-pointer" }, "\uC77C\uAD04 \uC0AD\uC81C")))))));
+}
+
+
+const EMPTY_FORM = {
+    prdCd: '',
+    prdNm: '',
+    prdDesc: '',
+    monthlyFeeAmt: 0,
+    feeDiscountRate: 0,
+    maxRegionCnt: 1,
+    maxTeamCnt: 1,
+    pushDelaySec: 0,
+    badgeTypeCd: 'NONE',
+    sortOrd: 5,
+    useYn: 'Y',
+    regId: '',
+    regDt: '',
+    modId: '',
+    modDt: '',
+};
+function WebAdmnSys010200() {
+    const [useYnFilter, setUseYnFilter] = useState('ALL');
+    const [pushPriorityModeYn, setPushPriorityModeYn] = useState('Y');
+    const [products, setProducts] = useState([]);
+    const [selectedPrdCd, setSelectedPrdCd] = useState('');
+    const [isNewMode, setIsNewMode] = useState(false);
+    const [form, setForm] = useState(EMPTY_FORM);
+    const [loading, setLoading] = useState(false);
+    const [toast, setToast] = useState('');
+    const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 3200);
+    };
+    const selectProduct = useCallback((item) => {
+        if (!item)
+            return;
+        setIsNewMode(false);
+        setSelectedPrdCd(item.prdCd);
+        setForm({
+            prdCd: item.prdCd || '',
+            prdNm: item.prdNm || '',
+            prdDesc: item.prdDesc || '',
+            monthlyFeeAmt: Number(item.monthlyFeeAmt ?? 0),
+            feeDiscountRate: Number(item.feeDiscountRate ?? 0),
+            maxRegionCnt: Number(item.maxRegionCnt ?? 1),
+            maxTeamCnt: Number(item.maxTeamCnt ?? 1),
+            pushDelaySec: Number(item.pushDelaySec ?? 0),
+            badgeTypeCd: item.badgeTypeCd || 'NONE',
+            sortOrd: Number(item.sortOrd ?? 1),
+            useYn: item.useYn || 'Y',
+            regId: item.regId || '',
+            regDt: item.regDt || '',
+            modId: item.modId || '',
+            modDt: item.modDt || '',
+        });
+    }, []);
+    const fetchProducts = useCallback(async (preferredPrdCd = '') => {
+        setLoading(true);
+        try {
+            const res = await fetch(`/api/admn/sys/010200?useYn=${encodeURIComponent(useYnFilter)}`);
+            const json = await res.json();
+            if (res.ok && json?.success) {
+                const list = json.data?.products || [];
+                setPushPriorityModeYn(json.data?.pushPriorityModeYn === 'N' ? 'N' : 'Y');
+                setProducts(list);
+                const target = list.find((p) => p.prdCd === (preferredPrdCd || selectedPrdCd)) ||
+                    list.find((p) => p.prdCd === 'PRO') ||
+                    list[0];
+                if (target && !isNewMode) {
+                    selectProduct(target);
+                }
+            }
+        }
+        catch {
+            showToast('멤버십 상품 목록을 불러오는 중 오류가 발생했습니다.');
+        }
+        finally {
+            setLoading(false);
+        }
+    }, [useYnFilter, selectedPrdCd, isNewMode, selectProduct]);
+    useEffect(() => {
+        fetchProducts();
+    }, [useYnFilter]);
+    const handleSavePushPolicy = async () => {
+        const res = await fetch('/api/admn/sys/010200', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ actionType: 'UPDATE_PUSH_POLICY', pushPriorityModeYn }),
+        });
+        const json = await res.json();
+        showToast(json?.message || (res.ok ? '저장되었습니다.' : '저장에 실패했습니다.'));
+    };
+    const handleResetToNew = () => {
+        setIsNewMode(true);
+        setSelectedPrdCd('');
+        setForm({ ...EMPTY_FORM, sortOrd: products.length + 1 });
+    };
+    const handleSaveProduct = async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/admn/sys/010200', {
+            method: isNewMode ? 'POST' : 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(isNewMode ? form : { actionType: 'UPDATE_PRODUCT', ...form }),
+        });
+        const json = await res.json();
+        if (res.ok && json?.success) {
+            showToast(json.message || '저장되었습니다.');
+            setIsNewMode(false);
+            fetchProducts(form.prdCd.toUpperCase());
+        }
+        else {
+            showToast(json?.message || '저장에 실패했습니다.');
+        }
+    };
+    const handleDeleteProduct = async () => {
+        if (!form.prdCd || isNewMode)
+            return;
+        if (form.prdCd === 'FREE') {
+            showToast('기본 무료(FREE) 상품은 삭제할 수 없습니다.');
+            return;
+        }
+        if (!window.confirm(`상품 [${form.prdCd}]을(를) 삭제하시겠습니까?`))
+            return;
+        const res = await fetch(`/api/admn/sys/010200?prdCd=${encodeURIComponent(form.prdCd)}`, {
+            method: 'DELETE',
+        });
+        const json = await res.json();
+        if (res.ok && json?.success) {
+            showToast(json.message || '삭제되었습니다.');
+            setSelectedPrdCd('');
+            fetchProducts('');
+        }
+        else {
+            showToast(json?.message || '삭제에 실패했습니다.');
+        }
+    };
+    return (React.createElement("div", { className: "space-y-6" },
+        toast && (React.createElement("div", { className: "fixed bottom-6 right-6 z-50 bg-[#003d9b] text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold" }, toast)),
+        React.createElement("section", { className: "flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#e0e3e5] shadow-sm" },
+            React.createElement("div", { className: "flex flex-col gap-1.5" },
+                React.createElement("div", { className: "flex items-center gap-2" },
+                    React.createElement("span", { className: "inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#003d9b] bg-[#dae2ff] px-2.5 py-0.5 rounded-md" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[13px]" }, "shield"),
+                        "WEB-ADMN-SYS-010200"),
+                    React.createElement("span", { className: "text-xs text-[#434654] font-mono" }, "TB_SRVC_MEMBERSHIP_PRD")),
+                React.createElement("h1", { className: "text-2xl font-extrabold text-[#191c1e] tracking-tight" }, "\uC2DC\uACF5\uC0AC \uC6D4\uC815\uC561 \uBA64\uBC84\uC2ED \uC0C1\uD488 \uBC0F \uC54C\uB9BC \uC815\uCC45 \uAD00\uB9AC")),
+            React.createElement("div", { className: "flex items-center gap-4 bg-[#f2f4f6] px-4 py-2.5 rounded-xl border border-[#e0e3e5]" },
+                React.createElement("div", { className: "flex items-center gap-2.5" },
+                    React.createElement("div", { className: "w-8 h-8 rounded-lg bg-white flex items-center justify-center text-[#003d9b] shadow-xs" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "notifications_active")),
+                    React.createElement("div", null,
+                        React.createElement("div", { className: "text-xs font-bold text-[#191c1e] flex items-center gap-1.5" },
+                            React.createElement("span", null, "\uAE00\uB85C\uBC8C \uC6B0\uC120 \uD478\uC2DC \uC2A4\uCF00\uC904\uB9C1"),
+                            React.createElement("span", { className: "text-[10px] font-mono px-1.5 py-0.5 bg-[#003d9b]/10 text-[#003d9b] font-bold rounded" }, "PUSH_PRIORITY_MODE_YN")),
+                        React.createElement("p", { className: "text-[11px] text-[#434654] font-medium" }, "ON: \uC720\uB8CC \uC989\uC2DC(0\uCD08) / \uBB34\uB8CC \uC9C0\uC5F0(20\uCD08) \uBC1C\uC1A1"))),
+                React.createElement("div", { className: "h-6 w-px bg-[#d8dadc]" }),
+                React.createElement("div", { className: "flex items-center gap-3" },
+                    React.createElement("label", { className: "relative inline-flex items-center cursor-pointer" },
+                        React.createElement("input", { type: "checkbox", checked: pushPriorityModeYn === 'Y', onChange: (e) => setPushPriorityModeYn(e.target.checked ? 'Y' : 'N'), className: "sr-only peer" }),
+                        React.createElement("div", { className: "w-10 h-5 bg-[#d8dadc] rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#0052cc]" })),
+                    React.createElement("button", { type: "button", onClick: handleSavePushPolicy, className: "px-3 py-1.5 rounded-lg bg-[#003d9b] hover:bg-[#0052cc] text-white text-xs font-bold flex items-center gap-1 cursor-pointer" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[15px]" }, "done_all"),
+                        React.createElement("span", null, "\uC124\uC815 \uC800\uC7A5"))))),
+        React.createElement("section", { className: "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" }, products.slice(0, 4).map((p) => {
+            const isSelected = !isNewMode && selectedPrdCd === p.prdCd;
+            const isMaster = p.prdCd === 'MASTER';
+            return (React.createElement("div", { key: p.prdCd, onClick: () => selectProduct(p), className: `cursor-pointer bg-white rounded-2xl p-5 border-2 transition-all flex flex-col justify-between relative ${isSelected ? 'border-[#003d9b] ring-2 ring-[#003d9b]/20 shadow-md' : 'border-[#eceef0] hover:border-[#c3c6d6] shadow-sm'}` },
+                isSelected && (React.createElement("div", { className: "absolute -top-3 right-4 bg-[#003d9b] text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shadow-sm flex items-center gap-1" },
+                    React.createElement("span", { className: "material-symbols-outlined text-[12px]" }, "check"),
+                    React.createElement("span", null, "\uC120\uD0DD/\uD3B8\uC9D1\uC911"))),
+                React.createElement("div", null,
+                    React.createElement("div", { className: "flex items-center justify-between pb-3 border-b border-[#eceef0]" },
+                        React.createElement("span", { className: `font-bold text-sm ${isMaster ? 'text-[#006a61]' : 'text-[#191c1e]'}` }, p.prdNm),
+                        React.createElement("span", { className: "text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-[#dae2ff] text-[#003d9b]" }, p.prdCd)),
+                    React.createElement("div", { className: "py-4" },
+                        React.createElement("div", { className: "flex items-baseline gap-1" },
+                            React.createElement("span", { className: `text-2xl font-extrabold tabular-nums ${isMaster ? 'text-[#006a61]' : 'text-[#003d9b]'}` }, Number(p.monthlyFeeAmt || 0).toLocaleString()),
+                            React.createElement("span", { className: "text-xs text-[#434654]" }, "\uC6D0 / \uC6D4")),
+                        React.createElement("div", { className: "mt-2 text-xs flex items-center justify-between" },
+                            React.createElement("span", { className: "text-[#434654]" }, "\uC774\uC6A9\uB8CC \uAC10\uBA74\uC728"),
+                            React.createElement("span", { className: "font-mono font-bold text-[#006a61]" },
+                                Number(p.feeDiscountRate || 0).toFixed(2),
+                                "%")))),
+                React.createElement("div", { className: "pt-3 border-t border-[#f2f4f6] flex flex-col gap-1.5 text-xs" },
+                    React.createElement("div", { className: "flex justify-between items-center text-[#434654]" },
+                        React.createElement("span", null, "\uAD8C\uC5ED / \uD300 \uD55C\uB3C4"),
+                        React.createElement("span", { className: "font-mono font-semibold text-[#191c1e]" },
+                            p.maxRegionCnt >= 999 ? '무제한' : `${p.maxRegionCnt}권역`,
+                            " \u00B7 ",
+                            p.maxTeamCnt >= 999 ? '무제한' : `${p.maxTeamCnt}팀`)),
+                    React.createElement("div", { className: "flex justify-between items-center text-[#434654]" },
+                        React.createElement("span", null, "\uD65C\uC131 \uAD6C\uB3C5\uC790"),
+                        React.createElement("span", { className: "font-mono font-bold text-[#003d9b]" },
+                            p.activeSubCnt || 0,
+                            "\uAC1C\uC0AC")))));
+        })),
+        React.createElement("section", { className: "grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" },
+            React.createElement("div", { className: "lg:col-span-7 bg-white rounded-2xl border border-[#eceef0] shadow-sm flex flex-col overflow-hidden" },
+                React.createElement("div", { className: "p-4 px-5 border-b border-[#eceef0] flex flex-wrap items-center justify-between gap-3" },
+                    React.createElement("div", null,
+                        React.createElement("h2", { className: "font-bold text-base text-[#191c1e]" }, "\uC0C1\uD488 \uB9C8\uC2A4\uD130 \uBAA9\uB85D"),
+                        React.createElement("p", { className: "text-[11px] text-[#434654]" },
+                            "\uCD1D ",
+                            products.length,
+                            "\uAC74")),
+                    React.createElement("div", { className: "flex items-center gap-2" },
+                        React.createElement("select", { value: useYnFilter, onChange: (e) => setUseYnFilter(e.target.value), className: "text-xs font-semibold bg-[#f2f4f6] border border-[#c3c6d6] text-[#191c1e] rounded-lg px-3 py-1.5" },
+                            React.createElement("option", { value: "ALL" }, "\uC804\uCCB4 \uC0C1\uD0DC"),
+                            React.createElement("option", { value: "Y" }, "\uD310\uB9E4\uC911 (Y)"),
+                            React.createElement("option", { value: "N" }, "\uD310\uB9E4\uC911\uC9C0 (N)")),
+                        React.createElement("button", { type: "button", onClick: handleResetToNew, className: "px-3 py-1.5 rounded-lg bg-[#eceef0] hover:bg-[#e0e3e5] text-[#191c1e] text-xs font-bold flex items-center gap-1 cursor-pointer" },
+                            React.createElement("span", { className: "material-symbols-outlined text-[15px]" }, "add"),
+                            React.createElement("span", null, "\uC2E0\uADDC \uB4F1\uB85D")))),
+                React.createElement("div", { className: "overflow-x-auto" },
+                    React.createElement("table", { className: "w-full text-left border-collapse text-xs" },
+                        React.createElement("thead", null,
+                            React.createElement("tr", { className: "bg-[#f2f4f6] text-[#434654] font-semibold border-b border-[#e0e3e5] text-[11px]" },
+                                React.createElement("th", { className: "py-3 px-3 text-center" }, "\uC815\uB82C"),
+                                React.createElement("th", { className: "py-3 px-3" }, "\uC0C1\uD488\uCF54\uB4DC"),
+                                React.createElement("th", { className: "py-3 px-3" }, "\uC0C1\uD488\uBA85"),
+                                React.createElement("th", { className: "py-3 px-3 text-right" }, "\uC6D4 \uD68C\uBE44"),
+                                React.createElement("th", { className: "py-3 px-3 text-right" }, "\uAC10\uBA74\uC728"),
+                                React.createElement("th", { className: "py-3 px-3 text-center" }, "\uD478\uC2DC\uC9C0\uC5F0"),
+                                React.createElement("th", { className: "py-3 px-3 text-center" }, "\uC0C1\uD0DC"))),
+                        React.createElement("tbody", { className: "divide-y divide-[#f2f4f6]" }, loading ? (React.createElement("tr", null,
+                            React.createElement("td", { colSpan: 7, className: "p-8 text-center text-[#737685]" }, "\uBD88\uB7EC\uC624\uB294 \uC911..."))) : products.length === 0 ? (React.createElement("tr", null,
+                            React.createElement("td", { colSpan: 7, className: "p-8 text-center text-[#737685]" }, "\uC870\uD68C\uB41C \uC0C1\uD488\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."))) : (products.map((p) => {
+                            const isSelected = !isNewMode && selectedPrdCd === p.prdCd;
+                            return (React.createElement("tr", { key: p.prdCd, onClick: () => selectProduct(p), className: `cursor-pointer transition-colors ${isSelected ? 'bg-[#dae2ff]/40 border-l-4 border-l-[#003d9b]' : 'hover:bg-[#f7f9fb]'}` },
+                                React.createElement("td", { className: "py-3 px-3 text-center font-mono" }, p.sortOrd),
+                                React.createElement("td", { className: "py-3 px-3 font-mono font-bold text-[#003d9b]" }, p.prdCd),
+                                React.createElement("td", { className: "py-3 px-3 font-semibold text-[#191c1e]" }, p.prdNm),
+                                React.createElement("td", { className: "py-3 px-3 text-right font-mono" },
+                                    Number(p.monthlyFeeAmt || 0).toLocaleString(),
+                                    "\uC6D0"),
+                                React.createElement("td", { className: "py-3 px-3 text-right font-mono text-[#006a61] font-bold" },
+                                    Number(p.feeDiscountRate || 0).toFixed(2),
+                                    "%"),
+                                React.createElement("td", { className: "py-3 px-3 text-center font-mono" },
+                                    p.pushDelaySec,
+                                    "\uCD08"),
+                                React.createElement("td", { className: "py-3 px-3 text-center" },
+                                    React.createElement("span", { className: `px-2 py-0.5 rounded text-[10px] font-bold ${p.useYn === 'Y' ? 'bg-[#86f2e4] text-[#005049]' : 'bg-[#e0e3e5] text-[#434654]'}` }, p.useYn === 'Y' ? '판매중' : '중지'))));
+                        })))))),
+            React.createElement("div", { className: "lg:col-span-5 bg-white rounded-2xl border border-[#eceef0] shadow-sm p-6 flex flex-col gap-5" },
+                React.createElement("div", { className: "flex items-center justify-between pb-3 border-b border-[#eceef0]" },
+                    React.createElement("div", null,
+                        React.createElement("h2", { className: "font-bold text-base text-[#191c1e]" }, "\uC0C1\uD488 \uC815\uCC45 \uC0C1\uC138 \uC124\uC815"),
+                        React.createElement("p", { className: "text-[11px] text-[#434654]" }, "\uC120\uD0DD\uB41C \uC0C1\uD488\uC758 \uC694\uAE08 \uBC0F \uAD8C\uD55C \uC18D\uC131 \uAD6C\uC131")),
+                    React.createElement("span", { className: `font-mono text-xs font-bold px-2.5 py-1 rounded-md ${isNewMode ? 'bg-[#006a61] text-white' : 'bg-[#003d9b] text-white'}` }, isNewMode ? '신규 상품 등록' : `수정 (${form.prdCd})`)),
+                React.createElement("form", { onSubmit: handleSaveProduct, className: "flex flex-col gap-3.5 text-xs" },
+                    React.createElement("div", { className: "grid grid-cols-2 gap-3" },
+                        React.createElement("div", null,
+                            React.createElement("label", { className: "block font-semibold text-[#434654] mb-1" }, "\uC0C1\uD488\uCF54\uB4DC (PRD_CD)"),
+                            React.createElement("input", { type: "text", required: true, readOnly: !isNewMode, value: form.prdCd, onChange: (e) => setForm({ ...form, prdCd: e.target.value.toUpperCase() }), className: `w-full rounded-lg px-3 py-2 font-mono font-bold ${isNewMode ? 'bg-white border border-[#c3c6d6]' : 'bg-[#eceef0] cursor-not-allowed'}` })),
+                        React.createElement("div", null,
+                            React.createElement("label", { className: "block font-semibold text-[#434654] mb-1" }, "\uC0C1\uD488\uBA85 (PRD_NM)"),
+                            React.createElement("input", { type: "text", required: true, value: form.prdNm, onChange: (e) => setForm({ ...form, prdNm: e.target.value }), className: "w-full rounded-lg border border-[#c3c6d6] px-3 py-2" }))),
+                    React.createElement("div", null,
+                        React.createElement("label", { className: "block font-semibold text-[#434654] mb-1" }, "\uC0C1\uD488 \uC0C1\uC138\uC124\uBA85"),
+                        React.createElement("textarea", { rows: 2, value: form.prdDesc, onChange: (e) => setForm({ ...form, prdDesc: e.target.value }), className: "w-full rounded-lg border border-[#c3c6d6] px-3 py-2 resize-none" })),
+                    React.createElement("div", { className: "grid grid-cols-2 gap-3" },
+                        React.createElement("div", null,
+                            React.createElement("label", { className: "block font-semibold text-[#434654] mb-1" }, "\uC6D4 \uD68C\uBE44 (\uC6D0)"),
+                            React.createElement("input", { type: "number", min: 0, step: 1000, value: form.monthlyFeeAmt, onChange: (e) => setForm({ ...form, monthlyFeeAmt: Number(e.target.value) }), className: "w-full rounded-lg border border-[#c3c6d6] px-3 py-2 text-right font-mono font-bold text-[#003d9b]" })),
+                        React.createElement("div", null,
+                            React.createElement("label", { className: "block font-semibold text-[#434654] mb-1" }, "\uAC10\uBA74\uC728 (%)"),
+                            React.createElement("input", { type: "number", min: 0, max: 100, step: 0.01, value: form.feeDiscountRate, onChange: (e) => setForm({ ...form, feeDiscountRate: Number(e.target.value) }), className: "w-full rounded-lg border border-[#c3c6d6] px-3 py-2 text-right font-mono font-bold text-[#006a61]" })),
+                        React.createElement("div", null,
+                            React.createElement("label", { className: "block font-semibold text-[#434654] mb-1" }, "\uCD5C\uB300 \uAD8C\uC5ED\uC218 (999=\uBB34\uC81C\uD55C)"),
+                            React.createElement("input", { type: "number", min: 1, max: 999, value: form.maxRegionCnt, onChange: (e) => setForm({ ...form, maxRegionCnt: Number(e.target.value) }), className: "w-full rounded-lg border border-[#c3c6d6] px-3 py-2 text-right font-mono" })),
+                        React.createElement("div", null,
+                            React.createElement("label", { className: "block font-semibold text-[#434654] mb-1" }, "\uCD5C\uB300 \uD300 \uC218 (999=\uBB34\uC81C\uD55C)"),
+                            React.createElement("input", { type: "number", min: 1, max: 999, value: form.maxTeamCnt, onChange: (e) => setForm({ ...form, maxTeamCnt: Number(e.target.value) }), className: "w-full rounded-lg border border-[#c3c6d6] px-3 py-2 text-right font-mono" })),
+                        React.createElement("div", null,
+                            React.createElement("label", { className: "block font-semibold text-[#434654] mb-1" }, "\uD478\uC2DC \uC9C0\uC5F0 (\uCD08)"),
+                            React.createElement("input", { type: "number", min: 0, max: 300, value: form.pushDelaySec, onChange: (e) => setForm({ ...form, pushDelaySec: Number(e.target.value) }), className: "w-full rounded-lg border border-[#c3c6d6] px-3 py-2 text-right font-mono" })),
+                        React.createElement("div", null,
+                            React.createElement("label", { className: "block font-semibold text-[#434654] mb-1" }, "\uB300\uD45C \uBC43\uC9C0 \uD0C0\uC785"),
+                            React.createElement("select", { value: form.badgeTypeCd, onChange: (e) => setForm({ ...form, badgeTypeCd: e.target.value }), className: "w-full rounded-lg border border-[#c3c6d6] px-3 py-2 bg-white" },
+                                React.createElement("option", { value: "NONE" }, "NONE (\uBC43\uC9C0 \uC5C6\uC74C)"),
+                                React.createElement("option", { value: "BASIC" }, "BASIC"),
+                                React.createElement("option", { value: "PRO" }, "PRO"),
+                                React.createElement("option", { value: "MASTER" }, "MASTER"))),
+                        React.createElement("div", null,
+                            React.createElement("label", { className: "block font-semibold text-[#434654] mb-1" }, "\uC815\uB82C \uC21C\uBC88"),
+                            React.createElement("input", { type: "number", min: 1, max: 99, value: form.sortOrd, onChange: (e) => setForm({ ...form, sortOrd: Number(e.target.value) }), className: "w-full rounded-lg border border-[#c3c6d6] px-3 py-2 text-right font-mono" })),
+                        React.createElement("div", null,
+                            React.createElement("label", { className: "block font-semibold text-[#434654] mb-1" }, "\uD310\uB9E4 \uC0C1\uD0DC (USE_YN)"),
+                            React.createElement("div", { className: "flex gap-1.5 bg-[#f2f4f6] p-1 rounded-lg" },
+                                React.createElement("button", { type: "button", onClick: () => setForm({ ...form, useYn: 'Y' }), className: `flex-1 py-1 rounded-md font-bold cursor-pointer ${form.useYn === 'Y' ? 'bg-[#003d9b] text-white' : 'text-[#434654]'}` }, "\uD310\uB9E4\uC911 (Y)"),
+                                React.createElement("button", { type: "button", onClick: () => setForm({ ...form, useYn: 'N' }), className: `flex-1 py-1 rounded-md font-bold cursor-pointer ${form.useYn === 'N' ? 'bg-[#ba1a1a] text-white' : 'text-[#434654]'}` }, "\uC911\uC9C0 (N)")))),
+                    React.createElement("div", { className: "flex items-center justify-between pt-3 border-t border-[#eceef0]" },
+                        React.createElement("button", { type: "button", disabled: isNewMode, onClick: handleDeleteProduct, className: "px-3 py-2 rounded-xl bg-[#ffdad6] text-[#93000a] hover:bg-[#ba1a1a] hover:text-white text-xs font-bold disabled:opacity-40 cursor-pointer" }, "\uC0C1\uD488 \uC0AD\uC81C"),
+                        React.createElement("div", { className: "flex items-center gap-2" },
+                            React.createElement("button", { type: "button", onClick: handleResetToNew, className: "px-3.5 py-2 rounded-xl bg-[#eceef0] text-[#191c1e] text-xs font-bold cursor-pointer" }, "\uC2E0\uADDC \uB4F1\uB85D \uC804\uD658"),
+                            React.createElement("button", { type: "submit", className: "px-5 py-2 rounded-xl bg-[#003d9b] hover:bg-[#0052cc] text-white text-xs font-bold cursor-pointer" }, "\uC0C1\uD488 \uC815\uCC45 \uC800\uC7A5"))))))));
+}
+
+
+
+
 
 
 /**
@@ -2345,6 +2966,18 @@ function WebClntReq010100Modal({ isOpen = false, initialTab = 'REGULAR', onClose
                                     React.createElement("label", { className: "flex items-center gap-1.5 cursor-pointer font-body-sm text-body-sm text-on-surface-variant" },
                                         React.createElement("input", { checked: formData.parkingAvailCd === 'UNKNOWN', className: "accent-secondary", name: "PARKING_AVAIL_CD", onChange: () => handleFieldChange('parkingAvailCd', 'UNKNOWN'), type: "radio", value: "UNKNOWN" }),
                                         React.createElement("span", null, "\uD655\uC778 \uD544\uC694"))))),
+                        React.createElement("div", { className: "p-3 bg-surface-container-lowest rounded-xl shadow-sm text-left space-y-2" },
+                            React.createElement("span", { className: "font-label-sm text-label-sm text-on-surface font-semibold block" }, "\uD76C\uB9DD \uC791\uC5C5 \uC2DC\uAC04\uB300 *"),
+                            React.createElement("div", { className: "grid grid-cols-3 gap-2" }, [
+                                { code: 'FLEXIBLE', label: '시공사 직접 입력' },
+                                { code: 'MORNING', label: '오전' },
+                                { code: 'AFTERNOON', label: '오후' },
+                            ].map((slot) => {
+                                const active = (formData.workTimeSlot || 'FLEXIBLE') === slot.code;
+                                return (React.createElement("button", { key: slot.code, type: "button", onClick: () => handleFieldChange('workTimeSlot', slot.code), className: `py-2 rounded-lg font-label-sm text-label-sm cursor-pointer transition-all ${active
+                                        ? 'bg-secondary text-on-secondary font-bold shadow-sm ring-1 ring-secondary'
+                                        : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'}` }, slot.label));
+                            }))),
                         React.createElement("div", { className: "flex flex-col text-left space-y-2" },
                             React.createElement("div", { className: "flex items-center justify-between" },
                                 React.createElement("label", { className: "font-label-sm text-label-sm text-on-surface font-semibold flex items-center gap-1.5" },
@@ -2430,10 +3063,35 @@ function WebClntReq010100Modal({ isOpen = false, initialTab = 'REGULAR', onClose
                                             const curWeek = weeks.find((w) => w.week === startWeek) || weeks[0];
                                             return curWeek ? `${mStr}월 ${curWeek.startDay}일 ~ ${mStr}월 ${curWeek.endDay}일 시작` : '';
                                         })())),
+                                    React.createElement("div", { className: "flex flex-col text-left space-y-1.5 md:col-span-2" },
+                                        React.createElement("label", { className: "font-label-sm text-label-sm text-on-surface font-semibold" },
+                                            "\uACC4\uC57D \uAE30\uAC04 \uC120\uD0DD * ",
+                                            React.createElement("span", { className: "text-[11px] text-outline font-normal" }, "(\uBBF8\uC120\uD0DD \uC2DC \uAE30\uBCF8 3\uAC1C\uC6D4)")),
+                                        React.createElement("div", { className: "grid grid-cols-4 gap-2" }, [
+                                            { days: 90, label: '3개월 (90일)' },
+                                            { days: 180, label: '6개월 (180일)' },
+                                            { days: 270, label: '9개월 (270일)' },
+                                            { days: 365, label: '12개월 (365일)' },
+                                        ].map((opt) => {
+                                            const active = Number(formData.contractTermDays || 90) === opt.days;
+                                            return (React.createElement("button", { key: opt.days, type: "button", onClick: () => {
+                                                    const base = new Date(formData.serviceStartDt || new Date());
+                                                    const end = new Date(base.getTime() + opt.days * 86400000);
+                                                    const endStr = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+                                                    setFormData((prev) => ({ ...prev, contractTermDays: opt.days, serviceEndDt: endStr }));
+                                                }, className: `py-2 rounded-lg font-label-sm text-label-sm cursor-pointer transition-all ${active
+                                                    ? 'bg-secondary text-on-secondary font-bold shadow-sm ring-1 ring-secondary'
+                                                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'}` }, opt.label));
+                                        }))),
                                     React.createElement("div", { className: "flex flex-col text-left space-y-1.5" },
                                         React.createElement("div", { className: "flex items-center justify-between" },
-                                            React.createElement("label", { className: "font-label-sm text-label-sm text-on-surface font-semibold" }, "\uC6A9\uC5ED \uB9CC\uB8CC\uC77C (90\uC77C \uB9CC\uAE30)"),
-                                            React.createElement("span", { className: "px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-caption text-[11px] font-bold" }, "3\uAC1C\uC6D4 \uC790\uB3D9 \uACC4\uC0B0")),
+                                            React.createElement("label", { className: "font-label-sm text-label-sm text-on-surface font-semibold" },
+                                                "\uC6A9\uC5ED \uB9CC\uB8CC\uC77C (",
+                                                Number(formData.contractTermDays || 90),
+                                                "\uC77C \uB9CC\uAE30)"),
+                                            React.createElement("span", { className: "px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-caption text-[11px] font-bold" },
+                                                Number(formData.contractTermDays || 90) === 365 ? 12 : Math.round(Number(formData.contractTermDays || 90) / 30),
+                                                "\uAC1C\uC6D4 \uC790\uB3D9 \uACC4\uC0B0")),
                                         (() => {
                                             const [yStr, mStr] = (startYearMonth || '2026-11').split('-');
                                             const { endYear, endMonth, endWeek, endWeekInfo } = calcThreeMonthsLater(parseInt(yStr, 10), parseInt(mStr, 10), startWeek);
@@ -2501,19 +3159,7 @@ function WebClntReq010100Modal({ isOpen = false, initialTab = 'REGULAR', onClose
                                 React.createElement("span", { className: "font-label-sm text-label-sm text-on-surface font-semibold" }, "\uAC74\uBB3C \uC2E4\uD3C9\uC218 / \uAD00\uB9AC \uBA74\uC801 (\uC120\uD0DD)"),
                                 React.createElement("div", { className: "flex items-center gap-2" },
                                     React.createElement("input", { className: "w-20 h-9 rounded-lg bg-surface-container-low px-2 text-right font-label-md text-label-md font-mono text-on-surface", onChange: (e) => handleFieldChange('supplyPyeong', e.target.value), type: "number", value: formData.supplyPyeong }),
-                                    React.createElement("span", { className: "font-body-sm text-body-sm text-on-surface-variant" }, "\uD3C9"))),
-                            React.createElement("div", { className: "p-3 bg-surface-container-lowest rounded-xl shadow-sm text-left space-y-2" },
-                                React.createElement("span", { className: "font-label-sm text-label-sm text-on-surface font-semibold block" }, "\uD76C\uB9DD \uC791\uC5C5 \uC2DC\uAC04\uB300 *"),
-                                React.createElement("div", { className: "grid grid-cols-3 gap-2" }, [
-                                    { code: 'FLEXIBLE', label: '시공사 직접 입력' },
-                                    { code: 'MORNING', label: '오전' },
-                                    { code: 'AFTERNOON', label: '오후' },
-                                ].map((slot) => {
-                                    const active = (formData.workTimeSlot || 'FLEXIBLE') === slot.code;
-                                    return (React.createElement("button", { key: slot.code, type: "button", onClick: () => handleFieldChange('workTimeSlot', slot.code), className: `py-2 rounded-lg font-label-sm text-label-sm cursor-pointer transition-all ${active
-                                            ? 'bg-secondary text-on-secondary font-bold shadow-sm ring-1 ring-secondary'
-                                            : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'}` }, slot.label));
-                                }))))),
+                                    React.createElement("span", { className: "font-body-sm text-body-sm text-on-surface-variant" }, "\uD3C9"))))),
                         activeTab === 'MOVEIN' && (React.createElement(React.Fragment, null,
                             React.createElement("div", { className: "flex items-center justify-between pb-1 text-left" },
                                 React.createElement("div", { className: "flex items-center gap-2" },
@@ -2558,42 +3204,7 @@ function WebClntReq010100Modal({ isOpen = false, initialTab = 'REGULAR', onClose
                                         React.createElement("label", { className: "font-label-sm text-label-sm text-on-surface mb-1 font-semibold block" }, "\uBC1C\uCF54\uB2C8/\uBCA0\uB780\uB2E4 \uD655\uC7A5"),
                                         React.createElement("select", { className: "h-10 w-full rounded-xl bg-surface-container-low px-3 font-body-sm text-body-sm border border-slate-200", onChange: (e) => handleFieldChange('moveinBalconyExt', e.target.value), value: formData.moveinBalconyExt || 'Y' },
                                             React.createElement("option", { value: "Y" }, "\uD655\uC7A5\uD615"),
-                                            React.createElement("option", { value: "N" }, "\uBE44\uD655\uC7A5\uD615 (\uBCA0\uB780\uB2E4 \uB2E4\uC218)")))),
-                                React.createElement("div", { className: "pt-1" },
-                                    React.createElement("label", { className: "font-label-sm text-label-sm text-on-surface mb-1.5 font-semibold block" }, "\uD76C\uB9DD \uC791\uC5C5 \uC2DC\uAC04\uB300"),
-                                    React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-3 gap-2" },
-                                        React.createElement("div", { className: `p-2.5 rounded-xl flex items-center justify-between gap-1.5 transition-all ${!formData.workTimeNegotiable
-                                                ? 'bg-surface-container-lowest border border-slate-300 shadow-sm'
-                                                : 'bg-surface-container-low/60 border border-slate-200 opacity-50'}` },
-                                            React.createElement("span", { className: "text-xs font-bold text-slate-700 shrink-0 pl-1" }, "\uC2DC\uC791\uC2DC\uAC04"),
-                                            React.createElement("div", { className: "flex items-center gap-1.5 justify-end" },
-                                                React.createElement("select", { disabled: formData.workTimeNegotiable, value: formData.workStartTimeType || '오전', onChange: (e) => handleFieldChange('workStartTimeType', e.target.value), className: "h-8 px-2 rounded-lg bg-surface-container-low text-xs font-semibold text-on-surface border border-slate-200 focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:cursor-not-allowed" },
-                                                    React.createElement("option", { value: "\uC624\uC804" }, "\uC624\uC804"),
-                                                    React.createElement("option", { value: "\uC624\uD6C4" }, "\uC624\uD6C4")),
-                                                React.createElement("input", { type: "text", disabled: formData.workTimeNegotiable, placeholder: "08:00", value: formData.workStartTime || '08:00', onChange: (e) => handleFieldChange('workStartTime', e.target.value), className: "h-8 w-16 px-1 text-center rounded-lg bg-surface-container-low text-xs font-bold text-primary font-mono border border-slate-200 focus:outline-none focus:ring-1 focus:ring-primary disabled:cursor-not-allowed" }))),
-                                        React.createElement("div", { className: `p-2.5 rounded-xl flex items-center justify-between gap-1.5 transition-all ${!formData.workTimeNegotiable
-                                                ? 'bg-surface-container-lowest border border-slate-300 shadow-sm'
-                                                : 'bg-surface-container-low/60 border border-slate-200 opacity-50'}` },
-                                            React.createElement("span", { className: "text-xs font-bold text-slate-700 shrink-0 pl-1" }, "\uC885\uB8CC\uC2DC\uAC04"),
-                                            React.createElement("div", { className: "flex items-center gap-1.5 justify-end" },
-                                                React.createElement("select", { disabled: formData.workTimeNegotiable, value: formData.workEndTimeType || '오후', onChange: (e) => handleFieldChange('workEndTimeType', e.target.value), className: "h-8 px-2 rounded-lg bg-surface-container-low text-xs font-semibold text-on-surface border border-slate-200 focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:cursor-not-allowed" },
-                                                    React.createElement("option", { value: "\uC624\uC804" }, "\uC624\uC804"),
-                                                    React.createElement("option", { value: "\uC624\uD6C4" }, "\uC624\uD6C4")),
-                                                React.createElement("input", { type: "text", disabled: formData.workTimeNegotiable, placeholder: "05:00", value: formData.workEndTime || '05:00', onChange: (e) => handleFieldChange('workEndTime', e.target.value), className: "h-8 w-16 px-1 text-center rounded-lg bg-surface-container-low text-xs font-bold text-primary font-mono border border-slate-200 focus:outline-none focus:ring-1 focus:ring-primary disabled:cursor-not-allowed" }))),
-                                        React.createElement("button", { type: "button", onClick: () => {
-                                                const nextNeg = !formData.workTimeNegotiable;
-                                                setFormData((prev) => ({
-                                                    ...prev,
-                                                    workTimeNegotiable: nextNeg,
-                                                    moveinTimeSlot: nextNeg
-                                                        ? 'FLEXIBLE'
-                                                        : `${prev.workStartTimeType || '오전'} ${prev.workStartTime || '08:00'} ~ ${prev.workEndTimeType || '오후'} ${prev.workEndTime || '05:00'}`,
-                                                }));
-                                            }, className: `h-11 sm:h-auto rounded-xl font-label-sm text-label-sm font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${formData.workTimeNegotiable
-                                                ? 'bg-primary text-on-primary font-bold shadow-sm'
-                                                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container border border-slate-200'}` },
-                                            React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, formData.workTimeNegotiable ? 'check_circle' : 'handshake'),
-                                            React.createElement("span", null, "\uC2DC\uACF5\uC0AC\uC640 \uD611\uC758 \uAC00\uB2A5"))))))),
+                                            React.createElement("option", { value: "N" }, "\uBE44\uD655\uC7A5\uD615 (\uBCA0\uB780\uB2E4 \uB2E4\uC218)"))))))),
                         activeTab === 'APPLIANCE' && (React.createElement(React.Fragment, null,
                             React.createElement("div", { className: "flex items-center justify-between pb-1 text-left" },
                                 React.createElement("div", { className: "flex items-center gap-2" },
@@ -4906,20 +5517,7 @@ function WebClntOrd010000({ onNavigate, onOpenRequestModal, onLogout, currentUse
                             if (onNavigate)
                                 onNavigate('my-account');
                         } }, "\uB9C8\uC774")),
-                React.createElement("div", { className: "flex items-center gap-space-md shrink-0" },
-                    React.createElement("div", { className: "hidden lg:flex flex-col items-end text-right" },
-                        React.createElement("span", { className: "font-label-md text-label-md text-on-surface font-semibold" },
-                            currentUser.USER_NM || '김충훈',
-                            "\uB2D8"),
-                        React.createElement("span", { className: "font-caption text-caption text-secondary font-medium" },
-                            "\uC778\uC99D\uD68C\uC6D0 (",
-                            effectiveUserNo,
-                            ")")),
-                    React.createElement("div", { className: "flex items-center gap-space-sm" },
-                        React.createElement("button", { "aria-label": "\uC54C\uB9BC", className: "w-10 h-10 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors", type: "button" },
-                            React.createElement("span", { className: "material-symbols-outlined text-[22px]" }, "notifications")),
-                        React.createElement("button", { className: "hidden sm:inline-flex items-center px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-error-container hover:text-on-error-container font-label-sm text-label-sm transition-colors cursor-pointer", onClick: onLogout || (() => alert('로그아웃되었습니다.')), type: "button" }, "\uB85C\uADF8\uC544\uC6C3"),
-                        React.createElement("div", { className: "w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary ring-1 ring-outline-variant/30 font-semibold text-xs" }, currentUser.USER_NM ? currentUser.USER_NM.slice(0, 1) : '김'))))),
+                React.createElement(HeaderMemberBox, { userInfo: currentUser, onLogout: onLogout }))),
         React.createElement("main", { className: "w-full pt-[72px] bg-background min-h-screen flex-1" },
             React.createElement("div", { className: "flex flex-col w-full" },
                 React.createElement("div", { className: "relative w-full overflow-hidden pb-space-xl" },
@@ -5538,19 +6136,15 @@ function PaginationBar({ page, totalPages, onPageChange }) {
     for (let p = startPage; p <= endPage; p += 1) {
         pages.push(p);
     }
-    const btnBase = 'px-2.5 py-1.5 rounded-lg border border-slate-300 bg-surface-container-lowest text-label-sm font-semibold text-on-surface-variant hover:bg-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer';
-    return (React.createElement("div", { className: "flex flex-wrap items-center justify-end gap-1.5 pt-4 mt-auto border-t border-slate-200" },
-        React.createElement("button", { type: "button", onClick: () => onPageChange(1), disabled: safePage <= 1, className: btnBase }, "\uB9E8\uCC98\uC74C"),
-        React.createElement("button", { type: "button", onClick: () => onPageChange(safePage - 1), disabled: safePage <= 1, className: btnBase }, "\uC774\uC804\uD398\uC774\uC9C0"),
-        pages.map((p) => (React.createElement("button", { key: p, type: "button", onClick: () => onPageChange(p), className: `min-w-[32px] px-2.5 py-1.5 rounded-lg border text-label-sm font-bold transition cursor-pointer ${p === safePage
-                ? 'bg-primary text-on-primary border-primary shadow-sm'
-                : 'bg-surface-container-lowest text-on-surface border-slate-300 hover:bg-surface-container-low'}` }, p))),
-        React.createElement("button", { type: "button", onClick: () => onPageChange(safePage + 1), disabled: safePage >= safeTotal, className: btnBase }, "\uB2E4\uC74C\uD398\uC774\uC9C0"),
-        React.createElement("button", { type: "button", onClick: () => onPageChange(safeTotal), disabled: safePage >= safeTotal, className: btnBase }, "\uB9C8\uC9C0\uB9C9\uD398\uC774\uC9C0"),
-        React.createElement("span", { className: "ml-2 font-label-sm text-label-sm text-on-surface-variant font-medium" },
-            "\uC804\uCCB4 ",
-            safeTotal,
-            "\uD398\uC774\uC9C0")));
+    const navBtnBase = 'w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer text-sm font-bold';
+    return (React.createElement("div", { className: "flex items-center justify-end gap-1 pt-3 mt-auto" },
+        React.createElement("button", { type: "button", onClick: () => onPageChange(1), disabled: safePage <= 1, "aria-label": "\uCCAB \uD398\uC774\uC9C0", className: navBtnBase }, "|<"),
+        React.createElement("button", { type: "button", onClick: () => onPageChange(safePage - 1), disabled: safePage <= 1, "aria-label": "\uC774\uC804 \uD398\uC774\uC9C0", className: navBtnBase }, "<"),
+        pages.map((p) => (React.createElement("button", { key: p, type: "button", onClick: () => onPageChange(p), className: `w-8 h-8 inline-flex items-center justify-center rounded-lg text-sm font-bold transition cursor-pointer ${p === safePage
+                ? 'bg-[#003d9b] text-white shadow-sm'
+                : 'text-slate-700 hover:bg-slate-100'}` }, p))),
+        React.createElement("button", { type: "button", onClick: () => onPageChange(safePage + 1), disabled: safePage >= safeTotal, "aria-label": "\uB2E4\uC74C \uD398\uC774\uC9C0", className: navBtnBase }, ">"),
+        React.createElement("button", { type: "button", onClick: () => onPageChange(safeTotal), disabled: safePage >= safeTotal, "aria-label": "\uB9C8\uC9C0\uB9C9 \uD398\uC774\uC9C0", className: navBtnBase }, ">|")));
 }
 /**
  * 화면 ID: WEB-SRVC-COM-010000
@@ -5811,19 +6405,15 @@ function PaginationBar({ page, totalPages, onPageChange }) {
     for (let p = startPage; p <= endPage; p += 1) {
         pages.push(p);
     }
-    const btnBase = 'px-2.5 py-1.5 rounded-lg border border-slate-300 bg-surface-container-lowest text-label-sm font-semibold text-on-surface-variant hover:bg-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer';
-    return (React.createElement("div", { className: "flex flex-wrap items-center justify-end gap-1.5 pt-4 mt-auto border-t border-slate-200" },
-        React.createElement("button", { type: "button", onClick: () => onPageChange(1), disabled: safePage <= 1, className: btnBase }, "\uB9E8\uCC98\uC74C"),
-        React.createElement("button", { type: "button", onClick: () => onPageChange(safePage - 1), disabled: safePage <= 1, className: btnBase }, "\uC774\uC804\uD398\uC774\uC9C0"),
-        pages.map((p) => (React.createElement("button", { key: p, type: "button", onClick: () => onPageChange(p), className: `min-w-[32px] px-2.5 py-1.5 rounded-lg border text-label-sm font-bold transition cursor-pointer ${p === safePage
-                ? 'bg-primary text-on-primary border-primary shadow-sm'
-                : 'bg-surface-container-lowest text-on-surface border-slate-300 hover:bg-surface-container-low'}` }, p))),
-        React.createElement("button", { type: "button", onClick: () => onPageChange(safePage + 1), disabled: safePage >= safeTotal, className: btnBase }, "\uB2E4\uC74C\uD398\uC774\uC9C0"),
-        React.createElement("button", { type: "button", onClick: () => onPageChange(safeTotal), disabled: safePage >= safeTotal, className: btnBase }, "\uB9C8\uC9C0\uB9C9\uD398\uC774\uC9C0"),
-        React.createElement("span", { className: "ml-2 font-label-sm text-label-sm text-on-surface-variant font-medium" },
-            "\uC804\uCCB4 ",
-            safeTotal,
-            "\uD398\uC774\uC9C0")));
+    const navBtnBase = 'w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer text-sm font-bold';
+    return (React.createElement("div", { className: "flex items-center justify-end gap-1 pt-3 mt-auto" },
+        React.createElement("button", { type: "button", onClick: () => onPageChange(1), disabled: safePage <= 1, "aria-label": "\uCCAB \uD398\uC774\uC9C0", className: navBtnBase }, "|<"),
+        React.createElement("button", { type: "button", onClick: () => onPageChange(safePage - 1), disabled: safePage <= 1, "aria-label": "\uC774\uC804 \uD398\uC774\uC9C0", className: navBtnBase }, "<"),
+        pages.map((p) => (React.createElement("button", { key: p, type: "button", onClick: () => onPageChange(p), className: `w-8 h-8 inline-flex items-center justify-center rounded-lg text-sm font-bold transition cursor-pointer ${p === safePage
+                ? 'bg-[#003d9b] text-white shadow-sm'
+                : 'text-slate-700 hover:bg-slate-100'}` }, p))),
+        React.createElement("button", { type: "button", onClick: () => onPageChange(safePage + 1), disabled: safePage >= safeTotal, "aria-label": "\uB2E4\uC74C \uD398\uC774\uC9C0", className: navBtnBase }, ">"),
+        React.createElement("button", { type: "button", onClick: () => onPageChange(safeTotal), disabled: safePage >= safeTotal, "aria-label": "\uB9C8\uC9C0\uB9C9 \uD398\uC774\uC9C0", className: navBtnBase }, ">|")));
 }
 /**
  * 화면 ID: WEB-SRVC-COM-010000
@@ -5873,29 +6463,40 @@ function WebSrvcCom010200Body({ orderNo, userInfo, onClose, onApplyQuote }) {
                 React.createElement("div", { className: "flex items-baseline" },
                     React.createElement("span", { className: "text-[38px] tracking-tight font-extrabold text-white" }, Number(summary.fixedServiceAmt || 0).toLocaleString()),
                     React.createElement("span", { className: "text-lg font-bold text-white ml-1" }, "\uC6D0"))),
-            React.createElement("section", { className: "bg-white rounded-xl p-5 shadow-sm space-y-4" },
+            React.createElement("section", { className: "bg-white rounded-2xl border-2 border-[#003d9b] p-5 shadow-sm space-y-4" },
                 React.createElement("div", { className: "flex items-center gap-2 pb-2 border-b border-slate-100" },
                     React.createElement("span", { className: "material-symbols-outlined text-blue-700 text-[20px]" }, "calendar_month"),
                     React.createElement("h3", { className: "text-base font-bold text-slate-900" }, "\uD76C\uB9DD \uC77C\uC815 \uBC0F \uD604\uC7A5 \uC704\uCE58")),
-                React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-4" },
+                React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-4 border border-[#003d9b] rounded-xl p-3 bg-slate-50/40" },
                     React.createElement("div", { className: "bg-slate-50 p-4 rounded-lg" },
-                        React.createElement("span", { className: "text-xs text-slate-500 block" }, "\uD76C\uB9DD \uC2DC\uACF5 \uC2DC\uC791\uC77C"),
+                        React.createElement("span", { className: "text-sm text-black block" }, "\uD76C\uB9DD \uC2DC\uACF5 \uC2DC\uC791\uC77C"),
                         React.createElement("span", { className: "text-sm font-bold text-slate-900" }, loc.hopeWorkDt)),
                     React.createElement("div", { className: "bg-slate-50 p-4 rounded-lg" },
-                        React.createElement("span", { className: "text-xs text-slate-500 block" }, "\uCCAD\uC18C \uC2DC\uC791 \uC2DC\uAC04"),
-                        React.createElement("span", { className: "text-sm font-bold text-teal-700" }, loc.hopeTimeNm)),
+                        React.createElement("span", { className: "text-sm text-black block mb-1.5" }, "\uD76C\uB9DD \uC791\uC5C5 \uC2DC\uAC04\uB300"),
+                        React.createElement("div", { className: "grid grid-cols-3 gap-1.5" }, [
+                            { code: 'FLEXIBLE', label: '시공사 직접 입력' },
+                            { code: 'MORNING', label: '오전' },
+                            { code: 'AFTERNOON', label: '오후' },
+                        ].map((slot) => {
+                            const active = (loc.workTimeSlot || 'FLEXIBLE') === slot.code;
+                            return (React.createElement("button", { key: slot.code, type: "button", disabled: true, className: `py-1.5 px-1 rounded-lg text-[11px] font-semibold cursor-not-allowed ${active
+                                    ? 'bg-secondary text-on-secondary font-bold shadow-sm ring-1 ring-secondary'
+                                    : 'bg-white text-slate-400 border border-slate-200'}` }, slot.label));
+                        }))),
                     React.createElement("div", { className: "bg-slate-50 p-4 rounded-lg" },
-                        React.createElement("span", { className: "text-xs text-slate-500 block" }, "\uD604\uC7A5 \uC8FC\uCC28 \uC5EC\uAC74"),
+                        React.createElement("span", { className: "text-sm text-black block" }, "\uD604\uC7A5 \uC8FC\uCC28 \uC5EC\uAC74"),
                         React.createElement("span", { className: "text-sm font-bold text-teal-700" }, env.parkingLabel)),
-                    React.createElement("div", { className: "bg-slate-50 p-4 rounded-lg md:col-span-3 flex items-center justify-between flex-wrap gap-2" },
+                    React.createElement("p", { className: "md:col-span-3 text-sm font-bold text-red-600 px-1" }, "'\uB2E8\uB3C5 \uCCAD\uC57D\uD558\uAE30' \uD074\uB9AD \uD6C4 \uD76C\uB9DD \uC791\uC5C5 \uC2DC\uAC04\uB300(\uC624\uC804/\uC624\uD6C4)\uB97C \uC9C1\uC811 \uBCC0\uACBD\uD558\uC5EC \uC120\uD0DD\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.")),
+                React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-4" },
+                    React.createElement("div", { className: "bg-slate-50 border border-[#003d9b] p-4 rounded-lg md:col-span-3 flex items-center justify-between flex-wrap gap-2" },
                         React.createElement("div", null,
-                            React.createElement("span", { className: "text-xs text-slate-500 block" }, "\uC11C\uBE44\uC2A4 \uAE30\uBCF8 \uC8FC\uC18C"),
+                            React.createElement("span", { className: "text-sm text-black block" }, "\uC11C\uBE44\uC2A4 \uAE30\uBCF8 \uC8FC\uC18C"),
                             React.createElement("span", { className: "text-sm font-semibold text-slate-900" }, loc.roadAddr)),
                         loc.zipCd && React.createElement("span", { className: "bg-slate-200 px-2 py-0.5 rounded text-xs font-mono text-slate-700" },
                             "\uC6B0\uD3B8\uBC88\uD638 ",
                             loc.zipCd)),
                     React.createElement("div", { className: "md:col-span-3 bg-slate-100 p-3.5 rounded-lg text-xs text-rose-600 font-bold" }, loc.detailAddrNotice))),
-            React.createElement("section", { className: "bg-white rounded-xl p-5 shadow-sm space-y-3" },
+            React.createElement("section", { className: "bg-white rounded-2xl border-2 border-[#003d9b] p-5 shadow-sm space-y-3" },
                 React.createElement("div", { className: "flex items-center gap-2" },
                     React.createElement("span", { className: "material-symbols-outlined text-blue-700 text-[20px]" }, "sticky_note_2"),
                     React.createElement("h3", { className: "text-base font-bold text-slate-900" }, "\uC774\uC6A9\uC790 \uD604\uC7A5 \uC694\uCCAD\uC0AC\uD56D \uBA54\uBAA8")),
@@ -5906,7 +6507,7 @@ function WebSrvcCom010200Body({ orderNo, userInfo, onClose, onApplyQuote }) {
             React.createElement("button", { type: "button", disabled: detail?.applyEligibility?.canApplyQuote === false, onClick: () => onApplyQuote?.(summary.orderNo), className: `px-6 py-2.5 rounded-lg text-sm font-semibold shadow-sm flex items-center gap-1.5 ${detail?.applyEligibility?.canApplyQuote === false
                     ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                     : 'bg-blue-700 hover:bg-blue-800 text-white cursor-pointer'}` },
-                React.createElement("span", null, "\uC774 \uC694\uCCAD\uAC74 \uB2E8\uB3C5 \uCCAD\uC57D \uC2E0\uCCAD\uD558\uAE30"),
+                React.createElement("span", null, "\uB2E8\uB3C5 \uCCAD\uC57D\uD558\uAE30"),
                 React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "arrow_forward")))));
 }
 function WebSrvcQot010100Body({ orderNo, userInfo, onClose, onSuccess }) {
@@ -5984,10 +6585,10 @@ function WebSrvcQot010100Body({ orderNo, userInfo, onClose, onSuccess }) {
             React.createElement("button", { type: "button", onClick: onClose, "aria-label": "\uB2EB\uAE30", className: "w-9 h-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center cursor-pointer" },
                 React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "close"))),
         React.createElement("div", { className: "flex-1 overflow-y-auto p-6 bg-slate-50 space-y-4" },
-            React.createElement("section", { className: "p-4 bg-white rounded-xl shadow-sm space-y-3" },
+            React.createElement("section", { className: "p-5 bg-white rounded-2xl border-2 border-[#003d9b] shadow-sm space-y-3" },
                 React.createElement("label", { className: "flex items-center gap-1.5 text-slate-900 text-sm font-bold" }, "1. \uD22C\uC785 \uC804\uB2F4 \uD300 \uC120\uD0DD *"),
-                React.createElement("select", { value: assignedTeamNo, onChange: (e) => setAssignedTeamNo(e.target.value), className: "w-full bg-white border border-slate-200 text-slate-900 text-sm font-semibold rounded-xl px-3.5 py-3 cursor-pointer" }, teams.length === 0 ? React.createElement("option", { value: "" }, "\uB4F1\uB85D\uB41C \uC804\uB2F4 \uD300\uC774 \uC5C6\uC2B5\uB2C8\uB2E4") : teams.map((t) => (React.createElement("option", { key: t.teamNo || t.TEAM_NO, value: t.teamNo || t.TEAM_NO }, t.DISPLAY_LABEL || `[${t.teamNm || t.TEAM_NM}] 팀장 ${t.leaderNm || t.LEADER_NM} 외 ${Math.max(0, Number(t.EXTRA_MEMBER_CNT ?? ((t.staffCnt || 1) - 1)))}명`)))),
-                selectedTeam && React.createElement("div", { className: "bg-blue-50 rounded-lg px-3.5 py-2.5 text-blue-900 flex items-center justify-between text-xs font-semibold" },
+                React.createElement("select", { value: assignedTeamNo, onChange: (e) => setAssignedTeamNo(e.target.value), className: "w-full bg-white border border-[#003d9b] text-slate-900 text-sm font-semibold rounded-xl px-3.5 py-3 cursor-pointer" }, teams.length === 0 ? React.createElement("option", { value: "" }, "\uB4F1\uB85D\uB41C \uC804\uB2F4 \uD300\uC774 \uC5C6\uC2B5\uB2C8\uB2E4") : teams.map((t) => (React.createElement("option", { key: t.teamNo || t.TEAM_NO, value: t.teamNo || t.TEAM_NO }, t.DISPLAY_LABEL || `[${t.teamNm || t.TEAM_NM}] 팀장 ${t.leaderNm || t.LEADER_NM} 외 ${Math.max(0, Number(t.EXTRA_MEMBER_CNT ?? ((t.staffCnt || 1) - 1)))}명`)))),
+                selectedTeam && React.createElement("div", { className: "bg-blue-50 border border-[#003d9b] rounded-lg px-3.5 py-2.5 text-blue-900 flex items-center justify-between text-xs font-semibold" },
                     React.createElement("span", null,
                         "\uB2F4\uB2F9 \uD300\uC7A5: ",
                         selectedTeam.leaderNm || selectedTeam.LEADER_NM),
@@ -5995,37 +6596,45 @@ function WebSrvcQot010100Body({ orderNo, userInfo, onClose, onSuccess }) {
                         "\uD300\uC7A5 \uC678 \uD300\uC6D0: ",
                         Math.max(0, Number(selectedTeam.EXTRA_MEMBER_CNT ?? ((selectedTeam.staffCnt || 1) - 1))),
                         "\uBA85"))),
-            React.createElement("section", { className: "p-4 bg-white rounded-xl shadow-sm space-y-2.5" },
+            React.createElement("section", { className: "p-5 bg-white rounded-2xl border-2 border-[#003d9b] shadow-sm space-y-3.5" },
                 React.createElement("span", { className: "text-slate-900 text-sm font-bold block" }, "2. \uCCAD\uC18C \uC2DC\uC791 \uC2DC\uAC04"),
-                orderSummary?.cleanLargeCd === 'REGULAR' && orderSummary?.workTimeSlot === 'FLEXIBLE' ? (React.createElement("div", { className: "grid grid-cols-2 gap-2" }, [{ code: 'MORNING', label: '오전' }, { code: 'AFTERNOON', label: '오후' }].map((slot) => {
-                    const active = (planWorkTime === 'AFTERNOON' ? 'AFTERNOON' : 'MORNING') === slot.code;
-                    return (React.createElement("button", { key: slot.code, type: "button", onClick: () => setPlanWorkTime(slot.code), className: `py-3 rounded-xl text-sm font-bold cursor-pointer transition-all ${active
-                            ? 'bg-blue-50 text-blue-900 ring-2 ring-blue-600'
-                            : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}` }, slot.label));
-                }))) : (React.createElement("div", { className: "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-teal-700 min-h-[46px] flex items-center" }, orderSummary?.hopeTimeNm || ''))),
-            React.createElement("section", { className: "p-4 bg-white rounded-xl shadow-sm space-y-2.5" },
+                React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" },
+                    React.createElement("div", { className: "bg-slate-50 border border-[#003d9b] rounded-xl px-3.5 py-2.5" },
+                        React.createElement("span", { className: "text-xs text-slate-500 block" }, "\uCCAD\uC18C \uC694\uCCAD \uC720\uD615"),
+                        React.createElement("p", { className: "text-sm font-bold text-slate-900 truncate mt-0.5" }, orderSummary?.cleanCatNm || '-')),
+                    React.createElement("div", { className: "bg-slate-50 border border-[#003d9b] rounded-xl px-3.5 py-2.5" },
+                        React.createElement("span", { className: "text-xs text-slate-500 block" }, "\uC11C\uBE44\uC2A4 \uAE30\uBCF8 \uC8FC\uC18C"),
+                        React.createElement("p", { className: "text-sm font-bold text-slate-900 truncate mt-0.5" }, String(orderSummary?.roadAddr || '').trim().split(/\s+/).slice(0, 2).join(' ') || '-')),
+                    React.createElement("div", { className: "bg-slate-50 border border-[#003d9b] rounded-xl px-3.5 py-2.5" },
+                        React.createElement("span", { className: "text-xs text-slate-500 block" }, "\uD76C\uB9DD \uC2DC\uACF5 \uC2DC\uC791\uC77C"),
+                        React.createElement("p", { className: "text-sm font-bold text-slate-900 mt-0.5" }, orderSummary?.hopeWorkDt || '-')),
+                    React.createElement("div", { className: "bg-slate-50 border border-[#003d9b] rounded-xl px-3.5 py-2.5 sm:col-span-2" },
+                        React.createElement("span", { className: "text-xs text-slate-500 block mb-1" }, "\uCCAD\uC18C \uC2DC\uC791 \uC2DC\uAC04"),
+                        React.createElement("div", { className: "grid grid-cols-2 gap-2" }, [{ code: 'MORNING', label: '오전' }, { code: 'AFTERNOON', label: '오후' }].map((slot) => {
+                            const isFlexible = !orderSummary?.workTimeSlot || orderSummary?.workTimeSlot === 'FLEXIBLE';
+                            const currentSlot = isFlexible
+                                ? (planWorkTime === 'AFTERNOON' ? 'AFTERNOON' : 'MORNING')
+                                : orderSummary.workTimeSlot;
+                            const active = currentSlot === slot.code;
+                            return (React.createElement("button", { key: slot.code, type: "button", disabled: !isFlexible, onClick: () => isFlexible && setPlanWorkTime(slot.code), className: `py-2 rounded-lg text-sm font-bold transition-all ${isFlexible ? 'cursor-pointer' : 'cursor-not-allowed'} ${active
+                                    ? isFlexible
+                                        ? 'bg-blue-50 text-blue-900 ring-2 ring-blue-600'
+                                        : 'bg-blue-50 text-blue-900 ring-1 ring-blue-300'
+                                    : 'bg-white text-slate-400'}` }, slot.label));
+                        }))),
+                    React.createElement("div", { className: "bg-blue-50/70 border border-[#003d9b] rounded-xl px-3.5 py-2.5 flex flex-col justify-start" },
+                        React.createElement("span", { className: "text-xs text-slate-500 block mb-1" }, "\uC6A9\uC5ED\uBE44\uC6A9 (\uC218\uC815 \uBD88\uAC00)"),
+                        React.createElement("p", { className: "text-base font-extrabold text-blue-700 mt-0.5" },
+                            Number(orderSummary?.fixedServiceAmt || 0).toLocaleString(),
+                            "\uC6D0")),
+                    React.createElement("p", { className: "sm:col-span-2 lg:col-span-3 text-sm font-bold text-red-600 whitespace-nowrap" }, "\uACE0\uAC1D\uB2D8\uC758 \uCCAD\uC18C \uC694\uCCAD \uD655\uC815 \uD6C4 \uC790\uB3D9\uC73C\uB85C \uAC1C\uC124\uB418\uB294 1:1 \uCC44\uD305\uBC29\uC744 \uD1B5\uD574 \uACE0\uAC1D\uB2D8\uACFC \uC9C1\uC811 \uC0C1\uB2F4 \uBC0F \uC870\uC728\uC744 \uC9C4\uD589\uD574 \uC8FC\uC2DC\uAE30 \uBC14\uB78D\uB2C8\uB2E4."))),
+            React.createElement("section", { className: "p-5 bg-white rounded-2xl border-2 border-[#003d9b] shadow-sm space-y-2.5" },
                 React.createElement("div", { className: "flex items-center justify-between" },
                     React.createElement("label", { className: "text-slate-900 text-sm font-bold" }, "3. \uC7A5\uBE44\u00B7\uC804\uBB38\uC131 \uC5B4\uD544 \uBA54\uC2DC\uC9C0"),
                     React.createElement("span", { className: "text-xs text-slate-400 font-mono" },
                         appealMsg.length,
                         " / 500\uC790")),
-                React.createElement("textarea", { maxLength: 500, rows: 3, value: appealMsg, onChange: (e) => setAppealMsg(e.target.value), placeholder: "\uBCF4\uC720 \uC804\uBB38 \uC7A5\uBE44, \uC2DC\uACF5 \uACBD\uB825, \uC791\uC5C5 \uACC4\uD68D\uC744 \uC548\uB0B4\uD574 \uC8FC\uC138\uC694.", className: "w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-900 resize-none" }))),
-        React.createElement("section", { className: "px-6 py-3.5 bg-blue-50/50 border-t border-slate-100" },
-            React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-4 gap-3 bg-white rounded-xl p-3.5 shadow-xs" },
-                React.createElement("div", null,
-                    React.createElement("span", { className: "text-xs text-slate-500 block" }, "\uCCAD\uC18C \uC694\uCCAD \uC720\uD615"),
-                    React.createElement("p", { className: "text-sm font-bold text-slate-900 truncate" }, orderSummary?.cleanCatNm || '-')),
-                React.createElement("div", null,
-                    React.createElement("span", { className: "text-xs text-slate-500 block" }, "\uC11C\uBE44\uC2A4 \uAE30\uBCF8 \uC8FC\uC18C"),
-                    React.createElement("p", { className: "text-sm font-bold text-slate-900 truncate" }, String(orderSummary?.roadAddr || '').trim().split(/\s+/).slice(0, 2).join(' ') || '-')),
-                React.createElement("div", null,
-                    React.createElement("span", { className: "text-xs text-slate-500 block" }, "\uD76C\uB9DD \uC2DC\uACF5 \uC2DC\uC791\uC77C"),
-                    React.createElement("p", { className: "text-sm font-bold text-slate-900" }, orderSummary?.hopeWorkDt || '-')),
-                React.createElement("div", { className: "sm:text-right" },
-                    React.createElement("span", { className: "text-xs text-slate-500 block" }, "\uC6A9\uC5ED\uBE44\uC6A9 (\uC218\uC815 \uBD88\uAC00)"),
-                    React.createElement("p", { className: "text-base font-extrabold text-blue-700" },
-                        Number(orderSummary?.fixedServiceAmt || 0).toLocaleString(),
-                        "\uC6D0")))),
+                React.createElement("textarea", { maxLength: 500, rows: 3, value: appealMsg, onChange: (e) => setAppealMsg(e.target.value), placeholder: "\uBCF4\uC720 \uC804\uBB38 \uC7A5\uBE44, \uC2DC\uACF5 \uACBD\uB825, \uC791\uC5C5 \uACC4\uD68D\uC744 \uC548\uB0B4\uD574 \uC8FC\uC138\uC694.", className: "w-full rounded-xl border border-[#003d9b] p-3 text-sm text-slate-900 resize-none" }))),
         React.createElement("footer", { className: "px-6 py-4 bg-white border-t border-slate-100 flex items-center justify-end gap-3" },
             feedback && React.createElement("div", { className: `mr-auto text-xs font-bold ${feedback.type === 'error' ? 'text-rose-600' : 'text-emerald-700'}` }, feedback.text),
             React.createElement("button", { type: "button", onClick: onClose, className: "px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold cursor-pointer" }, "\uCDE8\uC18C"),
@@ -7070,13 +7679,7 @@ function WebClntCom010001Header({ userInfo, onLogoClick, onOpenReqModal, onScrol
                     React.createElement("button", { type: "button", onClick: () => document.getElementById('section-how-it-works')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "4\uB2E8\uACC4 \uC774\uC6A9 \uC808\uCC28"),
                     React.createElement("button", { type: "button", onClick: () => document.getElementById('section-live-matching')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uC2E4\uC2DC\uAC04 \uBC1C\uC8FC \uD604\uD669"),
                     React.createElement("button", { type: "button", onClick: onOpenAboutModal, className: "px-3 py-2 rounded-xl text-sm font-semibold text-primary hover:bg-primary-fixed/30 transition-colors cursor-pointer" }, "\uC4F8\uACE0 \uB531\uACE0 \uB780 ?"))),
-            React.createElement("div", { className: "flex items-center gap-3" }, !userInfo?.isGuest ? (React.createElement("div", { className: "flex items-center gap-2" },
-                React.createElement("span", { className: "text-xs font-bold text-slate-800" },
-                    userInfo?.USER_NM,
-                    "\uB2D8"),
-                React.createElement("button", { type: "button", onClick: onLogout, className: "text-xs font-medium text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer" }, "\uB85C\uADF8\uC544\uC6C3"))) : (React.createElement("div", { className: "flex items-center gap-2", id: "auth-guest-cluster" },
-                React.createElement("a", { className: "h-9 px-space-md inline-flex items-center justify-center rounded-xl font-label-md text-label-md text-primary hover:bg-primary-fixed/30 hover:text-on-primary-fixed-variant transition-colors cursor-pointer", "data-path": "customer-login", href: "#customer-login", onClick: (e) => { e.preventDefault(); onOpenLoginModal?.(); } }, "\uB85C\uADF8\uC778"),
-                React.createElement("a", { className: "h-9 px-space-md inline-flex items-center justify-center rounded-xl font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-dim transition-colors shadow-sm cursor-pointer", "data-path": "customer-signup", href: "#customer-signup", onClick: (e) => { e.preventDefault(); onOpenSignupModal?.(); } }, "\uD68C\uC6D0\uAC00\uC785")))))));
+            !userInfo?.isGuest ? (React.createElement(HeaderMemberBox, { userInfo: userInfo, onLogout: onLogout })) : (React.createElement(HeaderGuestAuthBox, { onOpenLoginModal: onOpenLoginModal, onOpenSignupModal: onOpenSignupModal })))));
 }
 function WebClntCom010201Header({ profile, onNavigate, onOpenReqModal, onOpenOrderList, onOpenInspection, onOpenNotification, onLogout, }) {
     return (React.createElement("header", { className: "h-[70px] flex-shrink-0 z-50 bg-white/95 backdrop-blur-md border border-blue-500 flex items-center sticky top-0" },
@@ -7125,16 +7728,28 @@ function WebSrvcCom010002Header({ userInfo, partnerHeaderProfile, onNavigate, on
                     React.createElement("button", { type: "button", onClick: () => onNavigate?.('WEB-SRVC-MYP-020100'), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uB0B4 \uC815\uBCF4 \uAD00\uB9AC"),
                     React.createElement("button", { type: "button", onClick: () => onNavigate?.('WEB-SRVC-MYP-020200'), className: "px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer" }, "\uC9C1\uC6D0/\uD300 \uAD00\uB9AC"),
                     React.createElement("button", { type: "button", onClick: () => onOpenAboutModal?.(), className: "px-3 py-2 rounded-xl text-sm font-semibold text-primary hover:bg-primary-fixed/30 transition-colors cursor-pointer" }, "\uC4F8\uACE0 \uB531\uACE0 \uB780 ?"))),
-            React.createElement("div", { className: "flex items-center gap-2.5 p-1.5 rounded-xl border border-blue-500 bg-white" },
-                React.createElement("div", { className: "w-8 h-8 rounded-lg border border-blue-400 bg-primary flex items-center justify-center overflow-hidden shrink-0" }, userInfo?.USER_ROLE_CD === 'S' && (partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL) ? (React.createElement("img", { src: partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL, alt: "\uC2DC\uACF5\uC0AC \uB85C\uACE0", className: "w-full h-full object-cover" })) : (React.createElement("span", { className: "material-symbols-outlined text-on-primary text-[18px]" }, "person"))),
-                React.createElement("div", { className: "flex flex-col leading-tight rounded-lg border border-blue-400 px-2.5 py-1" },
-                    React.createElement("span", { className: "font-label-md text-label-md text-on-surface", "data-field": "USER_NM" },
-                        userInfo?.USER_ROLE_CD === 'S' && partnerHeaderProfile?.ceoNm ? partnerHeaderProfile.ceoNm : userInfo?.USER_NM,
-                        "\uB2D8"),
-                    React.createElement("span", { className: "font-caption text-caption text-outline font-mono", "data-field": "USER_NO" }, userInfo?.USER_ROLE_CD === 'S' && partnerHeaderProfile?.compNm ? partnerHeaderProfile.compNm : userInfo?.USER_NO)),
-                React.createElement("div", { className: "rounded-lg border border-blue-400 px-2.5 py-1 flex items-center" },
-                    React.createElement("span", { className: "font-caption text-caption px-1.5 py-0.2 bg-secondary-fixed text-on-secondary-fixed-variant rounded font-semibold" }, "\uC778\uC99D\uD68C\uC6D0")),
-                React.createElement("button", { className: "font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg border border-blue-400 px-2.5 py-1 transition-colors cursor-pointer", onClick: onLogout, type: "button" }, "\uB85C\uADF8\uC544\uC6C3")))));
+            React.createElement(HeaderMemberBox, { userInfo: userInfo, partnerHeaderProfile: partnerHeaderProfile, onLogout: onLogout }))));
+}
+function HeaderGuestAuthBox({ onOpenLoginModal, onOpenSignupModal }) {
+    return (React.createElement("div", { className: "ml-auto flex items-center gap-2 px-2.5 py-1.5 rounded-2xl border-2 border-[#003d9b] bg-white shrink-0", id: "auth-guest-cluster" },
+        React.createElement("a", { className: "h-9 px-space-md inline-flex items-center justify-center rounded-xl font-label-md text-label-md text-primary hover:bg-primary-fixed/30 hover:text-on-primary-fixed-variant transition-colors cursor-pointer", "data-path": "customer-login", href: "#customer-login", onClick: (e) => { e.preventDefault(); onOpenLoginModal?.(); } }, "\uB85C\uADF8\uC778"),
+        React.createElement("a", { className: "h-9 px-space-md inline-flex items-center justify-center rounded-xl font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-dim transition-colors shadow-sm cursor-pointer", "data-path": "customer-signup", href: "#customer-signup", onClick: (e) => { e.preventDefault(); onOpenSignupModal?.(); } }, "\uD68C\uC6D0\uAC00\uC785")));
+}
+function HeaderMemberBox({ userInfo, partnerHeaderProfile, onLogout }) {
+    const isService = userInfo?.USER_ROLE_CD === 'S';
+    const logoUrl = isService ? (partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL) : userInfo?.PROFILE_IMG_URL;
+    const displayName = (isService && partnerHeaderProfile?.ceoNm) ? partnerHeaderProfile.ceoNm : (userInfo?.USER_NM || '회원');
+    const subText = (isService && partnerHeaderProfile?.compNm) ? partnerHeaderProfile.compNm : (userInfo?.COMP_NM || userInfo?.USER_NO || '');
+    return (React.createElement("div", { className: "ml-auto flex items-center gap-2 px-2.5 py-1.5 rounded-2xl border-2 border-[#003d9b] bg-white shrink-0" },
+        React.createElement("div", { className: "w-8 h-8 rounded-lg border border-blue-400 bg-primary flex items-center justify-center overflow-hidden shrink-0" }, logoUrl ? (React.createElement("img", { src: logoUrl, alt: "\uD68C\uC6D0 \uB85C\uACE0", className: "w-full h-full object-cover" })) : (React.createElement("span", { className: "material-symbols-outlined text-on-primary text-[18px]" }, "person"))),
+        React.createElement("div", { className: "flex flex-col leading-tight rounded-lg border border-blue-400 px-2.5 py-1" },
+            React.createElement("span", { className: "font-label-md text-label-md text-on-surface", "data-field": "USER_NM" },
+                displayName,
+                "\uB2D8"),
+            React.createElement("span", { className: "font-caption text-caption text-outline font-mono", "data-field": "USER_NO" }, subText)),
+        React.createElement("div", { className: "rounded-lg border border-blue-400 px-2.5 py-1 flex items-center" },
+            React.createElement("span", { className: "font-caption text-caption px-1.5 py-0.2 bg-secondary-fixed text-on-secondary-fixed-variant rounded font-semibold" }, "\uC778\uC99D\uD68C\uC6D0")),
+        React.createElement("button", { className: "font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg border border-blue-400 px-2.5 py-1 transition-colors cursor-pointer", onClick: onLogout || (() => alert('로그아웃되었습니다.')), type: "button" }, "\uB85C\uADF8\uC544\uC6C3")));
 }
 function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
     const [dateFrom, setDateFrom] = useState('2025.11.01');
@@ -7148,20 +7763,21 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
     });
     const [orderStatus, setOrderStatus] = useState('BID_OPEN');
     const [page, setPage] = useState(1);
+    const [upcomingPage, setUpcomingPage] = useState(1);
     const [dashboardData, setDashboardData] = useState(null);
     const [toastMsg, setToastMsg] = useState('');
     const showToast = useCallback((msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(''), 3500); }, []);
-    const fetchDashboard = useCallback(async (targetPage = page, targetFrom = dateFrom, targetTo = dateTo, targetStatus = orderStatus, targetMonth = baseMonth) => {
+    const fetchDashboard = useCallback(async (targetPage = page, targetFrom = dateFrom, targetTo = dateTo, targetStatus = orderStatus, targetMonth = baseMonth, targetUpcomingPage = upcomingPage) => {
         try {
             const uNo = userInfo?.USER_NO || 'C20261100001';
-            const qs = new URLSearchParams({ userNo: uNo, baseMonth: targetMonth, dateFrom: targetFrom, dateTo: targetTo, orderStatus: targetStatus, page: String(targetPage), pageSize: '10' });
+            const qs = new URLSearchParams({ userNo: uNo, baseMonth: targetMonth, dateFrom: targetFrom, dateTo: targetTo, orderStatus: targetStatus, page: String(targetPage), pageSize: '10', upcomingPage: String(targetUpcomingPage) });
             const res = await fetch(`/api/clnt/com/010200?${qs.toString()}`);
             const json = await res.json();
             if (res.ok && json?.success)
                 setDashboardData(json.data);
         }
         catch { }
-    }, [userInfo?.USER_NO, page, dateFrom, dateTo, orderStatus, baseMonth]);
+    }, [userInfo?.USER_NO, page, dateFrom, dateTo, orderStatus, baseMonth, upcomingPage]);
     useEffect(() => { fetchDashboard(1, dateFrom, dateTo, orderStatus); }, [userInfo?.USER_NO]);
     const profile = dashboardData?.clientProfile || { userNo: userInfo?.USER_NO || 'C20261100001', userNm: userInfo?.USER_NM || '김충훈', roleLabel: '일반 회원 (C)', badgeLabel: '안심회원', unreadNotiCnt: 0 };
     const statusOptions = dashboardData?.filterMeta?.statusOptions || [{ code: 'ALL', label: '전체 (ALL)' }, { code: 'REQ_APPLY', label: '청소 청약 (REQ_APPLY)' }];
@@ -7186,20 +7802,22 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
         React.createElement(WebClntCom010201Header, { profile: profile, onNavigate: onNavigate, onOpenReqModal: onOpenReqModal, onOpenOrderList: () => showToast('내 청소 발주 관리 (WEB-CLNT-ORD-010000)'), onOpenInspection: () => showToast('시공 검수 (WEB-CLNT-JOB-010000)'), onOpenNotification: () => showToast(`알림 센터: 읽지 않은 ${profile.unreadNotiCnt}건`), onLogout: onLogout }),
         React.createElement("main", { className: "flex-1 overflow-y-auto bg-slate-50" },
             React.createElement("div", { className: "w-full max-w-[1440px] mx-auto px-6 py-6 flex flex-col gap-6" },
-                React.createElement("section", { className: "bg-white rounded-2xl p-6 shadow-sm flex flex-col gap-4 relative overflow-hidden border-2 border-blue-800" },
+                React.createElement("section", { className: "bg-white rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden border-2 border-blue-800" },
                     React.createElement("div", { className: "absolute -right-16 -top-16 w-80 h-80 rounded-full bg-sky-100/50 blur-3xl pointer-events-none" }),
-                    React.createElement("div", { className: "flex flex-wrap items-center gap-2 z-10" },
-                        React.createElement("span", { className: "inline-flex items-center bg-sky-50 text-blue-800 font-mono text-[11px] font-extrabold px-2.5 py-0.5 rounded-md tracking-wider border border-sky-200" }, "WEB-CLNT-COM-010200 \u00B7 CLIENT DASHBOARD"),
-                        React.createElement("span", { className: "inline-flex items-center gap-1.5 bg-teal-50 text-teal-700 text-[11px] font-bold px-2 py-0.5 rounded-md border border-teal-200/70" },
-                            React.createElement("span", { className: "relative flex h-2 w-2" },
-                                React.createElement("span", { className: "animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-500 opacity-75" }),
-                                React.createElement("span", { className: "relative inline-flex rounded-full h-2 w-2 bg-teal-600" })),
-                            "\uC2E4\uC2DC\uAC04 \uCCAD\uC57D \uB9E4\uCE6D \uD65C\uC131\uD654")),
-                    React.createElement("div", { className: "flex flex-col z-10" },
-                        React.createElement("h1", { className: "text-2xl sm:text-[28px] text-slate-900 font-black tracking-tight mt-1" },
-                            profile.userNm,
-                            " \uACE0\uAC1D\uB2D8, \uD658\uC601\uD569\uB2C8\uB2E4!"),
-                        React.createElement("p", { className: "text-sm text-slate-600 mt-1.5 max-w-4xl leading-relaxed" }, "\uACE0\uAC1D\uB2D8\uC774 \uC9C1\uC811 \uC815\uD55C \uC694\uAE08 \uADF8\uB300\uB85C! \uD765\uC815\u00B7\uC5ED\uACBD\uB9E4 \uC5C6\uB294 1:1 \uB2E8\uB3C5 \uC120\uCC29\uC21C \uB9E4\uCE6D\uC73C\uB85C \uC815\uAE30\uCCAD\uC18C\u00B7\uC785\uC8FC\uC774\uC0AC\uCCAD\uC18C\u00B7\uACC4\uC808\uAC00\uC804 \uBD84\uD574\uCF00\uC5B4\uB97C \uAC04\uD3B8\uD558\uAC8C \uBC1C\uC8FC\uD558\uACE0 \uC2E4\uC2DC\uAC04 \uC9C4\uD589 \uD604\uD669\uC744 \uD655\uC778\uD558\uC138\uC694."))),
+                    React.createElement("div", { className: "flex flex-col gap-4 z-10" },
+                        React.createElement("div", { className: "flex flex-wrap items-center gap-2" },
+                            React.createElement("span", { className: "inline-flex items-center bg-sky-50 text-blue-800 font-mono text-[11px] font-extrabold px-2.5 py-0.5 rounded-md tracking-wider border border-sky-200" }, "WEB-CLNT-COM-010200 \u00B7 CLIENT DASHBOARD"),
+                            React.createElement("span", { className: "inline-flex items-center gap-1.5 bg-teal-50 text-teal-700 text-[11px] font-bold px-2 py-0.5 rounded-md border border-teal-200/70" },
+                                React.createElement("span", { className: "relative flex h-2 w-2" },
+                                    React.createElement("span", { className: "animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-500 opacity-75" }),
+                                    React.createElement("span", { className: "relative inline-flex rounded-full h-2 w-2 bg-teal-600" })),
+                                "\uC2E4\uC2DC\uAC04 \uCCAD\uC57D \uB9E4\uCE6D \uD65C\uC131\uD654")),
+                        React.createElement("div", { className: "flex flex-col" },
+                            React.createElement("h1", { className: "text-2xl sm:text-[28px] text-slate-900 font-black tracking-tight mt-1" },
+                                profile.userNm,
+                                " \uACE0\uAC1D\uB2D8, \uD658\uC601\uD569\uB2C8\uB2E4!"),
+                            React.createElement("p", { className: "text-sm text-slate-600 mt-1.5 max-w-4xl leading-relaxed" }, "\uACE0\uAC1D\uB2D8\uC774 \uC9C1\uC811 \uC815\uD55C \uC694\uAE08 \uADF8\uB300\uB85C! \uD765\uC815\u00B7\uC5ED\uACBD\uB9E4 \uC5C6\uB294 1:1 \uB2E8\uB3C5 \uC120\uCC29\uC21C \uB9E4\uCE6D\uC73C\uB85C \uC815\uAE30\uCCAD\uC18C\u00B7\uC785\uC8FC\uC774\uC0AC\uCCAD\uC18C\u00B7\uACC4\uC808\uAC00\uC804 \uBD84\uD574\uCF00\uC5B4\uB97C \uAC04\uD3B8\uD558\uAC8C \uBC1C\uC8FC\uD558\uACE0 \uC2E4\uC2DC\uAC04 \uC9C4\uD589 \uD604\uD669\uC744 \uD655\uC778\uD558\uC138\uC694."))),
+                    React.createElement("img", { src: "/storage/sseuldakgo/logo/\uCCAD\uC18C\uAE30_\uC4F8\uACE0\uB531\uACE0.jpg", alt: "\uC4F8\uACE0\uB2E6\uACE0", className: "h-24 sm:h-28 w-auto object-contain rounded-xl shrink-0 z-10" })),
                 React.createElement("section", { className: "bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-800 flex flex-col gap-3" },
                     React.createElement("div", { className: "flex items-center justify-between px-1" },
                         React.createElement("div", { className: "flex flex-wrap items-center gap-2.5" },
@@ -7209,89 +7827,89 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
                                 React.createElement("span", { className: "text-base text-slate-700 font-bold" }, "\uAE30\uC900\uB144\uC6D4 :"),
                                 React.createElement("input", { type: "text", value: baseMonth, onChange: (e) => setBaseMonth(e.target.value), placeholder: "YYYY/MM", "aria-label": "\uAE30\uC900\uB144\uC6D4", className: "w-20 bg-transparent font-mono text-base text-slate-900 font-bold focus:outline-none" })),
                             React.createElement("button", { type: "button", onClick: () => { fetchDashboard(1, dateFrom, dateTo, orderStatus, baseMonth); showToast(`${baseMonth} 기준 운영 지표를 조회했습니다.`); }, className: "px-4 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-base font-bold cursor-pointer" }, "\uC870\uD68C"))),
-                    React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-6" },
-                        React.createElement("div", { className: "bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow" },
-                            React.createElement("div", { className: "flex items-center justify-between" },
-                                React.createElement("span", { className: "text-sm text-slate-600 font-medium" }, "\uB2F9\uC6D4 \uCCAD\uC18C\uC694\uCCAD\uAC74\uC218"),
-                                React.createElement("div", { className: "w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center" },
-                                    React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "assignment"))),
-                            React.createElement("div", { className: "mt-4 flex flex-col" },
-                                React.createElement("div", { className: "flex items-baseline" },
-                                    React.createElement("span", { className: "text-[30px] text-slate-900 font-black tabular-nums" }, dashboardData?.summary?.totalReqCnt ?? 0),
-                                    React.createElement("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "\uAC74")),
-                                React.createElement("span", { className: "text-xs text-slate-400 mt-1" }, "\uC774\uBC88 \uB2EC \uB4F1\uB85D\uB41C \uCD1D \uBC1C\uC8FC \uAC74\uC218"))),
-                        React.createElement("div", { className: "bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow" },
-                            React.createElement("div", { className: "flex items-center justify-between" },
-                                React.createElement("span", { className: "text-sm text-slate-600 font-medium" }, "\uB2F9\uC6D4 \uC2DC\uACF5\uC644\uB8CC \uAC74\uC218"),
-                                React.createElement("div", { className: "w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center" },
-                                    React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "task_alt"))),
-                            React.createElement("div", { className: "mt-4 flex flex-col" },
-                                React.createElement("div", { className: "flex items-baseline" },
-                                    React.createElement("span", { className: "text-[30px] text-teal-700 font-black tabular-nums" }, dashboardData?.summary?.completedCnt ?? 0),
-                                    React.createElement("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "\uAC74")),
-                                React.createElement("span", { className: "text-xs text-slate-400 mt-1" }, "\uC2DC\uACF5 \uBC0F \uC815\uC0B0 \uC644\uB8CC \uAC74\uC218"))),
-                        React.createElement("div", { className: "bg-gradient-to-br from-amber-50 to-white rounded-2xl p-5 shadow-sm border border-amber-200/80 flex flex-col justify-between hover:shadow-md transition-all" },
-                            React.createElement("div", { className: "flex items-center justify-between" },
-                                React.createElement("span", { className: "text-sm text-slate-900 font-bold" }, "\uACB0\uC81C \uB300\uAE30"),
-                                React.createElement("div", { className: "w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center" },
-                                    React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "credit_card"))),
-                            React.createElement("div", { className: "mt-3 flex flex-col" },
-                                React.createElement("div", { className: "flex items-baseline" },
-                                    React.createElement("span", { className: "text-[30px] text-amber-800 font-black tabular-nums" }, dashboardData?.summary?.payWaitCnt ?? 0),
-                                    React.createElement("span", { className: "text-sm font-semibold text-amber-700 ml-1" }, "\uAC74")),
-                                React.createElement("button", { type: "button", onClick: () => { setOrderStatus('CNTR_WAIT_FEE'); showToast('결제 대기 목록으로 이동합니다.'); }, className: "text-xs text-amber-900 hover:text-amber-950 flex items-center gap-0.5 mt-2 font-bold cursor-pointer text-left" },
-                                    React.createElement("span", null, "\uBC14\uB85C \uACB0\uC81C\uD558\uAE30"),
-                                    React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "arrow_forward")),
-                                React.createElement("span", { className: "text-xs text-slate-500 mt-1" }, "1\uCC28 \uC774\uC6A9\uB8CC \uACB0\uC81C \uB300\uAE30"))),
-                        React.createElement("div", { className: "bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow" },
-                            React.createElement("div", { className: "flex items-center justify-between" },
-                                React.createElement("div", { className: "flex items-center gap-1.5" },
-                                    React.createElement("span", { className: "text-sm text-slate-600 font-medium" }, "\uD655\uC815 \uB300\uAE30"),
-                                    React.createElement("span", { className: "bg-blue-50 text-blue-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full" }, "\uCD5C\uC885 \uD655\uC815")),
-                                React.createElement("div", { className: "w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center" },
-                                    React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "pending_actions"))),
-                            React.createElement("div", { className: "mt-3 flex flex-col" },
-                                React.createElement("div", { className: "flex items-baseline" },
-                                    React.createElement("span", { className: "text-[30px] text-blue-700 font-black tabular-nums" }, dashboardData?.summary?.confirmWaitCnt ?? 0),
-                                    React.createElement("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "\uAC74")),
-                                React.createElement("span", { className: "text-xs text-slate-400 mt-1" }, "\uCD5C\uC885 \uACC4\uC57D \uD655\uC815 \uB300\uAE30"))),
-                        React.createElement("div", { className: "bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow" },
-                            React.createElement("div", { className: "flex items-center justify-between" },
-                                React.createElement("span", { className: "text-sm text-slate-600 font-medium" }, "\uC2DC\uACF5 \uAC80\uC218 \uB300\uAE30 \uAC74\uC218"),
-                                React.createElement("div", { className: "w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center" },
-                                    React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "fact_check"))),
-                            React.createElement("div", { className: "mt-4 flex flex-col" },
-                                React.createElement("div", { className: "flex items-baseline" },
-                                    React.createElement("span", { className: "text-[30px] text-teal-700 font-black tabular-nums" }, dashboardData?.summary?.inspectWaitCnt ?? 0),
-                                    React.createElement("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "\uAC74")),
-                                React.createElement("span", { className: "text-xs text-slate-400 mt-1" }, "\uC644\uB8CC \uC0AC\uC9C4 \uAC80\uC218 \uBC0F \uACE0\uAC1D \uC2B9\uC778 \uB300\uAE30"))),
-                        React.createElement("div", { className: "bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-shadow" },
-                            React.createElement("div", { className: "flex items-center justify-between" },
-                                React.createElement("span", { className: "text-sm text-slate-600 font-medium" }, "\uD655\uC815 \uC6A9\uC5ED \uAE08\uC561 \uD569\uACC4"),
-                                React.createElement("div", { className: "w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center" },
-                                    React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "payments"))),
-                            React.createElement("div", { className: "mt-4 flex flex-col" },
-                                React.createElement("div", { className: "flex items-baseline" },
-                                    React.createElement("span", { className: "text-[24px] text-blue-700 font-black tabular-nums" }, Number(dashboardData?.summary?.totalFixedAmt ?? 0).toLocaleString()),
-                                    React.createElement("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "\uC6D0")),
-                                React.createElement("span", { className: "text-xs text-slate-400 mt-1" }, "\uCDE8\uC18C\u00B7\uB9CC\uB8CC \uC81C\uC678 \uD655\uC815 \uC9C0\uC815\uAC00 \uCD1D\uC561"))))),
+                    React.createElement("div", { className: "border-2 border-blue-800 rounded-2xl p-4" },
+                        React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-6" },
+                            React.createElement("div", { className: "bg-white rounded-2xl p-5 shadow-sm border-2 border-[#003d9b] flex flex-col justify-between hover:shadow-md transition-shadow" },
+                                React.createElement("div", { className: "flex items-center justify-between" },
+                                    React.createElement("span", { className: "text-sm text-slate-600 font-medium" }, "\uB2F9\uC6D4 \uCCAD\uC18C\uC694\uCCAD\uAC74\uC218"),
+                                    React.createElement("div", { className: "w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center" },
+                                        React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "assignment"))),
+                                React.createElement("div", { className: "mt-4 flex flex-col" },
+                                    React.createElement("div", { className: "flex items-baseline" },
+                                        React.createElement("span", { className: "text-[30px] text-slate-900 font-black tabular-nums" }, dashboardData?.summary?.totalReqCnt ?? 0),
+                                        React.createElement("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "\uAC74")),
+                                    React.createElement("span", { className: "text-xs text-slate-400 mt-1" }, "\uC774\uBC88 \uB2EC \uB4F1\uB85D\uB41C \uCD1D \uBC1C\uC8FC \uAC74\uC218"))),
+                            React.createElement("div", { className: "bg-white rounded-2xl p-5 shadow-sm border-2 border-[#003d9b] flex flex-col justify-between hover:shadow-md transition-shadow" },
+                                React.createElement("div", { className: "flex items-center justify-between" },
+                                    React.createElement("span", { className: "text-sm text-slate-600 font-medium" }, "\uB2F9\uC6D4 \uC2DC\uACF5\uC644\uB8CC \uAC74\uC218"),
+                                    React.createElement("div", { className: "w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center" },
+                                        React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "task_alt"))),
+                                React.createElement("div", { className: "mt-4 flex flex-col" },
+                                    React.createElement("div", { className: "flex items-baseline" },
+                                        React.createElement("span", { className: "text-[30px] text-teal-700 font-black tabular-nums" }, dashboardData?.summary?.completedCnt ?? 0),
+                                        React.createElement("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "\uAC74")),
+                                    React.createElement("span", { className: "text-xs text-slate-400 mt-1" }, "\uC2DC\uACF5 \uBC0F \uC815\uC0B0 \uC644\uB8CC \uAC74\uC218"))),
+                            React.createElement("div", { className: "bg-gradient-to-br from-amber-50 to-white rounded-2xl p-5 shadow-sm border-2 border-[#003d9b] flex flex-col justify-between hover:shadow-md transition-all" },
+                                React.createElement("div", { className: "flex items-center justify-between" },
+                                    React.createElement("span", { className: "text-sm text-slate-900 font-bold" }, "\uACB0\uC81C \uB300\uAE30"),
+                                    React.createElement("div", { className: "w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center" },
+                                        React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "credit_card"))),
+                                React.createElement("div", { className: "mt-3 flex flex-col" },
+                                    React.createElement("div", { className: "flex items-baseline" },
+                                        React.createElement("span", { className: "text-[30px] text-amber-800 font-black tabular-nums" }, dashboardData?.summary?.payWaitCnt ?? 0),
+                                        React.createElement("span", { className: "text-sm font-semibold text-amber-700 ml-1" }, "\uAC74")),
+                                    React.createElement("button", { type: "button", onClick: () => { setOrderStatus('CNTR_WAIT_FEE'); showToast('결제 대기 목록으로 이동합니다.'); }, className: "text-xs text-amber-900 hover:text-amber-950 flex items-center gap-0.5 mt-2 font-bold cursor-pointer text-left" },
+                                        React.createElement("span", null, "\uBC14\uB85C \uACB0\uC81C\uD558\uAE30"),
+                                        React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "arrow_forward")),
+                                    React.createElement("span", { className: "text-xs text-slate-500 mt-1" }, "1\uCC28 \uC774\uC6A9\uB8CC \uACB0\uC81C \uB300\uAE30"))),
+                            React.createElement("div", { className: "bg-white rounded-2xl p-5 shadow-sm border-2 border-[#003d9b] flex flex-col justify-between hover:shadow-md transition-shadow" },
+                                React.createElement("div", { className: "flex items-center justify-between" },
+                                    React.createElement("div", { className: "flex items-center gap-1.5" },
+                                        React.createElement("span", { className: "text-sm text-slate-600 font-medium" }, "\uD655\uC815 \uB300\uAE30"),
+                                        React.createElement("span", { className: "bg-blue-50 text-blue-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full" }, "\uCD5C\uC885 \uD655\uC815")),
+                                    React.createElement("div", { className: "w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center" },
+                                        React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "pending_actions"))),
+                                React.createElement("div", { className: "mt-3 flex flex-col" },
+                                    React.createElement("div", { className: "flex items-baseline" },
+                                        React.createElement("span", { className: "text-[30px] text-blue-700 font-black tabular-nums" }, dashboardData?.summary?.confirmWaitCnt ?? 0),
+                                        React.createElement("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "\uAC74")),
+                                    React.createElement("span", { className: "text-xs text-slate-400 mt-1" }, "\uCD5C\uC885 \uACC4\uC57D \uD655\uC815 \uB300\uAE30"))),
+                            React.createElement("div", { className: "bg-white rounded-2xl p-5 shadow-sm border-2 border-[#003d9b] flex flex-col justify-between hover:shadow-md transition-shadow" },
+                                React.createElement("div", { className: "flex items-center justify-between" },
+                                    React.createElement("span", { className: "text-sm text-slate-600 font-medium" }, "\uC2DC\uACF5 \uAC80\uC218 \uB300\uAE30 \uAC74\uC218"),
+                                    React.createElement("div", { className: "w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center" },
+                                        React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "fact_check"))),
+                                React.createElement("div", { className: "mt-4 flex flex-col" },
+                                    React.createElement("div", { className: "flex items-baseline" },
+                                        React.createElement("span", { className: "text-[30px] text-teal-700 font-black tabular-nums" }, dashboardData?.summary?.inspectWaitCnt ?? 0),
+                                        React.createElement("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "\uAC74")),
+                                    React.createElement("span", { className: "text-xs text-slate-400 mt-1" }, "\uC644\uB8CC \uC0AC\uC9C4 \uAC80\uC218 \uBC0F \uACE0\uAC1D \uC2B9\uC778 \uB300\uAE30"))),
+                            React.createElement("div", { className: "bg-white rounded-2xl p-5 shadow-sm border-2 border-[#003d9b] flex flex-col justify-between hover:shadow-md transition-shadow" },
+                                React.createElement("div", { className: "flex items-center justify-between" },
+                                    React.createElement("span", { className: "text-sm text-slate-600 font-medium" }, "\uD655\uC815 \uC6A9\uC5ED \uAE08\uC561 \uD569\uACC4"),
+                                    React.createElement("div", { className: "w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center" },
+                                        React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "payments"))),
+                                React.createElement("div", { className: "mt-4 flex flex-col" },
+                                    React.createElement("div", { className: "flex items-baseline" },
+                                        React.createElement("span", { className: "text-[24px] text-blue-700 font-black tabular-nums" }, Number(dashboardData?.summary?.totalFixedAmt ?? 0).toLocaleString()),
+                                        React.createElement("span", { className: "text-sm font-semibold text-slate-500 ml-1" }, "\uC6D0")),
+                                    React.createElement("span", { className: "text-xs text-slate-400 mt-1" }, "\uCDE8\uC18C\u00B7\uB9CC\uB8CC \uC81C\uC678 \uD655\uC815 \uC9C0\uC815\uAC00 \uCD1D\uC561")))))),
                 React.createElement("section", { id: "upcoming-schedule-section", className: "bg-white rounded-2xl p-6 shadow-sm border-2 border-blue-800 flex flex-col gap-5 relative overflow-hidden" },
                     React.createElement("div", { className: "flex items-center justify-between" },
                         React.createElement("div", { className: "flex items-center gap-2.5" },
                             React.createElement("div", { className: "w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center" },
                                 React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "calendar_month")),
                             React.createElement("h2", { className: "text-base text-slate-900 font-bold" }, "\uB2E4\uAC00\uC624\uB294 \uCCAD\uC18C \uC77C\uC815"),
-                            React.createElement("span", { className: "inline-flex items-center text-[11px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded-md" }, "\uBC29\uBB38 \uC608\uC815 (\uD655\uC815)")),
-                        dashboardData?.upcomingSchedule?.dDay && (React.createElement("span", { className: "bg-rose-600 text-white text-xs font-black px-3.5 py-1 rounded-full shadow-sm animate-pulse tracking-wide" }, dashboardData.upcomingSchedule.dDay))),
-                    !dashboardData?.upcomingSchedule ? (React.createElement("div", { className: "p-6 rounded-xl bg-slate-50 text-center text-sm text-slate-500" }, "\uC608\uC815\uB41C \uCCAD\uC18C \uC77C\uC815\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.")) : (React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50" },
+                            React.createElement("span", { className: "inline-flex items-center text-[11px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded-md" }, "\uBC29\uBB38 \uC608\uC815 (\uD655\uC815)"))),
+                    React.createElement("div", { className: "flex flex-col gap-3 min-h-[340px]" }, !(dashboardData?.upcomingSchedules?.length) ? (React.createElement("div", { className: "p-6 rounded-xl bg-slate-50 border-2 border-blue-800 text-center text-sm text-slate-500" }, "\uC608\uC815\uB41C \uCCAD\uC18C \uC77C\uC815\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.")) : (dashboardData.upcomingSchedules.slice(0, 3).map((up) => (React.createElement("div", { key: up.orderNo, className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 rounded-xl bg-slate-50 border-2 border-blue-800 items-center" },
                         React.createElement("div", { className: "flex flex-col gap-1" },
                             React.createElement("span", { className: "text-[11px] text-slate-500 flex items-center gap-1" },
                                 React.createElement("span", { className: "material-symbols-outlined text-[14px]" }, "schedule"),
                                 " \uBC29\uBB38 \uC608\uC815 \uC77C\uC2DC"),
                             React.createElement("span", { className: "text-sm text-slate-900 font-bold tabular-nums" },
-                                dashboardData.upcomingSchedule.hopeWorkDt,
+                                up.hopeWorkDt,
                                 " ",
-                                dashboardData.upcomingSchedule.hopeTimeNm)),
+                                up.hopeTimeNm)),
                         React.createElement("div", { className: "flex flex-col gap-1" },
                             React.createElement("span", { className: "text-[11px] text-slate-500 flex items-center gap-1" },
                                 React.createElement("span", { className: "material-symbols-outlined text-[14px]" }, "category"),
@@ -7299,41 +7917,38 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
                             React.createElement("span", { className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 text-xs font-semibold w-fit" },
                                 React.createElement("span", { className: "material-symbols-outlined text-[15px]" }, "mode_fan"),
                                 " ",
-                                dashboardData.upcomingSchedule.cleanCatNm)),
+                                up.cleanCatNm)),
                         React.createElement("div", { className: "flex flex-col gap-1" },
                             React.createElement("span", { className: "text-[11px] text-slate-500 flex items-center gap-1" },
                                 React.createElement("span", { className: "material-symbols-outlined text-[14px]" }, "engineering"),
                                 " \uBC30\uC815 \uC2DC\uACF5 \uB9C8\uC2A4\uD130"),
-                            React.createElement("span", { className: "text-sm text-slate-900 font-bold" }, dashboardData.upcomingSchedule.serviceUserNm)),
+                            React.createElement("span", { className: "text-sm text-slate-900 font-bold" }, up.serviceUserNm)),
                         React.createElement("div", { className: "flex flex-col gap-1" },
                             React.createElement("span", { className: "text-[11px] text-slate-500 flex items-center gap-1" },
                                 React.createElement("span", { className: "material-symbols-outlined text-[14px]" }, "location_on"),
                                 " \uC2DC\uACF5 \uD604\uC7A5 \uC8FC\uC18C"),
-                            React.createElement("span", { className: "text-sm text-slate-900 truncate" }, dashboardData.upcomingSchedule.roadAddr)))),
+                            React.createElement("span", { className: "text-sm text-slate-900 truncate" }, up.roadAddr)),
+                        React.createElement("div", { className: "flex items-center justify-end gap-2" },
+                            React.createElement("span", { className: "bg-rose-600 text-white text-xs font-black px-3 py-1 rounded-full shadow-sm" }, up.dDay),
+                            React.createElement("button", { type: "button", onClick: () => showToast(`발주 상세 조회(${up.orderNo}) 화면을 호출합니다.`), className: "px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold transition-colors cursor-pointer" }, "\uC0C1\uC138\uC870\uD68C"))))))),
                     React.createElement("div", { className: "flex items-center justify-between pt-1" },
                         React.createElement("div", { className: "flex items-center gap-2 text-slate-500 text-xs" },
                             React.createElement("span", { className: "material-symbols-outlined text-[16px] text-blue-700" }, "info"),
                             React.createElement("span", null, "\uC2DC\uACF5 \uB2F9\uC77C \uBC29\uBB38 \uC804 \uAE30\uC0AC\uB2D8\uC774 \uC548\uC2EC\uBC88\uD638\uB85C \uC0AC\uC804 \uC5F0\uB77D\uC744 \uB4DC\uB9BD\uB2C8\uB2E4.")),
-                        React.createElement("button", { type: "button", onClick: () => showToast('방문 예정 시공 상세 안내 화면으로 이동합니다.'), className: "px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-700 transition-colors flex items-center gap-1 cursor-pointer" },
-                            React.createElement("span", null, "\uC77C\uC815 \uC0C1\uC138 \uBCF4\uAE30"),
-                            React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "chevron_right")))),
+                        React.createElement(PaginationBar, { page: (dashboardData?.upcomingPagination || { currentPage: upcomingPage }).currentPage, totalPages: (dashboardData?.upcomingPagination || { totalPages: 1 }).totalPages, onPageChange: (p) => { setUpcomingPage(p); fetchDashboard(page, dateFrom, dateTo, orderStatus, baseMonth, p); } }))),
                 React.createElement("section", { className: "bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-800 flex flex-col gap-4", id: "order-list-section" },
                     React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-3 px-1" },
-                        React.createElement("div", { className: "flex flex-wrap items-center gap-3" },
-                            React.createElement("div", { className: "flex items-center gap-2.5" },
-                                React.createElement("span", { className: "w-1.5 h-5 bg-blue-700 rounded-full" }),
-                                React.createElement("h2", { className: "text-lg text-slate-900 font-bold" }, "\uB0B4 \uC9C4\uD589 \uC911\uC778 \uCCAD\uC18C \uBC1C\uC8FC \uD604\uD669")),
-                            React.createElement("div", { className: "flex flex-wrap items-center gap-2 border-2 border-blue-800 rounded-xl px-3 py-1.5 bg-white" },
-                                React.createElement("span", { className: "text-lg font-bold text-slate-700 mr-1" }, "\uC9C4\uD589\uC0C1\uD0DC"),
-                                [
-                                    { code: 'BID_OPEN', label: '청소요청' },
-                                    { code: 'CNTR_WAIT_FEE', label: '결제대기' },
-                                    { code: 'SVC_PROGRESS', label: '확정대기' },
-                                    { code: 'SVC_COMPLETED', label: '청소 검수 대기' },
-                                ].map((tab) => (React.createElement("button", { key: tab.code, type: "button", onClick: () => { setOrderStatus(tab.code); fetchDashboard(1, dateFrom, dateTo, tab.code); }, className: `px-3 py-1 rounded-lg text-lg font-bold transition-colors cursor-pointer ${orderStatus === tab.code ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}` }, tab.label))))),
-                        React.createElement("button", { type: "button", onClick: () => onOpenReqModal?.('REGULAR'), className: "h-9 px-3.5 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer" },
-                            React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "add_circle"),
-                            React.createElement("span", null, "\uC2E0\uADDC \uBC1C\uC8FC \uC2E0\uCCAD"))),
+                        React.createElement("div", { className: "flex items-center gap-2.5" },
+                            React.createElement("span", { className: "w-1.5 h-5 bg-blue-700 rounded-full" }),
+                            React.createElement("h2", { className: "text-lg text-slate-900 font-bold" }, "\uB0B4 \uC9C4\uD589 \uC911\uC778 \uCCAD\uC18C \uBC1C\uC8FC \uD604\uD669")),
+                        React.createElement("div", { className: "flex flex-wrap items-center gap-2 border-2 border-blue-800 rounded-xl px-3 py-1.5 bg-white" },
+                            React.createElement("span", { className: "text-lg font-bold text-sky-500 mr-1" }, "\uC9C4\uD589\uC0C1\uD0DC"),
+                            [
+                                { code: 'BID_OPEN', label: '청소요청' },
+                                { code: 'CNTR_WAIT_FEE', label: '결제대기' },
+                                { code: 'CNTR_FINAL_CONFIRMED', label: '확정대기' },
+                                { code: 'SVC_COMPLETED', label: '청소 검수 대기' },
+                            ].map((tab) => (React.createElement("button", { key: tab.code, type: "button", onClick: () => { setOrderStatus(tab.code); fetchDashboard(1, dateFrom, dateTo, tab.code); }, className: `px-3 py-1 rounded-lg text-lg font-bold transition-colors cursor-pointer ${orderStatus === tab.code ? 'bg-yellow-100 text-yellow-900 border border-yellow-300' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}` }, tab.label))))),
                     React.createElement("div", { className: "w-full bg-white rounded-xl p-4 shadow-sm border-2 border-blue-800 flex flex-wrap items-center gap-3" },
                         React.createElement("span", { className: "text-lg font-bold text-slate-700 mr-1" }, "\uC870\uD68C\uAE30\uAC04"),
                         React.createElement("div", { className: "flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-lg" },
@@ -7368,17 +7983,8 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
                         React.createElement("button", { type: "button", onClick: () => showToast(`발주 상세 조회(${ord.orderNo}) 페이지로 이동합니다.`), className: "h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer" },
                             React.createElement("span", null, "\uBC1C\uC8FC \uC0C1\uC138 \uC870\uD68C"),
                             React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "chevron_right"))))))),
-                    React.createElement("div", { className: "flex items-center justify-end bg-white rounded-xl px-5 py-3.5 shadow-sm border border-slate-100" },
-                        React.createElement("nav", { className: "flex items-center gap-1.5" },
-                            React.createElement("button", { type: "button", disabled: pagination.currentPage <= 1, onClick: () => handlePageChange(1), className: "px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-40 text-xs font-semibold cursor-pointer" }, "\uB9E8\uCC98\uC74C"),
-                            React.createElement("button", { type: "button", disabled: pagination.currentPage <= 1, onClick: () => handlePageChange(pagination.currentPage - 1), className: "px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-40 text-xs font-semibold cursor-pointer" }, "\uC774\uC804\uD398\uC774\uC9C0"),
-                            Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((p) => (React.createElement("button", { key: p, type: "button", onClick: () => handlePageChange(p), className: `w-8 h-8 rounded-lg text-xs font-bold cursor-pointer ${p === pagination.currentPage ? 'bg-[#003262] text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}` }, p))),
-                            React.createElement("button", { type: "button", disabled: pagination.currentPage >= pagination.totalPages, onClick: () => handlePageChange(pagination.currentPage + 1), className: "px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-40 text-xs font-semibold cursor-pointer" }, "\uB2E4\uC74C\uD398\uC774\uC9C0"),
-                            React.createElement("button", { type: "button", disabled: pagination.currentPage >= pagination.totalPages, onClick: () => handlePageChange(pagination.totalPages), className: "px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-40 text-xs font-semibold cursor-pointer" }, "\uB9C8\uC9C0\uB9C9\uD398\uC774\uC9C0"),
-                            React.createElement("span", { className: "ml-2 text-xs font-semibold text-slate-600" },
-                                "\uC804\uCCB4 ",
-                                pagination.totalPages,
-                                "\uD398\uC774\uC9C0")))))),
+                    React.createElement("div", { className: "flex items-center justify-end bg-white rounded-xl px-5 py-2 shadow-sm border border-slate-100" },
+                        React.createElement(PaginationBar, { page: pagination.currentPage, totalPages: pagination.totalPages, onPageChange: (p) => handlePageChange(p) }))))),
         React.createElement("footer", { className: "h-[56px] flex-shrink-0 z-50 bg-white border-t border-slate-200 px-6 flex items-center justify-between text-xs text-slate-500" },
             React.createElement("div", { className: "flex items-center gap-3" },
                 React.createElement("img", { alt: "\uC4F8\uACE0\uB2E6\uACE0 \uD478\uD130 \uB85C\uACE0", className: "h-6 w-auto object-contain rounded", src: "/storage/sseuldakgo/logo/Logo_\uC4F8\uACE0\uB531\uACE0.jpg" }),
@@ -8080,6 +8686,9 @@ function WebClntCom010000({ onNavigate }) {
                 }, onNavigate: (path) => setActiveNavPath(path), onOpenRequestModal: () => setIsReqModalOpen(true) }),
             React.createElement(WebClntReq010100, { isOpen: isReqModalOpen, onClose: () => setIsReqModalOpen(false), onOrderCreated: handleOrderCreated })));
     }
+    if (typeof window !== 'undefined' && window.location.pathname === '/admin') {
+        return React.createElement(WebAdmnCom010000, null);
+    }
     return (React.createElement("div", { className: "bg-surface font-body-md text-body-md text-on-surface antialiased h-screen overflow-hidden flex flex-col" },
         React.createElement("style", null, `
         :root {
@@ -8280,7 +8889,7 @@ function WebClntCom010000({ onNavigate }) {
                                             "\uACE0\uAC1D \uC9C0\uC815\uAC00 ",
                                             Number(ord.PROPOSED_PRICE || 0).toLocaleString(),
                                             "\uC6D0")),
-                                    React.createElement("span", { className: "self-start sm:self-center px-space-sm py-space-2xs rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm whitespace-nowrap font-semibold" }, ord.ORDER_STATUS === 'BID_OPEN' ? '청소요청' : (ord.ORDER_STATUS_LABEL || ord.ORDER_STATUS || '청소청약'))))) : (React.createElement("div", { className: "flex-1 flex items-center justify-center font-body-sm text-body-sm text-on-surface-variant" }, "\uC870\uD68C\uB41C \uC2E4\uC2DC\uAC04 \uBC1C\uC8FC\u00B7\uB9E4\uCE6D \uD604\uD669\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."))),
+                                    React.createElement("span", { className: "self-start sm:self-center inline-flex items-center justify-center min-w-[116px] px-space-sm py-space-2xs rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm whitespace-nowrap font-semibold" }, ord.ORDER_STATUS_LABEL || ord.ORDER_STATUS || '청소청약')))) : (React.createElement("div", { className: "flex-1 flex items-center justify-center font-body-sm text-body-sm text-on-surface-variant" }, "\uC870\uD68C\uB41C \uC2E4\uC2DC\uAC04 \uBC1C\uC8FC\u00B7\uB9E4\uCE6D \uD604\uD669\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."))),
                                 React.createElement("div", { className: "flex justify-end pt-space-xs" },
                                     React.createElement(PaginationBar, { page: safePage, totalPages: totalPages, onPageChange: (p) => setLiveFeedPage(p) }))));
                         })()))))),
@@ -8995,20 +9604,7 @@ function WebClntOrd010100({ orderNo: propOrderNo, onNavigate, onLogout, currentU
                             if (onNavigate)
                                 onNavigate('my-account');
                         } }, "\uB9C8\uC774")),
-                React.createElement("div", { className: "flex items-center gap-space-md shrink-0" },
-                    React.createElement("div", { className: "hidden lg:flex flex-col items-end text-right" },
-                        React.createElement("span", { className: "font-label-md text-label-md text-on-surface font-semibold" },
-                            currentUser.USER_NM || '김충훈',
-                            "\uB2D8"),
-                        React.createElement("span", { className: "font-caption text-caption text-secondary font-medium" },
-                            "\uC778\uC99D\uD68C\uC6D0 (",
-                            effectiveUserNo,
-                            ")")),
-                    React.createElement("div", { className: "flex items-center gap-space-sm" },
-                        React.createElement("button", { "aria-label": "\uC54C\uB9BC", className: "w-10 h-10 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors", type: "button" },
-                            React.createElement("span", { className: "material-symbols-outlined text-[22px]" }, "notifications")),
-                        React.createElement("button", { className: "hidden sm:inline-flex items-center px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-error-container hover:text-on-error-container font-label-sm text-label-sm transition-colors cursor-pointer", onClick: onLogout || (() => alert('로그아웃되었습니다.')), type: "button" }, "\uB85C\uADF8\uC544\uC6C3"),
-                        React.createElement("div", { className: "w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary ring-1 ring-outline-variant/30 font-semibold text-xs" }, currentUser.USER_NM ? currentUser.USER_NM.slice(0, 1) : '김'))))),
+                React.createElement(HeaderMemberBox, { userInfo: currentUser, onLogout: onLogout }))),
         React.createElement("main", { className: "w-full pt-[72px] bg-background min-h-screen flex-1" },
             React.createElement("div", { className: "flex flex-col w-full" },
                 React.createElement("div", { className: "w-full bg-surface-container-lowest shadow-sm border-b border-slate-200/60" },
@@ -9593,6 +10189,249 @@ function WebClntJob010100({ contractNo: propContractNo, currentUser = { USER_NO:
                                 React.createElement("strong", { className: "font-semibold" }, "[\uD50C\uB7AB\uD3FC \uBA74\uCC45 \uBC0F \uACB0\uC81C \uC548\uB0B4]"),
                                 " \uC4F8\uACE0\uB2E6\uACE0\uB294 \uD1B5\uC2E0\uD310\uB9E4\uC911\uAC1C\uC790\uB85C\uC11C \uAC70\uB798 \uB2F9\uC0AC\uC790\uAC00 \uC544\uB2C8\uBA70, \uD604\uC7A5 \uC778\uAC74\uBE44 \uBC0F \uC218\uB9AC \uB178\uBB34\uBE44\uB294 \uC791\uC5C5 \uAC80\uC218 \uD6C4 \uC2DC\uACF5 \uAE30\uC0AC\uB2D8\uAED8 \uC9C1\uC811 \uC9C0\uAE09\uB429\uB2C8\uB2E4. \uD50C\uB7AB\uD3FC\uC740 \uD604\uC7A5 \uB178\uBB34\uBE44 \uC5D0\uC2A4\uD06C\uB85C\uB97C \uBCF4\uC720\uD558\uC9C0 \uC54A\uC73C\uBA70 \uD50C\uB7AB\uD3FC \uB9E4\uCE6D \uC218\uC218\uB8CC \uC678 \uC2DC\uACF5 \uD558\uC790\uC758 \uBC95\uC801 \uCC45\uC784\uC740 \uC2DC\uACF5 \uD30C\uD2B8\uB108\uC5D0\uAC8C \uADC0\uC18D\uB429\uB2C8\uB2E4.")),
                         React.createElement("p", { className: "font-caption text-caption text-outline text-right md:text-left" }, "\u00A9 2026 (\uC8FC)\uACF5\uAC04\uB2E4\uC6D0. All rights reserved.")))))));
+}
+function WebAdmnCom010000() {
+    const [activeMenu, setActiveMenu] = useState('DASHBOARD');
+    const [commonInfoOpen, setCommonInfoOpen] = useState(true);
+    const [period, setPeriod] = useState('30d');
+    const [region, setRegion] = useState('ALL');
+    const [status, setStatus] = useState('ALL');
+    const [keyword, setKeyword] = useState('');
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(5);
+    const [data, setData] = useState(null);
+    const fetchAdminDashboard = useCallback(async (p = page, ps = pageSize, st = status, kw = keyword, pr = period, rg = region) => {
+        try {
+            const qs = new URLSearchParams({ period: pr, region: rg, status: st, keyword: kw, page: String(p), pageSize: String(ps) });
+            const res = await fetch(`/api/admn/com/010000?${qs.toString()}`);
+            const json = await res.json();
+            if (res.ok && json?.success)
+                setData(json.data);
+        }
+        catch { }
+    }, [page, pageSize, status, keyword, period, region]);
+    useEffect(() => {
+        fetchAdminDashboard(1, pageSize, status, keyword, period, region);
+    }, [period, region, status, pageSize]);
+    const kpis = data?.kpis || { newOrderCnt: 0, bidApplyCnt: 0, bidRate: 0, finalConfirmedCnt: 0, matchRate: 0, totalFeeAmt: 0 };
+    const regionalStats = data?.regionalStats || [];
+    const commissionLedger = data?.commissionLedger || [];
+    const orders = data?.orders || [];
+    const pag = data?.pagination || { totalItems: 0, currentPage: page, totalPages: 1, pageSize };
+    const maxBar = Math.max(10, ...regionalStats.map((r) => Math.max(r.regCnt, r.bidCnt, r.matchCnt)));
+    return (React.createElement("div", { className: "min-h-screen bg-[#f7f9fb] text-[#191c1e] flex" },
+        React.createElement("aside", { className: "fixed left-0 top-0 h-screen w-[260px] bg-[#003d9b] z-50 flex flex-col justify-between shadow-sm" },
+            React.createElement("div", { className: "flex flex-col" },
+                React.createElement("div", { className: "px-6 py-6 flex items-center gap-3" },
+                    React.createElement("div", { className: "w-10 h-10 rounded-lg bg-[#006a61] flex items-center justify-center" },
+                        React.createElement("span", { className: "material-symbols-outlined text-white text-[22px]" }, "cleaning_services")),
+                    React.createElement("div", null,
+                        React.createElement("div", { className: "text-lg font-bold text-white tracking-tight" }, "\uC4F8\uACE0\uB531\uACE0"),
+                        React.createElement("div", { className: "text-[11px] font-semibold text-[#89f5e7] tracking-wider uppercase" }, "ADMIN CONSOLE"))),
+                React.createElement("nav", { className: "flex flex-col gap-1 px-3 mt-1" },
+                    [
+                        { id: 'DASHBOARD', label: '대시보드 홈', icon: 'dashboard' },
+                        { id: 'MEMBER', label: '회원 관리', icon: 'group' },
+                        { id: 'ADMIN_AUTH', label: '관리자 및 권한 관리', icon: 'admin_panel_settings' },
+                    ].map((m) => (React.createElement("button", { key: m.id, type: "button", onClick: () => setActiveMenu(m.id), className: `flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition-colors cursor-pointer text-left ${activeMenu === m.id ? 'bg-[#006a61] text-white font-bold' : 'text-[#dae2ff] hover:bg-[#0052cc] hover:text-white'}` },
+                        React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, m.icon),
+                        React.createElement("span", null, m.label)))),
+                    React.createElement("div", { className: "flex flex-col" },
+                        React.createElement("button", { type: "button", onClick: () => setCommonInfoOpen((v) => !v), className: "flex items-center justify-between px-4 py-2.5 rounded-lg text-sm text-[#dae2ff] hover:bg-[#0052cc] hover:text-white transition-colors cursor-pointer text-left" },
+                            React.createElement("span", { className: "flex items-center gap-3" },
+                                React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "code_blocks"),
+                                React.createElement("span", null, "\uACF5\uD1B5 \uC815\uBCF4 \uAD00\uB9AC")),
+                            React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, commonInfoOpen ? 'expand_less' : 'expand_more')),
+                        commonInfoOpen && (React.createElement("div", { className: "flex flex-col gap-1 pl-9 pr-2 mt-1" },
+                            React.createElement("button", { type: "button", onClick: () => setActiveMenu('SYS_010100'), className: `px-3 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${activeMenu === 'SYS_010100' ? 'bg-[#006a61] text-white font-bold' : 'text-[#dae2ff] hover:bg-[#0052cc] hover:text-white'}` }, "\uACF5\uD1B5 \uCF54\uB4DC \uAD00\uB9AC"),
+                            React.createElement("button", { type: "button", onClick: () => setActiveMenu('SYS_010200'), className: `px-3 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${activeMenu === 'SYS_010200' ? 'bg-[#006a61] text-white font-bold' : 'text-[#dae2ff] hover:bg-[#0052cc] hover:text-white'}` }, "\uC0C1\uD488 \uC815\uBCF4 \uAD00\uB9AC")))),
+                    [
+                        { id: 'MATCH', label: '지역별 매칭 현황', icon: 'handshake' },
+                        { id: 'FEE', label: '수수료 조회', icon: 'payments' },
+                    ].map((m) => (React.createElement("button", { key: m.id, type: "button", onClick: () => setActiveMenu(m.id), className: `flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition-colors cursor-pointer text-left ${activeMenu === m.id ? 'bg-[#006a61] text-white font-bold' : 'text-[#dae2ff] hover:bg-[#0052cc] hover:text-white'}` },
+                        React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, m.icon),
+                        React.createElement("span", null, m.label)))))),
+            React.createElement("div", { className: "p-3 mb-2" },
+                React.createElement("div", { className: "bg-white/10 rounded-xl p-3 flex items-center justify-between" },
+                    React.createElement("div", { className: "flex items-center gap-2 overflow-hidden" },
+                        React.createElement("div", { className: "w-8 h-8 rounded-full bg-[#006a61] flex items-center justify-center shrink-0" },
+                            React.createElement("span", { className: "material-symbols-outlined text-white text-[18px]" }, "person")),
+                        React.createElement("div", { className: "overflow-hidden" },
+                            React.createElement("div", { className: "text-xs font-bold text-white truncate" }, "\uCD5C\uACE0\uAD00\uB9AC\uC790"),
+                            React.createElement("div", { className: "text-[11px] text-[#b2c5ff] truncate" }, "admin@sseuldak.com"))),
+                    React.createElement("button", { type: "button", onClick: () => { window.location.href = '/'; }, className: "w-8 h-8 flex items-center justify-center text-[#b2c5ff] hover:text-white cursor-pointer", title: "\uB098\uAC00\uAE30" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "logout"))))),
+        React.createElement("div", { className: "pl-[260px] w-full flex flex-col" },
+            React.createElement("header", { className: "fixed top-0 left-[260px] right-0 h-16 bg-white z-40 flex items-center justify-between px-6 shadow-xs border-b border-slate-100" },
+                React.createElement("div", { className: "flex flex-col" },
+                    React.createElement("div", { className: "flex items-center gap-1 text-[11px] text-slate-500" },
+                        React.createElement("span", null, "\uD648"),
+                        React.createElement("span", { className: "material-symbols-outlined text-[14px]" }, "chevron_right"),
+                        React.createElement("span", { className: "text-[#003d9b] font-bold" }, "WEB-ADMN-COM-010000")),
+                    React.createElement("h1", { className: "text-lg font-bold text-slate-900 leading-tight" }, "\uD1B5\uD569 \uC6B4\uC601 \uB300\uC2DC\uBCF4\uB4DC")),
+                React.createElement("div", { className: "flex items-center gap-2.5" },
+                    React.createElement("select", { value: period, onChange: (e) => setPeriod(e.target.value), className: "bg-slate-100 text-slate-800 text-xs font-semibold px-3 py-2 rounded-lg outline-none cursor-pointer" },
+                        React.createElement("option", { value: "30d" }, "\uCD5C\uADFC 30\uC77C"),
+                        React.createElement("option", { value: "7d" }, "\uCD5C\uADFC 7\uC77C"),
+                        React.createElement("option", { value: "month" }, "\uB2F9\uC6D4 \uC804\uCCB4")),
+                    React.createElement("select", { value: region, onChange: (e) => setRegion(e.target.value), className: "bg-slate-100 text-slate-800 text-xs font-semibold px-3 py-2 rounded-lg outline-none cursor-pointer" },
+                        React.createElement("option", { value: "ALL" }, "\uC804\uCCB4 \uC9C0\uC5ED"),
+                        React.createElement("option", { value: "CAPITAL" }, "\uC218\uB3C4\uAD8C (\uC11C\uC6B8/\uACBD\uAE30/\uC778\uCC9C)"),
+                        React.createElement("option", { value: "YEONGNAM" }, "\uC601\uB0A8\uAD8C"),
+                        React.createElement("option", { value: "HONAM" }, "\uD638\uB0A8/\uCDA9\uCCAD\uAD8C")))),
+            activeMenu === 'SYS_010100' ? (React.createElement("main", { className: "pt-20 px-6 pb-12" },
+                React.createElement(WebAdmnSys010100, null))) : activeMenu === 'SYS_010200' ? (React.createElement("main", { className: "pt-20 px-6 pb-12" },
+                React.createElement(WebAdmnSys010200, null))) : (React.createElement("main", { className: "pt-20 px-6 pb-12 flex flex-col gap-6" },
+                React.createElement("section", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" },
+                    React.createElement("div", { className: "bg-white p-6 rounded-xl shadow-xs border border-slate-100 flex flex-col justify-between" },
+                        React.createElement("div", { className: "flex items-start justify-between" },
+                            React.createElement("div", null,
+                                React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, "\uAE08\uC6D4 \uC2E0\uADDC \uCCAD\uC18C\uC6A9\uC5ED \uB4F1\uB85D"),
+                                React.createElement("div", { className: "flex items-baseline gap-1 mt-1" },
+                                    React.createElement("span", { className: "text-3xl font-bold text-[#003d9b]" }, kpis.newOrderCnt.toLocaleString()),
+                                    React.createElement("span", { className: "text-sm text-slate-500" }, "\uAC74"))),
+                            React.createElement("div", { className: "w-11 h-11 rounded-lg bg-slate-100 flex items-center justify-center text-[#003d9b]" },
+                                React.createElement("span", { className: "material-symbols-outlined text-[24px]" }, "assignment_add")))),
+                    React.createElement("div", { className: "bg-white p-6 rounded-xl shadow-xs border border-slate-100 flex flex-col justify-between" },
+                        React.createElement("div", { className: "flex items-start justify-between" },
+                            React.createElement("div", null,
+                                React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, "\uC2DC\uACF5\uC0AC \uCCAD\uC57D \uC2E0\uCCAD \uAC74\uC218"),
+                                React.createElement("div", { className: "flex items-baseline gap-1 mt-1" },
+                                    React.createElement("span", { className: "text-3xl font-bold text-slate-900" }, kpis.bidApplyCnt.toLocaleString()),
+                                    React.createElement("span", { className: "text-sm text-slate-500" }, "\uAC74"))),
+                            React.createElement("div", { className: "w-11 h-11 rounded-lg bg-teal-50 flex items-center justify-center text-[#006a61]" },
+                                React.createElement("span", { className: "material-symbols-outlined text-[24px]" }, "engineering"))),
+                        React.createElement("div", { className: "mt-3 text-xs font-semibold text-[#006a61]" },
+                            "\uCCAD\uC57D \uC804\uD658\uC728 ",
+                            kpis.bidRate,
+                            "%")),
+                    React.createElement("div", { className: "bg-white p-6 rounded-xl shadow-xs border border-slate-100 flex flex-col justify-between" },
+                        React.createElement("div", { className: "flex items-start justify-between" },
+                            React.createElement("div", null,
+                                React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, "\uCD5C\uC885 \uB9E4\uCE6D \uD655\uC815 \uAC74\uC218"),
+                                React.createElement("div", { className: "flex items-baseline gap-1 mt-1" },
+                                    React.createElement("span", { className: "text-3xl font-bold text-slate-900" }, kpis.finalConfirmedCnt.toLocaleString()),
+                                    React.createElement("span", { className: "text-sm text-slate-500" }, "\uAC74"))),
+                            React.createElement("div", { className: "w-11 h-11 rounded-lg bg-teal-50 flex items-center justify-center text-[#006a61]" },
+                                React.createElement("span", { className: "material-symbols-outlined text-[24px]" }, "verified"))),
+                        React.createElement("div", { className: "mt-3 text-xs font-semibold text-[#006a61]" },
+                            "\uB9E4\uCE6D \uC131\uACF5\uB960 ",
+                            kpis.matchRate,
+                            "%")),
+                    React.createElement("div", { className: "bg-white p-6 rounded-xl shadow-xs border border-slate-100 flex flex-col justify-between" },
+                        React.createElement("div", { className: "flex items-start justify-between" },
+                            React.createElement("div", null,
+                                React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, "\uB204\uC801 \uD50C\uB7AB\uD3FC \uC815\uBCF4 \uC774\uC6A9\uB8CC"),
+                                React.createElement("div", { className: "text-2xl font-extrabold text-[#003d9b] mt-1" },
+                                    "\u20A9",
+                                    kpis.totalFeeAmt.toLocaleString())),
+                            React.createElement("div", { className: "w-11 h-11 rounded-lg bg-blue-50 flex items-center justify-center text-[#003d9b]" },
+                                React.createElement("span", { className: "material-symbols-outlined text-[24px]" }, "payments"))),
+                        React.createElement("div", { className: "mt-3 text-xs text-slate-500" }, "\uAC74\uB2F9 16,500\uC6D0 \uAE30\uC900 \uD569\uC0B0"))),
+                React.createElement("section", { className: "grid grid-cols-1 lg:grid-cols-2 gap-6" },
+                    React.createElement("div", { className: "bg-white p-6 rounded-xl shadow-xs border border-slate-100" },
+                        React.createElement("h2", { className: "text-base font-bold text-slate-900 mb-4" }, "\uC9C0\uC5ED\uBCC4 \uCCAD\uC18C\uC6A9\uC5ED \uB4F1\uB85D \u00B7 \uCCAD\uC57D \u00B7 \uB9E4\uCE6D \uD604\uD669"),
+                        React.createElement("div", { className: "space-y-3" }, regionalStats.length === 0 ? (React.createElement("div", { className: "text-sm text-slate-400 py-8 text-center" }, "\uC870\uD68C\uB41C \uC9C0\uC5ED\uBCC4 \uB370\uC774\uD130\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.")) : (regionalStats.map((r) => (React.createElement("div", { key: r.regionNm, className: "space-y-1" },
+                            React.createElement("div", { className: "flex justify-between text-xs font-semibold text-slate-700" },
+                                React.createElement("span", null, r.regionNm),
+                                React.createElement("span", null,
+                                    "\uB4F1\uB85D ",
+                                    r.regCnt,
+                                    " / \uCCAD\uC57D ",
+                                    r.bidCnt,
+                                    " / \uB9E4\uCE6D ",
+                                    r.matchCnt)),
+                            React.createElement("div", { className: "w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex gap-0.5" },
+                                React.createElement("div", { className: "bg-[#003d9b] h-full", style: { width: `${(r.regCnt / maxBar) * 100}%` } })))))))),
+                    React.createElement("div", { className: "bg-white p-6 rounded-xl shadow-xs border border-slate-100 flex flex-col justify-between" },
+                        React.createElement("div", null,
+                            React.createElement("h2", { className: "text-base font-bold text-slate-900 mb-3" }, "\uC9C0\uC5ED\uBCC4 \u00B7 \uCCAD\uC18C \uC720\uD615\uBCC4 \uC218\uC218\uB8CC \uC870\uD68C"),
+                            React.createElement("table", { className: "w-full text-left text-xs" },
+                                React.createElement("thead", null,
+                                    React.createElement("tr", { className: "bg-slate-50 text-slate-600 font-bold" },
+                                        React.createElement("th", { className: "py-2.5 px-3" }, "\uC9C0\uC5ED\uBA85"),
+                                        React.createElement("th", { className: "py-2.5 px-3 text-right" }, "\uC815\uAE30\uCCAD\uC18C"),
+                                        React.createElement("th", { className: "py-2.5 px-3 text-right" }, "\uC785\uC8FC/\uC774\uC0AC"),
+                                        React.createElement("th", { className: "py-2.5 px-3 text-right" }, "\uACC4\uC808\uAC00\uC804"),
+                                        React.createElement("th", { className: "py-2.5 px-3 text-right" }, "\uD569\uACC4"))),
+                                React.createElement("tbody", null, commissionLedger.length === 0 ? (React.createElement("tr", null,
+                                    React.createElement("td", { colSpan: 5, className: "py-6 text-center text-slate-400" }, "\uC815\uC0B0 \uB0B4\uC5ED\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."))) : (commissionLedger.map((c) => (React.createElement("tr", { key: c.sidoNm, className: "border-t border-slate-100" },
+                                    React.createElement("td", { className: "py-2.5 px-3 font-semibold text-[#003d9b]" }, c.sidoNm),
+                                    React.createElement("td", { className: "py-2.5 px-3 text-right" },
+                                        "\u20A9",
+                                        c.regularFee.toLocaleString()),
+                                    React.createElement("td", { className: "py-2.5 px-3 text-right" },
+                                        "\u20A9",
+                                        c.moveinFee.toLocaleString()),
+                                    React.createElement("td", { className: "py-2.5 px-3 text-right" },
+                                        "\u20A9",
+                                        c.applianceFee.toLocaleString()),
+                                    React.createElement("td", { className: "py-2.5 px-3 text-right font-bold" },
+                                        "\u20A9",
+                                        c.totalFee.toLocaleString())))))))),
+                        React.createElement("div", { className: "mt-4 p-3 bg-teal-50 rounded-xl flex items-center justify-between text-[#006a61]" },
+                            React.createElement("span", { className: "text-sm font-bold" }, "\uC804\uCCB4 \uAD8C\uC5ED \uCD1D \uC815\uC0B0 \uD569\uACC4"),
+                            React.createElement("span", { className: "text-lg font-extrabold" },
+                                "\u20A9",
+                                Number(data?.totalCommissionAmt || 0).toLocaleString())))),
+                React.createElement("section", { className: "bg-white p-6 rounded-xl shadow-xs border border-slate-100 flex flex-col gap-4" },
+                    React.createElement("div", { className: "flex flex-col xl:flex-row xl:items-center justify-between gap-3" },
+                        React.createElement("div", null,
+                            React.createElement("h2", { className: "text-base font-bold text-slate-900" }, "\uCD5C\uADFC \uBC1C\uC8FC \uBC0F \uC2DC\uACF5\uC0AC \uC120\uCC29\uC21C \uB9E4\uCE6D \uC2E4\uC2DC\uAC04 \uD604\uD669"),
+                            React.createElement("p", { className: "text-xs text-slate-500" }, "\uC2E4\uC2DC\uAC04 \uD50C\uB7AB\uD3FC \uC778\uC785 \uCCAD\uC18C\uC758\uB8B0 \uBC0F \uC2DC\uACF5\uC0AC \uCCAD\uC57D/\uCCB4\uACB0 \uB370\uC774\uD130\uC2A4\uD2B8\uB9BC")),
+                        React.createElement("div", { className: "flex flex-wrap items-center gap-2" },
+                            React.createElement("input", { type: "text", value: keyword, onChange: (e) => setKeyword(e.target.value), onKeyDown: (e) => { if (e.key === 'Enter') {
+                                    setPage(1);
+                                    fetchAdminDashboard(1, pageSize, status, keyword, period, region);
+                                } }, placeholder: "\uBC1C\uC8FC\uBC88\uD638, \uC9C0\uC5ED, \uC2DC\uACF5\uC0AC\uBA85 \uAC80\uC0C9", className: "bg-slate-100 text-xs px-3 py-2 rounded-lg outline-none w-56" }),
+                            React.createElement("button", { type: "button", onClick: () => { setPage(1); fetchAdminDashboard(1, pageSize, status, keyword, period, region); }, className: "px-3 py-2 rounded-lg bg-[#003d9b] text-white text-xs font-bold cursor-pointer" }, "\uAC80\uC0C9"),
+                            React.createElement("div", { className: "inline-flex p-1 bg-slate-100 rounded-lg gap-1" }, [
+                                { code: 'ALL', label: '전체' },
+                                { code: 'BID_OPEN', label: '청약모집중' },
+                                { code: 'CNTR_WAIT_FEE', label: '결제대기' },
+                                { code: 'CNTR_FINAL_CONFIRMED', label: '최종확정' },
+                                { code: 'SVC_COMPLETED', label: '시공완료' },
+                            ].map((st) => (React.createElement("button", { key: st.code, type: "button", onClick: () => { setStatus(st.code); setPage(1); }, className: `px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${status === st.code ? 'bg-white text-[#003d9b] shadow-xs' : 'text-slate-600'}` }, st.label)))))),
+                    React.createElement("div", { className: "overflow-x-auto" },
+                        React.createElement("table", { className: "w-full text-left text-xs" },
+                            React.createElement("thead", null,
+                                React.createElement("tr", { className: "bg-slate-50 text-slate-600 font-bold" },
+                                    React.createElement("th", { className: "py-3 px-4" }, "\uBC1C\uC8FC\uBC88\uD638"),
+                                    React.createElement("th", { className: "py-3 px-4" }, "\uC9C0\uC5ED / \uC0C1\uC138\uC8FC\uC18C"),
+                                    React.createElement("th", { className: "py-3 px-4" }, "\uCCAD\uC18C\uC720\uD615"),
+                                    React.createElement("th", { className: "py-3 px-4 text-right" }, "\uD655\uC815\uB300\uAE08"),
+                                    React.createElement("th", { className: "py-3 px-4" }, "\uB9E4\uCE6D \uC2DC\uACF5\uC0AC"),
+                                    React.createElement("th", { className: "py-3 px-4 text-center" }, "\uC9C4\uD589\uC0C1\uD0DC"))),
+                            React.createElement("tbody", null, orders.length === 0 ? (React.createElement("tr", null,
+                                React.createElement("td", { colSpan: 6, className: "py-8 text-center text-slate-400" }, "\uC870\uD68C\uB41C \uBC1C\uC8FC \uB0B4\uC5ED\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."))) : (orders.map((o) => (React.createElement("tr", { key: o.orderNo, className: "border-t border-slate-100 hover:bg-slate-50" },
+                                React.createElement("td", { className: "py-3 px-4 font-mono font-semibold text-[#003d9b]" }, o.orderNo),
+                                React.createElement("td", { className: "py-3 px-4" },
+                                    React.createElement("div", { className: "font-semibold text-slate-900" }, o.roadAddr),
+                                    React.createElement("div", { className: "text-[11px] text-slate-500" }, o.subInfo)),
+                                React.createElement("td", { className: "py-3 px-4" }, o.cleanCatNm),
+                                React.createElement("td", { className: "py-3 px-4 text-right font-bold" },
+                                    "\u20A9",
+                                    o.proposedPrice.toLocaleString()),
+                                React.createElement("td", { className: "py-3 px-4 font-semibold" }, o.serviceUserNm),
+                                React.createElement("td", { className: "py-3 px-4 text-center" },
+                                    React.createElement("span", { className: "px-2.5 py-0.5 rounded-full bg-blue-50 text-[#003d9b] font-semibold" }, o.statusNm))))))))),
+                    React.createElement("div", { className: "flex items-center justify-between pt-2 text-xs text-slate-600" },
+                        React.createElement("div", { className: "flex items-center gap-2" },
+                            React.createElement("span", null, "\uD398\uC774\uC9C0\uB2F9 \uD589 \uC218:"),
+                            React.createElement("select", { value: pageSize, onChange: (e) => { setPageSize(Number(e.target.value)); setPage(1); }, className: "bg-slate-100 px-2 py-1 rounded" },
+                                React.createElement("option", { value: 5 }, "5\uAC1C\uC529 \uBCF4\uAE30"),
+                                React.createElement("option", { value: 10 }, "10\uAC1C\uC529 \uBCF4\uAE30"),
+                                React.createElement("option", { value: 20 }, "20\uAC1C\uC529 \uBCF4\uAE30")),
+                            React.createElement("span", null,
+                                "\uC804\uCCB4 ",
+                                React.createElement("strong", null, pag.totalItems),
+                                " \uAC74")),
+                        React.createElement("div", { className: "flex items-center gap-1" },
+                            React.createElement("button", { type: "button", disabled: pag.currentPage <= 1, onClick: () => { setPage(1); fetchAdminDashboard(1, pageSize, status, keyword, period, region); }, className: "w-8 h-8 rounded hover:bg-slate-100 disabled:opacity-35 font-bold cursor-pointer" }, "|<"),
+                            React.createElement("button", { type: "button", disabled: pag.currentPage <= 1, onClick: () => { const p = pag.currentPage - 1; setPage(p); fetchAdminDashboard(p, pageSize, status, keyword, period, region); }, className: "w-8 h-8 rounded hover:bg-slate-100 disabled:opacity-35 font-bold cursor-pointer" }, "<"),
+                            Array.from({ length: pag.totalPages }, (_, i) => i + 1).slice(0, 5).map((p) => (React.createElement("button", { key: p, type: "button", onClick: () => { setPage(p); fetchAdminDashboard(p, pageSize, status, keyword, period, region); }, className: `w-8 h-8 rounded font-bold cursor-pointer ${p === pag.currentPage ? 'bg-[#003d9b] text-white' : 'hover:bg-slate-100'}` }, p))),
+                            React.createElement("button", { type: "button", disabled: pag.currentPage >= pag.totalPages, onClick: () => { const p = pag.currentPage + 1; setPage(p); fetchAdminDashboard(p, pageSize, status, keyword, period, region); }, className: "w-8 h-8 rounded hover:bg-slate-100 disabled:opacity-35 font-bold cursor-pointer" }, ">"),
+                            React.createElement("button", { type: "button", disabled: pag.currentPage >= pag.totalPages, onClick: () => { setPage(pag.totalPages); fetchAdminDashboard(pag.totalPages, pageSize, status, keyword, period, region); }, className: "w-8 h-8 rounded hover:bg-slate-100 disabled:opacity-35 font-bold cursor-pointer" }, ">|")))))))));
 }
 
 if (typeof window !== 'undefined') {

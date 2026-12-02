@@ -251,3 +251,7 @@
 ## 수정 이력 (2026-11-30)
 - **내용:** 전체 화면 섹션 제목(`section h2`: `18px`) 및 필드 라벨(`section label:not(:has(input[type="checkbox"]))`: `16px`) 전역 타이포그래피 통일
 - **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+## 수정 이력 (2026-12-03) - 실시간 발주 현황 상태 배지 공통코드 한글명 및 크기 통일
+- **내용:** `TB_COM_CODE` (`GRP_CD = 'ORDER_STATUS'`) `LEFT JOIN`으로 `ORDER_STATUS_LABEL`을 조회·출력하고, 배지 너비를 `min-w-[116px]`로 통일.
+- **대상 파일:** `SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010000/route.js`, `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`

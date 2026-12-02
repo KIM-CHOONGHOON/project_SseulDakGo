@@ -35,11 +35,21 @@ const srvcMypPath = path.join(tempBuildDir, 'Service', 'frontend', 'WEB-SRVC-MYP
 if (fs.existsSync(srvcMypPath)) {
   code += fs.readFileSync(srvcMypPath, 'utf8') + '\n';
 }
+const admnSys010100Path = path.join(tempBuildDir, 'Admin', 'frontend', 'WEB-ADMN-SYS-010100', 'index.js');
+if (fs.existsSync(admnSys010100Path)) {
+  code += fs.readFileSync(admnSys010100Path, 'utf8') + '\n';
+}
+const admnSys010200Path = path.join(tempBuildDir, 'Admin', 'frontend', 'WEB-ADMN-SYS-010200', 'index.js');
+if (fs.existsSync(admnSys010200Path)) {
+  code += fs.readFileSync(admnSys010200Path, 'utf8') + '\n';
+}
 code += fs.readFileSync(mainJsPath, 'utf8');
 
 code = code.replace(/import\s+WebClntReq010101Modal\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebSrvcMyp010100\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebSrvcQot020200Modal\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebAdmnSys010100\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebAdmnSys010200\s+from\s+['"][^'"]+['"];?/g, '');
 
 // Replace any import React from 'react' with a single top-level declaration
 code = code.replace(/import\s+React\s*,?\s*\{[^}]+\}\s+from\s+['"]react['"];?/g, '');

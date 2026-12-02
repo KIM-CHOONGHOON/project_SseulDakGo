@@ -6,6 +6,19 @@ import { processWebClntCom010200 } from '../SseulDakGo_Web/Client/backend/api_WE
 import { processWebSrvcStt010000 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_STT_010000/route.js';
 import { processWebSrvcCom010200 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_COM_010200/route.js';
 import { checkScheduleConflict } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js';
+import { processWebAdmnCom010000 } from '../SseulDakGo_Web/Admin/backend/api_WEB_ADMN_COM_010000/route.js';
+import {
+  handleGetAdmnSys010100,
+  handlePostAdmnSys010100,
+  handlePutAdmnSys010100,
+  handleDeleteAdmnSys010100,
+} from '../SseulDakGo_Web/Admin/backend/api_WEB_ADMN_SYS_010100/route.js';
+import {
+  handleGetAdmnSys010200,
+  handlePostAdmnSys010200,
+  handlePutAdmnSys010200,
+  handleDeleteAdmnSys010200,
+} from '../SseulDakGo_Web/Admin/backend/api_WEB_ADMN_SYS_010200/route.js';
 import { handleGetSrvcQot010100, handlePostSrvcQot010100 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js';
 import { processWebClntReq010100 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010100/route.js';
 import { processWebClntReq010101 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010101/route.js';
@@ -626,9 +639,11 @@ app.get('/api/clnt/com/010000', async (req, res) => {
         M.ADDR_TEXT,
         M.PROPOSED_PRICE,
         M.ORDER_STATUS,
+        COALESCE(C.COM_NM, M.ORDER_STATUS) AS ORDER_STATUS_LABEL,
         M.REG_DT
       FROM TB_ORDER_MSTR M
       LEFT JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
+      LEFT JOIN TB_COM_CODE C ON C.GRP_CD = 'ORDER_STATUS' AND C.COM_CD = M.ORDER_STATUS
       ${whereSql}
       ORDER BY M.REG_DT DESC, M.ORDER_NO DESC
       LIMIT ? OFFSET ?
@@ -1624,6 +1639,104 @@ app.get(['/myp_020100', '/myp_020100.html', '/preview/myp_020100', '/preview/myp
 // WEB-SRVC-JOB-020000 시공 파트너 현장 진행 현황 프리뷰 라우트
 app.get(['/job_020000', '/job_020000.html', '/preview/job_020000', '/preview/job_020000.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'job_020000.html'));
+});
+
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.get('/api/admn/com/010000', async (req, res) => {
+  try {
+    const { status, body } = await processWebAdmnCom010000(req.query || {});
+    res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (/api/admn/com/010000):', error);
+    res.status(500).json({ success: false, code: 'ERR_INTERNAL', message: '관리자 대시보드 조회 오류' });
+  }
+});
+
+// [WEB-ADMN-SYS-010100] 관리자 공통 코드 및 계층형 분류 코드 관리
+app.get('/api/admn/sys/010100', async (req, res) => {
+  try {
+    const { status, body } = await handleGetAdmnSys010100(req.query || {});
+    res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (GET /api/admn/sys/010100):', error);
+    res.status(500).json({ success: false, code: 'ERR_INTERNAL', message: '공통 코드 조회 오류' });
+  }
+});
+
+app.post('/api/admn/sys/010100', async (req, res) => {
+  try {
+    const { status, body } = await handlePostAdmnSys010100(req.body || {});
+    res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (POST /api/admn/sys/010100):', error);
+    res.status(500).json({ success: false, code: 'ERR_INTERNAL', message: '공통 코드 등록 오류' });
+  }
+});
+
+app.put('/api/admn/sys/010100', async (req, res) => {
+  try {
+    const { status, body } = await handlePutAdmnSys010100(req.body || {});
+    res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (PUT /api/admn/sys/010100):', error);
+    res.status(500).json({ success: false, code: 'ERR_INTERNAL', message: '공통 코드 수정 오류' });
+  }
+});
+
+app.delete('/api/admn/sys/010100', async (req, res) => {
+  try {
+    const params = { ...(req.query || {}), ...(req.body || {}) };
+    const { status, body } = await handleDeleteAdmnSys010100(params);
+    res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (DELETE /api/admn/sys/010100):', error);
+    res.status(500).json({ success: false, code: 'ERR_INTERNAL', message: '공통 코드 삭제 오류' });
+  }
+});
+
+// [WEB-ADMN-SYS-010200] 시공사 월정액 멤버십 상품 및 알림 정책 관리
+app.get('/api/admn/sys/010200', async (req, res) => {
+  try {
+    const { status, body } = await handleGetAdmnSys010200(req.query || {});
+    res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (GET /api/admn/sys/010200):', error);
+    res.status(500).json({ success: false, code: 'ERR_INTERNAL', message: '멤버십 상품 조회 오류' });
+  }
+});
+
+app.post('/api/admn/sys/010200', async (req, res) => {
+  try {
+    const { status, body } = await handlePostAdmnSys010200(req.body || {});
+    res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (POST /api/admn/sys/010200):', error);
+    res.status(500).json({ success: false, code: 'ERR_INTERNAL', message: '멤버십 상품 등록 오류' });
+  }
+});
+
+app.put('/api/admn/sys/010200', async (req, res) => {
+  try {
+    const { status, body } = await handlePutAdmnSys010200(req.body || {});
+    res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (PUT /api/admn/sys/010200):', error);
+    res.status(500).json({ success: false, code: 'ERR_INTERNAL', message: '멤버십 상품 수정 오류' });
+  }
+});
+
+app.delete('/api/admn/sys/010200', async (req, res) => {
+  try {
+    const params = { ...(req.query || {}), ...(req.body || {}) };
+    const { status, body } = await handleDeleteAdmnSys010200(params);
+    res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (DELETE /api/admn/sys/010200):', error);
+    res.status(500).json({ success: false, code: 'ERR_INTERNAL', message: '멤버십 상품 삭제 오류' });
+  }
 });
 
 // APP-CLNT-MYP-020100 모바일 파트너 자격증 및 경력 등록 프리뷰 라우트

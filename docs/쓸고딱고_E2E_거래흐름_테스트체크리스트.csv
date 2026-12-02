@@ -1,0 +1,7 @@
+단계,주체,프로세스명,화면 ID / API,확인할 DB 테이블 및 상태값,크로스 체크 항목,테스트 결과(Pass/Fail),비고(미개발/수정사항)
+1단계,공통/관리자,기초 마스터 및 테스트 계정 준비,WEB-ADMN-SYS-010100 / 010200,"TB_COM_CODE_GRP, TB_COM_CODE(REGION_CD), TB_SRVC_MEMBERSHIP_PRD","지역코드 및 멤버십 상품(FREE/BASIC/PRO/MASTER) 조회, 고객/시공사 계정 로그인 확인",,
+2단계,이용자(고객),청소요청(발주) 등록,WEB-CLNT-REQ-010100 / 010101,"TB_ORDER_MSTR(ORD_STAT_CD=BID_OPEN), TB_ORDER_DTL",고객 대시보드(내 진행 중인 청소 발주 현황)에 등록 건 즉시 노출 여부 확인,,
+3단계,시공사(파트너),발주 조회 및 청약(입찰) 신청,WEB-SRVC-COM-010000 / WEB-SRVC-QOT-010100,"TB_ORDER_MSTR, TB_ORDER_BID(견적금액/일정충돌체크)",시공사 대시보드에서 BID_OPEN 발주 조회 및 청약 제출 후 고객 화면 청약 건수 반영 확인,,
+4단계,이용자(고객),시공사 선택 및 고객 정보이용료 결제,WEB-CLNT-ORD-010100 / WEB-CLNT-PAY-010100,"TB_ORDER_MSTR(CNTR_WAIT_FEE -> CNTR_WAIT_SVC_FEE), TB_PAY_*",시공사 선택 및 결제 완료 후 시공사 화면에 결제대기/매칭진행 상태 노출 확인,,
+5단계,시공사(파트너),시공사 정보이용료 결제 및 최종 매칭 확정,WEB-SRVC-QOT-020200,"TB_ORDER_MSTR(ORD_STAT_CD=CNTR_FINAL_CONFIRMED), 멤버십 감면율 적용",고객/시공사 양쪽 화면에서 연락처·상세주소 공개 및 확정된 청소 일정 표시 확인,,
+6단계,시공사/이용자/관리자,"시공 진행, 완료 및 정산",시공완료/정산/WEB-ADMN-COM-010000,TB_ORDER_MSTR(SVC_PROGRESS -> SVC_COMPLETED -> SETTL_COMPLETED),"고객(완료된 청소/리뷰), 시공사(정산내역), 관리자 대시보드 KPI 수치 집계 확인",,

@@ -182,15 +182,43 @@ export async function handlePostSrvcQot010100(body = {}) {
   }
 
   let conflictErr = null;
+  let finalTimeSlotType = String(timeSlotType || 'MORNING');
   await executeTransaction(async (conn) => {
     const [targetRows] = await conn.execute(
-      `SELECT M.ORDER_NO, D.CLEAN_LARGE_CD, DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS HOPE_DT,
+      `SELECT M.ORDER_NO, M.ORDER_STATUS, D.ORDER_DTL_NO, D.CLEAN_LARGE_CD, DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS HOPE_DT,
               D.HOPE_CLEAN_TIME, D.CONTRACT_TERM_DAYS, D.CLEAN_DAYS_CONFIG, D.WORK_TIME_SLOT
          FROM TB_ORDER_MSTR M
          LEFT JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
-        WHERE M.ORDER_NO = ? LIMIT 1`,
+        WHERE M.ORDER_NO = ? LIMIT 1 FOR UPDATE`,
       [orderNo]
     );
+    if (!targetRows || targetRows.length === 0) {
+      conflictErr = {
+        status: 404,
+        body: { success: false, code: 'ERR_ORDER_NOT_FOUND', message: '발주 정보를 찾을 수 없습니다.' },
+      };
+      return;
+    }
+    if (targetRows[0].ORDER_STATUS !== 'BID_OPEN') {
+      conflictErr = {
+        status: 409,
+        body: { success: false, code: 'ERR_ALREADY_BIDDED', message: '이미 청약 등록된 정보 입니다.' },
+      };
+      return;
+    }
+
+    const [existingQuotes] = await conn.execute(
+      `SELECT COUNT(*) AS cnt FROM TB_QUOTE_APPLY WHERE ORDER_NO = ? AND APPLY_STAT_CD != 'CANCELLED'`,
+      [orderNo]
+    );
+    if (Number(existingQuotes?.[0]?.cnt || 0) > 0) {
+      conflictErr = {
+        status: 409,
+        body: { success: false, code: 'ERR_ALREADY_BIDDED', message: '이미 청약 등록된 정보 입니다.' },
+      };
+      return;
+    }
+
     if (targetRows && targetRows.length > 0) {
       const conflict = await checkScheduleConflict(
         async (sql, params) => {
@@ -214,19 +242,56 @@ export async function handlePostSrvcQot010100(body = {}) {
       }
     }
 
-    await conn.execute(
-      `INSERT INTO TB_QUOTE_APPLY
-         (ORDER_NO, SERVICE_USER_NO, ASSIGNED_TEAM_NO, TIME_SLOT_TYPE, START_TIME, APPEAL_MSG, APPLY_STAT_CD, REG_DT)
-       VALUES (?, ?, ?, ?, ?, ?, 'APPLIED', NOW())`,
-      [orderNo, serviceUserNo, assignedTeamNo || null, timeSlotType || null, startTime || null, appealMsg]
-    );
+    let resolvedTimeSlotType = String(timeSlotType || '').trim().toUpperCase();
+    if (!resolvedTimeSlotType || resolvedTimeSlotType === 'FLEXIBLE') {
+      const workSlot = String(targetRows[0].WORK_TIME_SLOT || '').trim().toUpperCase();
+      if (workSlot && workSlot !== 'FLEXIBLE') {
+        resolvedTimeSlotType = workSlot;
+      } else {
+        const refTime = String(startTime || targetRows[0].HOPE_CLEAN_TIME || '').trim();
+        const hourMatch = refTime.match(/^(\d{1,2})/);
+        const hour = hourMatch ? Number(hourMatch[1]) : 9;
+        resolvedTimeSlotType = hour >= 12 ? 'AFTERNOON' : 'MORNING';
+      }
+    }
+    finalTimeSlotType = resolvedTimeSlotType;
+
+    const now = new Date();
+    const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+    const randSeq = String(Math.floor(100000 + Math.random() * 900000));
+    const applyNo = `QOT${ymd}${randSeq}`;
+
+    const proposedDate = targetRows[0].HOPE_DT || ymd.replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+    const resolvedStartTime =
+      String(startTime || targetRows[0].HOPE_CLEAN_TIME || '').trim() ||
+      (resolvedTimeSlotType === 'AFTERNOON' ? '14:00:00' : '09:00:00');
+    const resolvedAppealMsg = String(appealMsg || '');
 
     await conn.execute(
+      `INSERT INTO TB_QUOTE_APPLY
+         (APPLY_NO, ORDER_NO, ORDER_DTL_NO, SERVICE_USER_NO, ASSIGNED_TEAM_NO, PROPOSED_DATE, TIME_SLOT_TYPE, START_TIME, WORK_HOURS, APPEAL_MSG, APPLY_STAT_CD, REG_DT, REG_ID, MOD_DT, MOD_ID)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 3, ?, 'APPLIED', NOW(), ?, NOW(), ?)`,
+      [applyNo, orderNo, targetRows[0].ORDER_DTL_NO || 1, serviceUserNo, assignedTeamNo || null, proposedDate, resolvedTimeSlotType, resolvedStartTime, resolvedAppealMsg, serviceUserNo, serviceUserNo]
+    );
+
+    const [updRes] = await conn.execute(
       `UPDATE TB_ORDER_MSTR
           SET ORDER_STATUS = 'BID_APPLIED', MOD_DT = NOW()
         WHERE ORDER_NO = ? AND ORDER_STATUS = 'BID_OPEN'`,
       [orderNo]
     );
+    if (!updRes || updRes.affectedRows === 0) {
+      throw new Error('ERR_ALREADY_BIDDED');
+    }
+  }).catch((err) => {
+    if (err?.message === 'ERR_ALREADY_BIDDED') {
+      conflictErr = {
+        status: 409,
+        body: { success: false, code: 'ERR_ALREADY_BIDDED', message: '이미 청약 등록된 정보 입니다.' },
+      };
+      return;
+    }
+    throw err;
   });
 
   if (conflictErr) return conflictErr;
@@ -237,7 +302,7 @@ export async function handlePostSrvcQot010100(body = {}) {
       success: true,
       screenId: 'WEB-SRVC-QOT-010100',
       message: '청약 신청이 정상 접수되었습니다.',
-      data: { orderNo, serviceUserNo, assignedTeamNo, planWorkTime, quoteStatCd: 'APPLIED' },
+      data: { orderNo, serviceUserNo, assignedTeamNo, planWorkTime: finalTimeSlotType, quoteStatCd: 'APPLIED' },
     },
   };
 }

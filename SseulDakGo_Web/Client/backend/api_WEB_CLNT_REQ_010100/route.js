@@ -405,7 +405,7 @@ export async function processWebClntReq010100(body = {}) {
         validHopeTime,
         effectiveContractTypeCd,
         selectedSrvItems || null,
-        cleanLargeCd === 'REGULAR' ? Number(contractTermDays) || 90 : null,
+        cleanLargeCd === 'REGULAR' ? ([90, 180, 270, 365].includes(Number(contractTermDays)) ? Number(contractTermDays) : 90) : null,
         Number(weekCleanFreq) || 1,
         cleanDaysConfig || null,
         supplyPyeong ? Number(supplyPyeong) : null,

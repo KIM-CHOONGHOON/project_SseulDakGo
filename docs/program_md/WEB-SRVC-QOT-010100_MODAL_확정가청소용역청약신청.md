@@ -85,4 +85,22 @@
   - `GET /api/srvc/qot/010100`: `orderSummary.cleanLargeCd`, `workTimeSlot` 반환 추가.
   - `POST /api/srvc/qot/010100`: `timeSlotType` 수신 및 `TB_QUOTE_APPLY.TIME_SLOT_TYPE` 저장, `checkScheduleConflict`에서 `COALESCE(Q.TIME_SLOT_TYPE, D.WORK_TIME_SLOT)` 기준 중복 검증.
   - 프론트엔드(`WebSrvcQot010100Body`): `REGULAR + FLEXIBLE`일 때만 `오전/오후` 선택 버튼 노출, 그 외 읽기 전용.
+- **대상 파일:** `SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT-010100/route.js`, `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+## 수정 이력 (2026-12-02) - 선착순 1개사 단독 청약 차단(ERR_ALREADY_BIDDED)
+- **내용:**
+  - `POST /api/srvc/qot/010100` 트랜잭션(`executeTransaction`) 내에서 `SELECT M.ORDER_NO, M.ORDER_STATUS ... FROM TB_ORDER_MSTR M ... WHERE M.ORDER_NO = ? LIMIT 1 FOR UPDATE`로 행 잠금을 수행한다.
+  - `ORDER_STATUS !== 'BID_OPEN'`이거나 `TB_QUOTE_APPLY`에 이미 유효 청약(`APPLY_STAT_CD != 'CANCELLED'`)이 존재하는 경우, 또는 `UPDATE TB_ORDER_MSTR SET ORDER_STATUS = 'BID_APPLIED' WHERE ORDER_NO = ? AND ORDER_STATUS = 'BID_OPEN'`의 `affectedRows === 0`인 경우 즉시 `409 Conflict` (`code: 'ERR_ALREADY_BIDDED'`, `message: '이미 청약 등록된 정보 입니다.'`)를 반환한다.
+  - 프론트엔드(`WebSrvcQot010100Body`)에서 `409` 응답 수신 시 `"이미 청약 등록된 정보 입니다."` 안내 문구를 출력하고 모달 닫기 시 부모 목록을 갱신한다.
 - **대상 파일:** `SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js`, `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
+
+## 수정 이력 (2026-12-02) - `TIME_SLOT_TYPE` NOT NULL 보정 및 5개 항목 통합 파란색 카드 적용
+- **내용:**
+  - `POST /api/srvc/qot/010100`: `TB_QUOTE_APPLY.TIME_SLOT_TYPE`에 `null`이 들어가지 않도록 요청값 → `WORK_TIME_SLOT` → 시작 시각(`12시 미만 MORNING / 이상 AFTERNOON`) 순으로 기본값을 자동 산출하도록 보정.
+  - `WebSrvcQot010100Body`: `"2. 청소 시작 시간"` 섹션에 5개 항목(`청소 요청 유형`, `서비스 기본 주소`, `희망 시공 시작일`, `청소 시작 시간`, `용역비용 (수정 불가)`)을 하나의 묶음 카드로 통합하고 파란색 외곽선(`border-2 border-[#003d9b]`) 적용.
+
+- **청소 시작 시간 UI 통일 (2026-12-02 추가)**: 모든 청소 유형(`REGULAR`, `MOVE_IN`, `APPLIANCE`)에 대해 `[오전]`/`[오후]` 버튼 공통 렌더링 (`FLEXIBLE` 시 선택 가능·기본값 `오전`, `MORNING`/`AFTERNOON` 시 해당 버튼 옅은 파란색 바탕 + `disabled`).
+- **UI 보완 (2026-12-03)**: `"1. 투입 전담 팀 선택"` 섹션 파란색 외곽선(`border-2 border-[#003d9b]`) 적용 및 `"2. 청소 시작 시간"` 버튼 하단에 1:1 챗방 상의 안내 문구(붉은색 굵은 글씨) 추가.
+- **UI 정렬 보완 (2026-12-03)**: `"용역비용 (수정 불가)"` 박스 상단 정렬(`justify-start`)로 `"청소 시작 시간"`과 높이 통일 및 1:1 채팅방 안내 문구 1줄(`whitespace-nowrap`) 출력 적용.
+- **외곽선 통일 (2026-12-03)**: 1·2·3번 섹션 카드 및 내부 모든 입력·조회 박스에 파란색 외곽선(`border-[#003d9b]`) 적용.
+- **필수 컬럼 보완 (2026-12-03)**: `TB_QUOTE_APPLY` `INSERT` 시 `START_TIME`(`09:00:00`/`14:00:00` 기본값), `WORK_HOURS`(`3`), `REG_ID`(`serviceUserNo`), `MOD_ID`(`serviceUserNo`), `MOD_DT`(`NOW()`) 보완.
