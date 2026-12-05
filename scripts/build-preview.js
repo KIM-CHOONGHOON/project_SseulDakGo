@@ -43,6 +43,26 @@ const admnSys010200Path = path.join(tempBuildDir, 'Admin', 'frontend', 'WEB-ADMN
 if (fs.existsSync(admnSys010200Path)) {
   code += fs.readFileSync(admnSys010200Path, 'utf8') + '\n';
 }
+const srvcMyp020102Path = path.join(tempBuildDir, 'Service', 'frontend', 'WEB-SRVC-MYP-020102', 'index.js');
+if (fs.existsSync(srvcMyp020102Path)) {
+  code += fs.readFileSync(srvcMyp020102Path, 'utf8') + '\n';
+}
+const srvcMyp020103Path = path.join(tempBuildDir, 'Service', 'frontend', 'WEB-SRVC-MYP-020103', 'index.js');
+if (fs.existsSync(srvcMyp020103Path)) {
+  code += fs.readFileSync(srvcMyp020103Path, 'utf8') + '\n';
+}
+const srvcMyp020104Path = path.join(tempBuildDir, 'Service', 'frontend', 'WEB-SRVC-MYP-020104', 'index.js');
+if (fs.existsSync(srvcMyp020104Path)) {
+  code += fs.readFileSync(srvcMyp020104Path, 'utf8') + '\n';
+}
+const clntMyp010101Path = path.join(tempBuildDir, 'Client', 'frontend', 'WEB-CLNT-MYP-010101', 'index.js');
+if (fs.existsSync(clntMyp010101Path)) {
+  code += fs.readFileSync(clntMyp010101Path, 'utf8') + '\n';
+}
+const clntCom010202Path = path.join(tempBuildDir, 'Client', 'frontend', 'WEB-CLNT-COM-010202', 'index.js');
+if (fs.existsSync(clntCom010202Path)) {
+  code += fs.readFileSync(clntCom010202Path, 'utf8') + '\n';
+}
 code += fs.readFileSync(mainJsPath, 'utf8');
 
 code = code.replace(/import\s+WebClntReq010101Modal\s+from\s+['"][^'"]+['"];?/g, '');
@@ -50,6 +70,11 @@ code = code.replace(/import\s+WebSrvcMyp010100\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebSrvcQot020200Modal\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebAdmnSys010100\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebAdmnSys010200\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebSrvcMyp020102Modal\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebSrvcMyp020103Modal\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebSrvcMyp020104Modal\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebClntMyp010101Modal\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebClntCom010202Modal\s+from\s+['"][^'"]+['"];?/g, '');
 
 // Replace any import React from 'react' with a single top-level declaration
 code = code.replace(/import\s+React\s*,?\s*\{[^}]+\}\s+from\s+['"]react['"];?/g, '');

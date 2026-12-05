@@ -3,6 +3,11 @@ import WebClntReq010101Modal from '../WEB-CLNT-REQ-010101/index.jsx';
 import WebSrvcMyp010100 from '../../../Service/frontend/WEB-SRVC-MYP-010100/index.jsx';
 import WebAdmnSys010100 from '../../../Admin/frontend/WEB-ADMN-SYS-010100/index.jsx';
 import WebAdmnSys010200 from '../../../Admin/frontend/WEB-ADMN-SYS-010200/index.jsx';
+import WebSrvcMyp020102Modal from '../../../Service/frontend/WEB-SRVC-MYP-020102/index.jsx';
+import WebSrvcMyp020103Modal from '../../../Service/frontend/WEB-SRVC-MYP-020103/index.jsx';
+import WebSrvcMyp020104Modal from '../../../Service/frontend/WEB-SRVC-MYP-020104/index.jsx';
+import WebClntMyp010101Modal from '../WEB-CLNT-MYP-010101/index.jsx';
+import WebClntCom010202Modal from '../WEB-CLNT-COM-010202/index.jsx';
 
 /**
  * ============================================================================
@@ -5372,6 +5377,7 @@ export function WebClntAth010200201({
   const defaultUserNo = isPartnerUser ? 'S20261100001' : 'C20261100001';
   const defaultUserNm = isPartnerUser ? '공간다원' : '고객';
 
+  const [isClientLogoModalOpen, setIsClientLogoModalOpen] = useState(false);
   const [profile, setProfile] = useState({
     userNo: userInfo?.userNo || userInfo?.USER_NO || defaultUserNo,
     userNm: userInfo?.userNm || userInfo?.USER_NM || defaultUserNm,
@@ -6914,10 +6920,14 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
     fetch(`/api/srvc/myp/020100?userNo=${encodeURIComponent(uNo)}`)
       .then((res) => res.json())
       .then((json) => {
+        if (json?.success && Array.isArray(json.cleanServiceTypes)) {
+          setCleanServiceTypes(json.cleanServiceTypes);
+        }
         if (json?.success && Array.isArray(json.certs)) {
           setCerts(
             json.certs.map((c, idx) => ({
               id: c.CERT_SEQ || idx + 1,
+              certSeq: c.CERT_SEQ || null,
               name: c.CERT_NM || '',
               org: c.ISSUER_ORG || '',
               cat: c.SERVICE_CAT || '공통',
@@ -8376,20 +8386,20 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
           </div>
         </section>
 
-        {/* Section 4: 통합 시공·청약 공정 관리 */}
-        <section
-          className="bg-surface-container-lowest border-2 border-blue-500 rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md"
-          id="section-quote-process"
-        >
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-space-md pb-space-xs border-b border-surface-container-high/60">
-            <div className="flex items-center gap-space-xs">
-              <div className="w-2.5 h-6 bg-primary rounded-full" />
-              <div>
-                <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">통합 시공·청약 공정 관리</h2>
-                <p className="font-body-sm text-body-sm text-on-surface-variant">청약 접수부터 데이터 이용료 결제, 현장 시공 사진 등록까지 실시간 진행 단계를 관리합니다.</p>
-              </div>
+        {/* Section 4: 1. 통합 시공·청약 공정 관리 */}
+        <div id="section-quote-process" style={{ scrollMarginTop: '110px' }} className="flex flex-col gap-space-xs">
+          <div className="flex items-center gap-space-xs px-1">
+            <div className="w-2.5 h-6 bg-primary rounded-full" />
+            <div>
+              <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">1. 통합 시공·청약 공정 관리</h2>
+              <p className="font-body-sm text-body-sm text-on-surface-variant">청약 접수부터 데이터 이용료 결제, 현장 시공 사진 등록까지 실시간 진행 단계를 관리합니다.</p>
             </div>
-            <div className="flex items-center gap-2 self-start md:self-auto flex-wrap" role="tablist">
+          </div>
+          <section
+            className="bg-surface-container-lowest border-2 border-blue-500 rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md"
+          >
+            <div className="flex flex-col md:flex-row md:items-center justify-end gap-space-md pb-space-xs border-b border-surface-container-high/60">
+              <div className="flex items-center gap-2 self-start md:self-auto flex-wrap" role="tablist">
               {[
                 { id: 'waiting-bid', icon: 'assignment_late', label: '청약대기', count: tabCounts.waitingBid },
                 { id: 'waiting-payment', icon: 'credit_card', label: '결제대기', count: tabCounts.waitingPayment },
@@ -8547,18 +8557,20 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
           </div>
         </section>
 
-        {/* Section 5: 내 활동 내역 */}
-        <section
-          className="bg-surface-container-lowest border-2 border-blue-500 rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md"
-          id="section-activity-history"
-        >
-          <div className="flex items-center gap-space-xs">
+        </div>
+
+        {/* Section 5: 2. 내 활동 내역 */}
+        <div id="section-activity-history" style={{ scrollMarginTop: '110px' }} className="flex flex-col gap-space-xs">
+          <div className="flex items-center gap-space-xs px-1">
             <div className="w-2.5 h-6 bg-primary rounded-full" />
             <div>
-              <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">내 활동 내역</h2>
+              <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">2. 내 활동 내역</h2>
               <p className="font-body-sm text-body-sm text-on-surface-variant">조회 기간내 나의 활동 내역을 조회</p>
             </div>
           </div>
+          <section
+            className="bg-surface-container-lowest border-2 border-blue-500 rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md"
+          >
 
           <div className="bg-surface-container-lowest border-2 border-blue-500 rounded-2xl p-4 shadow-sm flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
             <div className="flex flex-col lg:flex-row items-start lg:items-center gap-3 flex-wrap flex-1">
@@ -8685,6 +8697,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
             <PaginationBar page={actPage} totalPages={actTotalPages} onPageChange={(p) => setActPage(p)} />
           </div>
         </section>
+        </div>
 
         {/* Section 6: Partner Operating Rules & Platform Trust Strip */}
         <section className="bg-secondary-fixed/30 rounded-xl p-space-lg flex flex-col md:flex-row items-stretch md:items-center justify-between gap-space-lg">
@@ -8752,12 +8765,25 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
   const [keyword, setKeyword] = useState('');
   const [certs, setCerts] = useState([]);
   const [cleanServiceTypes, setCleanServiceTypes] = useState([]);
+  const [isCertSearchOpen, setIsCertSearchOpen] = useState(false);
+  const [editingCertId, setEditingCertId] = useState(null);
+  const [editingCert, setEditingCert] = useState(null);
+  const [isCertEditModalOpen, setIsCertEditModalOpen] = useState(false);
+  const [deletingCert, setDeletingCert] = useState(null);
+  const [isCertDeleteModalOpen, setIsCertDeleteModalOpen] = useState(false);
+  const [deletedCertSeqs, setDeletedCertSeqs] = useState([]);
   const [isOcrModalOpen, setIsOcrModalOpen] = useState(false);
   const [showEmptyBizModal, setShowEmptyBizModal] = useState(!bizNo || !bizName);
   const [certPage, setCertPage] = useState(1);
   const pageSize = 5;
   const totalCertPages = Math.max(1, Math.ceil(certs.length / pageSize));
   const pagedCerts = certs.slice((certPage - 1) * pageSize, certPage * pageSize);
+
+  useEffect(() => {
+    if (certPage > totalCertPages) {
+      setCertPage(totalCertPages);
+    }
+  }, [certPage, totalCertPages]);
   const [toastMsg, setToastMsg] = useState('');
 
   useEffect(() => {
@@ -8775,10 +8801,14 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
     fetch(`/api/srvc/myp/020100?userNo=${encodeURIComponent(uNo)}`)
       .then((res) => res.json())
       .then((json) => {
+        if (json?.success && Array.isArray(json.cleanServiceTypes)) {
+          setCleanServiceTypes(json.cleanServiceTypes);
+        }
         if (json?.success && Array.isArray(json.certs)) {
           setCerts(
             json.certs.map((c, idx) => ({
               id: c.CERT_SEQ || idx + 1,
+              certSeq: c.CERT_SEQ || null,
               name: c.CERT_NM || '',
               org: c.ISSUER_ORG || '',
               cat: c.SERVICE_CAT || '공통',
@@ -8816,7 +8846,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">사업자등록 및 자격증·수료증 등록</h1>
               <p className="text-sm text-slate-500 mt-2 leading-relaxed max-w-2xl">
-                국세청 진위확인, 홈택스 PDF OCR 자동 파싱 및 표준 자격·수료 항목 검색/등록(최대 5건)을 원스톱으로 처리합니다.
+                국세청 진위확인, 홈택스 PDF OCR 자동 파싱 및 표준 자격·수료 항목 검색/등록을 원스톱으로 처리합니다.
               </p>
             </div>
             <div className="flex flex-col sm:items-end gap-2 shrink-0 relative z-10">
@@ -8932,7 +8962,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80 text-sm">
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">문서 구분 (CERT_DOC_TYPE)</label>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">문서 구분</label>
                 <select value={docType} onChange={(e) => setDocType(e.target.value)} className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700">
                   <option value="ALL">전체 구분 (전체 문서)</option>
                   <option value="LICENSE">국가/민간 자격증</option>
@@ -8954,12 +8984,49 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                 <input type="text" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="예: 방역소독, 가전관리" className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800" />
               </div>
               <div className="flex items-end">
-                <button type="button" onClick={() => showToast('표준 자격 항목 검색을 완료했습니다.')} className="w-full bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-lg px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
-                  <span className="material-symbols-outlined text-base">search</span>
-                  항목 검색
-                </button>
+                <div className="flex flex-col gap-1.5 w-full">
+                  <button type="button" onClick={() => setIsCertSearchOpen(true)} className="w-full bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-lg px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                    <span className="material-symbols-outlined text-base">search</span>
+                    자격/수료증 검색
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nm = String(keyword || '').trim();
+                      if (!nm) { showToast('자격·수료증 명칭을 입력하거나 검색해 주세요.'); return; }
+                      const catVal = docType === 'ALL' ? 'LICENSE' : docType;
+                      if (editingCertId) {
+                        setCerts((prev) => prev.map((x) => (x.id === editingCertId ? { ...x, name: nm, cat: catVal } : x)));
+                        setEditingCertId(null);
+                        setKeyword('');
+                        showToast('[WEB-SRVC-MYP-020103] 자격·수료증 변경이 목록에 반영되었습니다.');
+                      } else {
+                        if (certs.some((x) => x.name === nm && x.cat === catVal)) { showToast('이미 목록에 추가된 자격·수료 항목입니다.'); return; }
+                        setCerts((prev) => [...prev, { id: Date.now(), certSeq: null, name: nm, org: '', cat: catVal, serviceCat: serviceCat === 'ALL' ? 'APPLIANCE' : serviceCat, catCls: 'bg-blue-50 text-blue-700 border-blue-100', level: '1급', date: '', certNo: '', status: '심사대기', statusCls: 'bg-amber-50 text-amber-700 border-amber-200', dotCls: 'bg-amber-500', icon: 'verified', iconBg: 'bg-blue-50 text-blue-600 border-blue-100' }]);
+                        setKeyword('');
+                        showToast('자격·수료증 목록에 추가되었습니다. 하단 [내 정보 저장]을 눌러주세요.');
+                      }
+                    }}
+                    className="w-full bg-[#003d9b] hover:bg-[#002e7a] text-white rounded-lg px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-base">{editingCertId ? 'edit' : 'add'}</span>
+                    {editingCertId ? '자격/수료증 변경 반영' : '자격/수료증 추가'}
+                  </button>
+                </div>
               </div>
             </div>
+            <WebSrvcMyp020102Modal
+              isOpen={isCertSearchOpen}
+              onClose={() => setIsCertSearchOpen(false)}
+              registeredCount={certs.length}
+              onSelectItem={(item) => {
+                if (!item) return;
+                if (item.attrVal1) setDocType(item.attrVal1);
+                if (item.parentComCd) setServiceCat(item.parentComCd);
+                if (item.comNm) setKeyword(item.comNm);
+                showToast(`[${item.comNm || '직접 입력'}] 항목이 자동 바인딩되었습니다.`);
+              }}
+            />
 
             {/* 등록 자격·수료증 목록 */}
             <div className="bg-slate-50/80 rounded-xl p-4 border border-slate-200/70">
@@ -8970,7 +9037,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                   </span>
                   <span className="text-[11px] font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">({certs.length}건 등록됨)</span>
                 </div>
-                <span className="text-xs text-slate-500 font-medium">잔여 <strong className="text-blue-600 font-bold">{Math.max(0, 5 - certs.length)}건</strong> 추가 가능</span>
+                <span className="text-xs text-slate-500 font-medium">갯수 제한 없이 등록 가능 (페이지당 5건)</span>
               </div>
               <div className="flex flex-col gap-2.5">
                 {pagedCerts.map((c) => (
@@ -8994,7 +9061,25 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                       <button type="button" onClick={() => showToast(`${c.name} 증빙 사진을 확인합니다.`)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
                         <span className="material-symbols-outlined text-sm text-slate-500">image</span>자격증사진
                       </button>
-                      <button type="button" onClick={() => setCerts((prev) => prev.filter((x) => x.id !== c.id))} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCert(c);
+                          setIsCertEditModalOpen(true);
+                          showToast('[WEB-SRVC-MYP-020103] 자격·수료증 변경 모드입니다.');
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-semibold text-blue-700 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-sm">edit</span>변경
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeletingCert(c);
+                          setIsCertDeleteModalOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer"
+                      >
                         <span className="material-symbols-outlined text-sm">delete</span>삭제
                       </button>
                     </div>
@@ -9002,24 +9087,41 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                 ))}
               </div>
 
-              {/* 페이지네이션 (페이지당 최대 5건) */}
-              <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-200/70">
-                <span className="text-xs text-slate-500">
-                  총 <strong className="text-slate-800">{certs.length}</strong>건 (페이지 {certPage}/{totalCertPages})
-                </span>
-                <nav aria-label="자격·수료증 목록 페이지 이동" className="inline-flex items-center gap-1 rounded-xl bg-white p-1 border border-slate-200 shadow-2xs">
-                  <button type="button" disabled={certPage === 1} onClick={() => setCertPage(1)} title="맨앞페이지" className="h-7 px-2 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 disabled:text-slate-400 disabled:opacity-50 text-xs font-bold cursor-pointer">&lt;&lt;</button>
-                  <button type="button" disabled={certPage === 1} onClick={() => setCertPage((p) => Math.max(1, p - 1))} title="전페이지" className="h-7 px-2 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 disabled:text-slate-400 disabled:opacity-50 text-xs font-bold cursor-pointer">&lt;</button>
-                  {Array.from({ length: totalCertPages }, (_, i) => i + 1).map((p) => (
-                    <button key={p} type="button" onClick={() => setCertPage(p)} className={`h-7 min-w-[28px] px-2 inline-flex items-center justify-center rounded-lg text-xs font-bold cursor-pointer ${certPage === p ? 'bg-[#0284c7] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}>
-                      {p}
-                    </button>
-                  ))}
-                  <button type="button" disabled={certPage === totalCertPages} onClick={() => setCertPage((p) => Math.min(totalCertPages, p + 1))} title="다음페이지" className="h-7 px-2 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 disabled:text-slate-400 disabled:opacity-50 text-xs font-bold cursor-pointer">&gt;</button>
-                  <button type="button" disabled={certPage === totalCertPages} onClick={() => setCertPage(totalCertPages)} title="맨뒤페이지" className="h-7 px-2 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 disabled:text-slate-400 disabled:opacity-50 text-xs font-bold cursor-pointer">&gt;&gt;</button>
-                </nav>
+              {/* 페이지네이션 (페이지당 5건, 우측 정렬) */}
+              <div className="flex items-center justify-end pt-3 mt-3 border-t border-slate-200/70">
+                <PaginationBar page={certPage} totalPages={totalCertPages} onPageChange={(p) => setCertPage(p)} />
               </div>
             </div>
+
+            <WebSrvcMyp020103Modal
+              isOpen={isCertEditModalOpen}
+              onClose={() => {
+                setIsCertEditModalOpen(false);
+                setEditingCert(null);
+              }}
+              cert={editingCert}
+              onSave={(updatedCert) => {
+                setCerts((prev) => prev.map((x) => (x.id === updatedCert.id ? { ...x, ...updatedCert } : x)));
+                showToast('[WEB-SRVC-MYP-020103] 자격·수료증 변경 내용이 목록에 반영되었습니다.');
+              }}
+              onOpenSearchModal={() => setIsCertSearchOpen(true)}
+            />
+
+            <WebSrvcMyp020104Modal
+              isOpen={isCertDeleteModalOpen}
+              onClose={() => {
+                setIsCertDeleteModalOpen(false);
+                setDeletingCert(null);
+              }}
+              cert={deletingCert}
+              onConfirmDelete={(targetCert) => {
+                if (!targetCert) return;
+                setCerts((prev) => prev.filter((x) => x.id !== targetCert.id));
+                if (targetCert.certSeq) setDeletedCertSeqs((prev) => [...prev, targetCert.certSeq]);
+                if (editingCertId === targetCert.id) setEditingCertId(null);
+                showToast("[WEB-SRVC-MYP-020104] 자격·수료증이 목록에서 제거되었습니다. '내 정보 저장' 시 최종 삭제 반영됩니다.");
+              }}
+            />
 
             {/* 하단 저장 및 돌아가기 */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100">
@@ -9052,6 +9154,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                             bizNo,
                             cleanServiceTypes,
                             certs,
+                            deletedCertSeqs,
                           }),
                         });
                         const json = await res.json();
@@ -9690,8 +9793,8 @@ function WebSrvcCom010002Header({ userInfo, partnerHeaderProfile, onNavigate, on
             {userInfo?.USER_ROLE_CD === 'S' && (
               <button type="button" onClick={() => onNavigate?.('WEB-SRVC-COM-010000')} className="px-3 py-2 rounded-xl text-sm font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition-colors cursor-pointer">홈</button>
             )}
-            <button type="button" onClick={() => { onNavigate?.('WEB-SRVC-COM-010000'); setTimeout(() => Array.from(document.querySelectorAll('h2,h3')).find((el) => el.textContent?.includes('통합 시공·청약 공정 관리'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">통합 시공·청약 공정 관리</button>
-            <button type="button" onClick={() => { onNavigate?.('WEB-SRVC-COM-010000'); setTimeout(() => Array.from(document.querySelectorAll('h2,h3')).find((el) => el.textContent?.includes('내 활동 내역'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">내 활동 내역</button>
+            <button type="button" onClick={() => { onNavigate?.('WEB-SRVC-COM-010000'); setTimeout(() => document.getElementById('section-quote-process')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">통합 시공·청약 공정 관리</button>
+            <button type="button" onClick={() => { onNavigate?.('WEB-SRVC-COM-010000'); setTimeout(() => document.getElementById('section-activity-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">내 활동 내역</button>
             <button type="button" onClick={() => onNavigate?.('WEB-SRVC-STT-010000')} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">내 활동 통계</button>
             <button type="button" onClick={() => onNavigate?.('WEB-SRVC-MYP-020100')} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">내 정보 관리</button>
             <button type="button" onClick={() => onNavigate?.('WEB-SRVC-MYP-020200')} className="px-3 py-2 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors cursor-pointer">직원/팀 관리</button>
@@ -9746,6 +9849,7 @@ function HeaderMemberBox({ userInfo, partnerHeaderProfile, onLogout }) {
 }
 
 function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
+  const [isClientLogoModalOpen, setIsClientLogoModalOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState('2025.11.01');
   const [dateTo, setDateTo] = useState(() => {
     const d = new Date();
@@ -9806,28 +9910,61 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
         <div className="w-full max-w-[1440px] mx-auto px-6 py-6 flex flex-col gap-6">
           <section className="bg-white rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden border-2 border-blue-800">
             <div className="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-sky-100/50 blur-3xl pointer-events-none" />
-            <div className="flex flex-col gap-4 z-10">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center bg-sky-50 text-blue-800 font-mono text-[11px] font-extrabold px-2.5 py-0.5 rounded-md tracking-wider border border-sky-200">
-                  WEB-CLNT-COM-010200 · CLIENT DASHBOARD
-                </span>
-                <span className="inline-flex items-center gap-1.5 bg-teal-50 text-teal-700 text-[11px] font-bold px-2 py-0.5 rounded-md border border-teal-200/70">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-500 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-600" />
-                  </span>
-                  실시간 청약 매칭 활성화
-                </span>
+            <div className="flex items-start gap-5 z-10">
+              {/* 고객 대표 사진 / 회사 로고 박스 + 로고변경 버튼 */}
+              <div className="flex flex-col items-center gap-2 p-2.5 rounded-2xl border-2 border-[#3b82f6] bg-white shrink-0">
+                <div className="w-20 h-20 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden">
+                  {profile?.logoUrl || userInfo?.PROFILE_IMG_URL ? (
+                    <img
+                      src={profile?.logoUrl || userInfo?.PROFILE_IMG_URL}
+                      alt="대표 사진 / 회사 로고"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="material-symbols-outlined text-3xl text-slate-400">person</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsClientLogoModalOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-400 bg-white hover:bg-rose-50 text-slate-800 text-[11px] font-bold transition cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[14px]">photo_camera</span>
+                  로고변경
+                </button>
               </div>
-              <div className="flex flex-col">
-                <h1 className="text-2xl sm:text-[28px] text-slate-900 font-black tracking-tight mt-1">
-                  {profile.userNm} 고객님, 환영합니다!
-                </h1>
-                <p className="text-sm text-slate-600 mt-1.5 max-w-4xl leading-relaxed">
-                  고객님이 직접 정한 요금 그대로! 흥정·역경매 없는 1:1 단독 선착순 매칭으로 정기청소·입주이사청소·계절가전 분해케어를 간편하게 발주하고 실시간 진행 현황을 확인하세요.
-                </p>
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center bg-sky-50 text-blue-800 font-mono text-[11px] font-extrabold px-2.5 py-0.5 rounded-md tracking-wider border border-sky-200">
+                    WEB-CLNT-COM-010200 · CLIENT DASHBOARD
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 bg-teal-50 text-teal-700 text-[11px] font-bold px-2 py-0.5 rounded-md border border-teal-200/70">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-500 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-600" />
+                    </span>
+                    실시간 청약 매칭 활성화
+                  </span>
+                </div>
+                <div className="flex flex-col">
+                  <h1 className="text-2xl sm:text-[28px] text-slate-900 font-black tracking-tight mt-1">
+                    {profile.userNm} 고객님, 환영합니다!
+                  </h1>
+                  <p className="text-sm text-slate-600 mt-1.5 max-w-4xl leading-relaxed">
+                    고객님이 직접 정한 요금 그대로! 흥정·역경매 없는 1:1 단독 선착순 매칭으로 정기청소·입주이사청소·계절가전 분해케어를 간편하게 발주하고 실시간 진행 현황을 확인하세요.
+                  </p>
+                </div>
               </div>
             </div>
+            <WebClntCom010202Modal
+              isOpen={isClientLogoModalOpen}
+              onClose={() => setIsClientLogoModalOpen(false)}
+              userNo={userInfo?.USER_NO || 'C20261100001'}
+              currentLogoUrl={profile?.logoUrl || userInfo?.PROFILE_IMG_URL || ''}
+              onLogoUpdated={(newUrl) => {
+                setProfile((prev) => ({ ...prev, logoUrl: newUrl }));
+              }}
+            />
             <img
               src="/storage/sseuldakgo/logo/청소기_쓸고딱고.jpg"
               alt="쓸고닦고"
@@ -10816,6 +10953,18 @@ export default function WebClntCom010000({ onNavigate }) {
       </span>
     );
   };
+
+  // 이용자 내 정보 관리 모달 (WEB-CLNT-MYP-010101)
+  if (activeNavPath === 'WEB-CLNT-MYP-010100') {
+    return (
+      <WebClntMyp010101Modal
+        isOpen={true}
+        onClose={() => setActiveNavPath('home')}
+        userInfo={userInfo}
+        onOpenWithdraw={() => setActiveNavPath('WEB-CLNT-MYP-010200')}
+      />
+    );
+  }
 
   // 시공사 내정보 및 서비스 지역 관리 (WEB-SRVC-MYP-010100) 화면 전환
   if (activeNavPath === 'WEB-SRVC-MYP-010100') {

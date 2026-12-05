@@ -19,6 +19,15 @@ import {
   handlePutAdmnSys010200,
   handleDeleteAdmnSys010200,
 } from '../SseulDakGo_Web/Admin/backend/api_WEB_ADMN_SYS_010200/route.js';
+import { handleGetSrvcMyp020102 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_MYP_020102/route.js';
+import { handleGetSrvcMyp020103 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_MYP_020103/route.js';
+import { handleDeleteSrvcMyp020104 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_MYP_020104/route.js';
+import { handleClntMyp010101 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_MYP_010101/route.js';
+import {
+  handleGetClientLogo,
+  handleUploadClientLogo,
+  handleResetClientLogo,
+} from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010202/route.js';
 import { handleGetSrvcQot010100, handlePostSrvcQot010100 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js';
 import { processWebClntReq010100 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010100/route.js';
 import { processWebClntReq010101 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010101/route.js';
@@ -1228,6 +1237,12 @@ app.get('/api/srvc/myp/020100', async (req, res) => {
     } catch {
       rows = [];
     }
+    const SPECIALTY_LABEL_MAP = {
+      REGULAR: '정기청소',
+      MOVE_IN: '입주청소',
+      MOVEOUT: '입주청소',
+      APPLIANCE: '계절가전 청소',
+    };
     let cleanServiceTypes = [];
     try {
       const specRows = await executeQuery(
@@ -1235,7 +1250,7 @@ app.get('/api/srvc/myp/020100', async (req, res) => {
         [userNo]
       );
       if (specRows && specRows.length > 0) {
-        cleanServiceTypes = specRows.map((r) => r.SPECIALTY_CD).filter(Boolean);
+        cleanServiceTypes = specRows.map((r) => SPECIALTY_LABEL_MAP[r.SPECIALTY_CD] || r.SPECIALTY_CD).filter(Boolean);
       } else {
         const docRows = await executeQuery(
           `SELECT CLEAN_SERVICE_TYPES, REGULAR_YN, MOVEOUT_YN, APPLIANCE_YN FROM TB_SERVICE_DOC WHERE USER_NO = ? LIMIT 1`,
@@ -1261,7 +1276,7 @@ app.get('/api/srvc/myp/020100', async (req, res) => {
 
 app.put('/api/srvc/myp/020100', async (req, res) => {
   try {
-    const { userNo, bizName, ceoName, bizNo, cleanServiceTypes, REGULAR_YN, MOVEOUT_YN, APPLIANCE_YN, certs } = req.body || {};
+    const { userNo, bizName, ceoName, bizNo, cleanServiceTypes, REGULAR_YN, MOVEOUT_YN, APPLIANCE_YN, certs, deletedCertSeqs } = req.body || {};
     if (!userNo) return res.status(400).json({ success: false, message: 'userNo가 필요합니다.' });
     const cleanTypesStr = Array.isArray(cleanServiceTypes) ? cleanServiceTypes.join(',') : '';
     const regularYn = REGULAR_YN === 'Y' || (Array.isArray(cleanServiceTypes) && cleanServiceTypes.includes('정기청소')) ? 'Y' : 'N';
@@ -1273,26 +1288,117 @@ app.put('/api/srvc/myp/020100', async (req, res) => {
        ON DUPLICATE KEY UPDATE COMP_NM = VALUES(COMP_NM), CEO_NM = VALUES(CEO_NM), BIZ_REG_NO = VALUES(BIZ_REG_NO), CLEAN_SERVICE_TYPES = VALUES(CLEAN_SERVICE_TYPES), REGULAR_YN = VALUES(REGULAR_YN), MOVEOUT_YN = VALUES(MOVEOUT_YN), APPLIANCE_YN = VALUES(APPLIANCE_YN), MOD_DT = NOW()`,
       [userNo, bizName || '', ceoName || '', bizNo || '', cleanTypesStr, regularYn, moveoutYn, applianceYn]
     );
-if (Array.isArray(certs)) {
-  await executeQuery(`DELETE FROM TB_SERVICE_CERT WHERE USER_NO = ?`, [userNo]).catch(() => { });
-  await executeQuery(`DELETE FROM TB_PARTNER_CERT WHERE USER_NO = ?`, [userNo]).catch(() => { });
-  for (const c of certs.slice(0, 50)) {
-    await executeQuery(
-      `INSERT INTO TB_SERVICE_CERT (USER_NO, CERT_NM, ISSUER_ORG, SERVICE_CAT, CERT_LEVEL, ISSUE_DT, CERT_NO, VERIFY_STAT_CD, REG_DT)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [userNo, c.name || '', c.org || '', c.cat || '', c.level || '', c.date ? String(c.date).replace(/\./g, '-') : null, c.certNo || '', c.status || '심사대기']
-    ).catch(() => { });
-    await executeQuery(
-      `INSERT INTO TB_PARTNER_CERT (USER_NO, CERT_NM, ISSU_ORG_NM, ACQ_DT, CERT_NO, STAT_CD, REG_DT)
-           VALUES (?, ?, ?, ?, ?, ?, NOW())`,
-      [userNo, c.name || '', c.org || '', c.date || '', c.certNo || '', c.status || '심사대기']
-    ).catch(() => { });
-  }
-}
+    const LABEL_TO_CODE = { '정기청소': 'REGULAR', '입주청소': 'MOVE_IN', '계절가전 청소': 'APPLIANCE' };
+    await executeQuery(`UPDATE TB_SERVICE_SPECIALTY SET DEL_YN = 'Y', MOD_DT = NOW() WHERE OWNER_TYPE = 'COMPANY' AND OWNER_NO = ?`, [userNo]).catch(() => { });
+    if (Array.isArray(cleanServiceTypes)) {
+      for (const t of cleanServiceTypes) {
+        const specCd = LABEL_TO_CODE[t] || t;
+        await executeQuery(
+          `INSERT INTO TB_SERVICE_SPECIALTY (OWNER_TYPE, OWNER_NO, SPECIALTY_CD, DEL_YN, REG_DT, MOD_DT)
+           VALUES ('COMPANY', ?, ?, 'N', NOW(), NOW())`,
+          [userNo, specCd]
+        ).catch(() => { });
+      }
+    }
+    if (Array.isArray(deletedCertSeqs) && deletedCertSeqs.length > 0) {
+      for (const delSeq of deletedCertSeqs) {
+        if (!delSeq) continue;
+        await executeQuery(
+          `UPDATE TB_SERVICE_CERT SET DEL_YN = 'Y', MOD_DT = NOW(), MOD_ID = ? WHERE CERT_SEQ = ? AND OWNER_NO = ?`,
+          [userNo, delSeq, userNo]
+        );
+      }
+    }
+    if (Array.isArray(certs)) {
+      for (const c of certs) {
+        const certNm = String(c.name || c.CERT_NM || '').trim();
+        const docTypeCd = String(c.cat || c.DOC_TYPE_CD || c.SERVICE_CAT || 'LICENSE').trim();
+        if (!certNm) continue;
+
+        const dupRows = await executeQuery(
+          `SELECT CERT_SEQ FROM TB_SERVICE_CERT
+            WHERE OWNER_NO = ? AND CUSTOM_CERT_NM = ? AND DOC_TYPE_CD = ? AND DEL_YN = 'N'
+              AND (? IS NULL OR CERT_SEQ <> ?)
+            LIMIT 1`,
+          [userNo, certNm, docTypeCd, c.certSeq || null, c.certSeq || null]
+        );
+        if (dupRows && dupRows.length > 0) {
+          return res.status(409).json({
+            success: false,
+            code: 'ERR_DUPLICATE_CERT',
+            message: `이미 등록된 자격·수료 항목입니다. (${certNm})`,
+          });
+        }
+
+        if (c.certSeq) {
+          await executeQuery(
+            `UPDATE TB_SERVICE_CERT
+                SET CUSTOM_CERT_NM = ?, ISSUER_NM = ?, DOC_TYPE_CD = ?, ISSUED_YM = ?,
+                    CERT_MASTER_CD = ?, MOD_DT = NOW(), MOD_ID = ?
+              WHERE CERT_SEQ = ? AND OWNER_NO = ?`,
+            [certNm, c.org || c.ISSUER_ORG || '', docTypeCd, c.date || c.issueDt || '', c.certNo || c.CERT_NO || '', userNo, c.certSeq, userNo]
+          );
+        } else {
+          const [seqRow] = await executeQuery(`SELECT COALESCE(MAX(CERT_SEQ), 0) + 1 AS nextSeq FROM TB_SERVICE_CERT`);
+          const nextSeq = Number(seqRow?.nextSeq || 1);
+          await executeQuery(
+            `INSERT INTO TB_SERVICE_CERT
+               (CERT_SEQ, SRVC_NO, OWNER_TYPE, OWNER_NO, CUSTOM_CERT_NM, ISSUER_NM, DOC_TYPE_CD, ISSUED_YM, CERT_MASTER_CD, REVIEW_STAT_CD, DEL_YN, REG_DT, REG_ID, MOD_DT, MOD_ID)
+             VALUES (?, ?, 'COMPANY', ?, ?, ?, ?, ?, ?, ?, 'N', NOW(), ?, NOW(), ?)`,
+            [nextSeq, userNo, userNo, certNm, c.org || c.ISSUER_ORG || '', docTypeCd, c.date || c.issueDt || '', c.certNo || c.CERT_NO || '', c.status || c.VERIFY_STAT_CD || '심사대기', userNo, userNo]
+          );
+        }
+      }
+    }
 return res.json({ success: true, message: '사업자, 청소 용역 구분 및 자격·수료 정보가 DB에 저장되었습니다.' });
   } catch (error) {
   return res.status(500).json({ success: false, message: error?.message || '저장 오류' });
 }
+});
+
+// [WEB-SRVC-MYP-020102] 표준 자격·수료증 및 전문 역량 검색 모달
+app.get('/api/srvc/myp/020102', async (req, res) => {
+  try {
+    const { status, body } = await handleGetSrvcMyp020102(req.query || {});
+    return res.status(status).json(body);
+  } catch (err) {
+    console.error('[GET /api/srvc/myp/020102] 오류:', err);
+    return res.status(500).json({ success: false, message: '표준 자격·수료 항목 검색 중 오류가 발생했습니다.' });
+  }
+});
+
+// [WEB-SRVC-MYP-020103] 등록 자격·수료증 변경 모드 모달 단건 조회
+app.get('/api/srvc/myp/020103', async (req, res) => {
+  try {
+    const { status, body } = await handleGetSrvcMyp020103(req.query || {});
+    return res.status(status).json(body);
+  } catch (err) {
+    console.error('[GET /api/srvc/myp/020103] 오류:', err);
+    return res.status(500).json({ success: false, message: '자격·수료증 상세 조회 중 오류가 발생했습니다.' });
+  }
+});
+
+// [WEB-SRVC-MYP-020104] 등록 자격·수료증 항목 삭제 확인 모달
+app.delete('/api/srvc/myp/020104', async (req, res) => {
+  try {
+    const payload = { ...(req.query || {}), ...(req.body || {}) };
+    const { status, body } = await handleDeleteSrvcMyp020104(payload);
+    return res.status(status).json(body);
+  } catch (err) {
+    console.error('[DELETE /api/srvc/myp/020104] 오류:', err);
+    return res.status(500).json({ success: false, message: '자격·수료증 삭제 처리 중 오류가 발생했습니다.' });
+  }
+});
+
+// [WEB-CLNT-MYP-010101] 이용자 내 정보 관리 모달
+app.all('/api/clnt/myp/010101', async (req, res) => {
+  try {
+    const { status, body } = await handleClntMyp010101(req.method, req.query || {}, req.body || {});
+    return res.status(status).json(body);
+  } catch (err) {
+    console.error('[ALL /api/clnt/myp/010101] 오류:', err);
+    return res.status(500).json({ success: false, message: '이용자 내 정보 처리 중 오류가 발생했습니다.' });
+  }
 });
 
 app.all('/api/srvc/myp/020101', async (req, res) => {
@@ -2058,6 +2164,46 @@ app.delete('/api/srvc/com/010100', async (req, res) => {
   }
 });
 
+// [WEB-CLNT-COM-010202] 고객 대표 사진/회사 로고 이미지 조회 / 업로드 / 초기화
+app.get('/api/clnt/com/010202', async (req, res) => {
+  try {
+    const userNo = String(req.query.userNo || '').trim();
+    const result = await handleGetClientLogo(userNo);
+    return res.status(result.status).json(result.body);
+  } catch (err) {
+    console.error('[GET /api/clnt/com/010202] 오류:', err);
+    return res.status(500).json({ success: false, message: '로고 조회 중 오류가 발생했습니다.' });
+  }
+});
+
+app.post('/api/clnt/com/010202', express.raw({ type: 'multipart/form-data', limit: '6mb' }), async (req, res) => {
+  try {
+    const { userNo: bodyUserNo, file } = parseMultipartLogo(req);
+    const userNo = String(bodyUserNo || req.query?.userNo || '').trim();
+    const result = await handleUploadClientLogo({
+      userNo,
+      origName: file?.originalname,
+      mimeType: file?.mimetype,
+      buffer: file?.buffer,
+    });
+    return res.status(result.status).json(result.body);
+  } catch (err) {
+    console.error('[POST /api/clnt/com/010202] 오류:', err);
+    return res.status(500).json({ success: false, message: '로고 저장 중 오류가 발생했습니다.' });
+  }
+});
+
+app.delete('/api/clnt/com/010202', async (req, res) => {
+  try {
+    const userNo = String(req.query.userNo || req.body?.userNo || '').trim();
+    const result = await handleResetClientLogo(userNo);
+    return res.status(result.status).json(result.body);
+  } catch (err) {
+    console.error('[DELETE /api/clnt/com/010202] 오류:', err);
+    return res.status(500).json({ success: false, message: '로고 초기화 중 오류가 발생했습니다.' });
+  }
+});
+
 // 모바일 하이브리드 앱 웹뷰 프리뷰 라우트
 app.get(['/app', '/app/client/com_000', '/app/client/req_000', '/preview/app', '/preview/app.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'app.html'));
@@ -2140,6 +2286,15 @@ app.post('/api/srvc/myp/020200/staff', async (req, res) => {
         await executeQuery(
           `INSERT INTO TB_SERVICE_SPECIALTY (OWNER_TYPE, OWNER_NO, SPECIALTY_CD, DEL_YN) VALUES ('STAFF', ?, ?, 'N')`,
           [staffNo, sp]
+        );
+      }
+    }
+    if (Array.isArray(deletedCertSeqs) && deletedCertSeqs.length > 0) {
+      for (const delSeq of deletedCertSeqs) {
+        if (!delSeq) continue;
+        await executeQuery(
+          `UPDATE TB_SERVICE_CERT SET DEL_YN = 'Y', MOD_DT = NOW(), MOD_ID = ? WHERE CERT_SEQ = ? AND OWNER_NO = ?`,
+          [userNo, delSeq, userNo]
         );
       }
     }

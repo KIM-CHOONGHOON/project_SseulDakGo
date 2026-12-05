@@ -60,3 +60,5 @@
 - **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
 
 - **헤더 우측 캡슐 통일 (2026-12-03)**: `HeaderMemberBox` (`border-2 border-[#003d9b] rounded-full`) 적용.
+- **스크롤 타겟 보정 (2026-12-03)**: `section-quote-process`, `section-activity-history` ID를 제목 포함 바깥 래퍼 `<div>`로 이동하고 `scroll-mt-24` 적용.
+- **스크롤 여백 인라인 보정 (2026-12-03)**: `section-quote-process`, `section-activity-history` 래퍼에 `style={{ scrollMarginTop: '110px' }}` 적용.
