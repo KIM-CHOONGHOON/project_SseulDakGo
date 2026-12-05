@@ -2202,11 +2202,10 @@ function WebClntCom010202Modal({ isOpen, onClose, userNo, currentLogoUrl, onLogo
         setPreviewUrl('');
         setSelectedFile(null);
         setToastMsg('');
-    }, [isOpen, currentLogoUrl]);
+    }, [isOpen]);
     if (!isOpen)
         return null;
-    const handleFileChange = (e) => {
-        const file = e.target.files?.[0];
+    const applyFile = (file) => {
         if (!file)
             return;
         if (file.size > 5 * 1024 * 1024) {
@@ -2214,8 +2213,19 @@ function WebClntCom010202Modal({ isOpen, onClose, userNo, currentLogoUrl, onLogo
             return;
         }
         setSelectedFile(file);
-        setPreviewUrl(URL.createObjectURL(file));
         setToastMsg('');
+        const reader = new FileReader();
+        reader.onload = () => {
+            if (typeof reader.result === 'string') {
+                setPreviewUrl(reader.result);
+            }
+        };
+        reader.readAsDataURL(file);
+    };
+    const handleFileChange = (e) => {
+        const file = e.target.files?.[0];
+        applyFile(file);
+        e.target.value = '';
     };
     const handleUpload = async () => {
         if (!selectedFile) {
@@ -2240,8 +2250,9 @@ function WebClntCom010202Modal({ isOpen, onClose, userNo, currentLogoUrl, onLogo
                 setToastMsg(json?.message || '저장에 실패했습니다.');
             }
         }
-        catch {
-            setToastMsg('저장 중 오류가 발생했습니다.');
+        catch (err) {
+            console.error('[WEB-CLNT-COM-010202] upload error:', err);
+            setToastMsg(`저장 중 오류: ${err?.message || '알 수 없는 오류'}`);
         }
         finally {
             setSaving(false);
@@ -2274,9 +2285,6 @@ function WebClntCom010202Modal({ isOpen, onClose, userNo, currentLogoUrl, onLogo
         }
     };
     return (React.createElement("div", { className: "fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-slate-950/70 backdrop-blur-md", onClick: onClose },
-        toastMsg && (React.createElement("div", { className: "fixed bottom-6 right-6 z-60 bg-white/95 border border-emerald-300 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-2 text-xs font-bold text-slate-800" },
-            React.createElement("span", { className: "material-symbols-outlined text-emerald-600 text-base" }, "check_circle"),
-            React.createElement("span", null, toastMsg))),
         React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-labelledby": "web-clnt-com-010202-title", className: "relative w-full max-w-xl bg-white rounded-3xl border border-slate-200/90 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden", onClick: (e) => e.stopPropagation() },
             React.createElement("header", { className: "px-6 sm:px-7 py-5 border-b border-slate-100 bg-white flex items-start justify-between gap-4 shrink-0" },
                 React.createElement("div", { className: "flex-1 min-w-0" },
@@ -2309,7 +2317,7 @@ function WebClntCom010202Modal({ isOpen, onClose, userNo, currentLogoUrl, onLogo
                                 React.createElement("div", { className: "w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white border-2 border-teal-500 ring-4 ring-teal-500/15 shadow-md flex items-center justify-center overflow-hidden" }, previewUrl ? (React.createElement("img", { src: previewUrl, alt: "\uC0C8 \uB85C\uACE0 \uBBF8\uB9AC\uBCF4\uAE30", className: "w-full h-full object-cover" })) : (React.createElement("div", { className: "w-full h-full bg-gradient-to-tr from-sky-600 via-teal-500 to-emerald-400 flex flex-col items-center justify-center p-2 text-white" },
                                     React.createElement("span", { className: "material-symbols-outlined text-3xl" }, "cleaning_services"),
                                     React.createElement("span", { className: "text-[10px] font-black uppercase" }, "CLIENT")))),
-                                React.createElement("span", { className: "absolute -top-1 -right-1 px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-extrabold border border-white" }, "NEW")),
+                                React.createElement("span", { className: "absolute -top-1 -right-1 z-10 shadow-sm px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-extrabold border border-white" }, "NEW")),
                             React.createElement("span", { className: "text-xs font-bold text-teal-700" }, "\uBCC0\uACBD \uC801\uC6A9 \uBBF8\uB9AC\uBCF4\uAE30")))),
                 React.createElement("section", null,
                     React.createElement("div", { className: "flex items-center justify-between mb-2" },
@@ -2318,7 +2326,11 @@ function WebClntCom010202Modal({ isOpen, onClose, userNo, currentLogoUrl, onLogo
                             "\uC0C8 \uB300\uD45C \uB85C\uACE0 \uC774\uBBF8\uC9C0 \uD30C\uC77C \uB4F1\uB85D"),
                         React.createElement("span", { className: "text-[11px] text-sky-700 font-bold bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200" }, "\uAD8C\uC7A5 400 \u00D7 400px \uC774\uC0C1")),
                     React.createElement("input", { ref: fileInputRef, type: "file", accept: "image/png,image/jpeg,image/webp", className: "hidden", onChange: handleFileChange }),
-                    React.createElement("div", { onClick: () => fileInputRef.current?.click(), className: "rounded-2xl border-2 border-dashed border-slate-300 hover:border-sky-500 bg-slate-50/70 hover:bg-sky-50/40 p-6 flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-colors" },
+                    React.createElement("div", { onClick: () => fileInputRef.current?.click(), onDragOver: (e) => e.preventDefault(), onDrop: (e) => {
+                            e.preventDefault();
+                            const file = e.dataTransfer?.files?.[0];
+                            applyFile(file);
+                        }, className: "rounded-2xl border-2 border-dashed border-slate-300 hover:border-sky-500 bg-slate-50/70 hover:bg-sky-50/40 p-6 flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-colors" },
                         React.createElement("div", { className: "w-11 h-11 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center" },
                             React.createElement("span", { className: "material-symbols-outlined text-2xl" }, "add_photo_alternate")),
                         React.createElement("p", { className: "text-xs font-bold text-slate-800" }, selectedFile ? selectedFile.name : '클릭하여 이미지 파일을 선택하세요 (JPG, PNG, WEBP / 최대 5MB)')))),
@@ -2326,7 +2338,10 @@ function WebClntCom010202Modal({ isOpen, onClose, userNo, currentLogoUrl, onLogo
                 React.createElement("button", { type: "button", disabled: saving, onClick: handleReset, className: "px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold cursor-pointer" }, "\uAE30\uBCF8 \uB85C\uACE0\uB85C \uCD08\uAE30\uD654"),
                 React.createElement("div", { className: "flex items-center gap-2" },
                     React.createElement("button", { type: "button", onClick: onClose, className: "px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer" }, "\uCDE8\uC18C"),
-                    React.createElement("button", { type: "button", disabled: saving, onClick: handleUpload, className: "px-5 py-2 rounded-xl bg-[#003d9b] hover:bg-[#0052cc] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-60" }, saving ? '저장 중...' : '로고 저장'))))));
+                    React.createElement("button", { type: "button", disabled: saving, onClick: handleUpload, className: "px-5 py-2 rounded-xl bg-[#003d9b] hover:bg-[#0052cc] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-60" }, saving ? '저장 중...' : '로고 저장'),
+                    toastMsg && (React.createElement("div", { className: "inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800" },
+                        React.createElement("span", { className: "material-symbols-outlined text-emerald-600 text-sm" }, "check_circle"),
+                        React.createElement("span", null, toastMsg))))))));
 }
 
 
@@ -8626,6 +8641,7 @@ function WebClntCom010201Header({ profile, onNavigate, onOpenReqModal, onOpenOrd
                 React.createElement("button", { type: "button", onClick: onOpenNotification, className: "relative p-1.5 text-slate-600 hover:text-blue-800 hover:bg-slate-100 rounded-xl border border-blue-200 transition-all cursor-pointer" },
                     React.createElement("span", { className: "material-symbols-outlined text-[22px]" }, "notifications"),
                     profile?.unreadNotiCnt > 0 && (React.createElement("span", { className: "absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white" }, profile.unreadNotiCnt))),
+                React.createElement("div", { className: "w-8 h-8 rounded-lg border border-blue-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0" }, profile?.logoUrl || profile?.PROFILE_IMG_URL ? (React.createElement("img", { src: profile?.logoUrl || profile?.PROFILE_IMG_URL, alt: "\uD68C\uC6D0 \uB85C\uACE0", className: "w-full h-full object-cover" })) : (React.createElement("span", { className: "material-symbols-outlined text-slate-400 text-[18px]" }, "person"))),
                 React.createElement("div", { className: "flex flex-col text-left leading-tight border border-blue-200 rounded-xl px-3 py-1" },
                     React.createElement("span", { className: "text-xs font-bold text-slate-900" },
                         profile?.userNm,
@@ -8672,7 +8688,7 @@ function HeaderMemberBox({ userInfo, partnerHeaderProfile, onLogout }) {
             React.createElement("span", { className: "font-caption text-caption px-1.5 py-0.2 bg-secondary-fixed text-on-secondary-fixed-variant rounded font-semibold" }, "\uC778\uC99D\uD68C\uC6D0")),
         React.createElement("button", { className: "font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg border border-blue-400 px-2.5 py-1 transition-colors cursor-pointer", onClick: onLogout || (() => alert('로그아웃되었습니다.')), type: "button" }, "\uB85C\uADF8\uC544\uC6C3")));
 }
-function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
+function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUserInfoChange }) {
     const [isClientLogoModalOpen, setIsClientLogoModalOpen] = useState(false);
     const [dateFrom, setDateFrom] = useState('2025.11.01');
     const [dateTo, setDateTo] = useState(() => {
@@ -8746,7 +8762,21 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
                                     " \uACE0\uAC1D\uB2D8, \uD658\uC601\uD569\uB2C8\uB2E4!"),
                                 React.createElement("p", { className: "text-sm text-slate-600 mt-1.5 max-w-4xl leading-relaxed" }, "\uACE0\uAC1D\uB2D8\uC774 \uC9C1\uC811 \uC815\uD55C \uC694\uAE08 \uADF8\uB300\uB85C! \uD765\uC815\u00B7\uC5ED\uACBD\uB9E4 \uC5C6\uB294 1:1 \uB2E8\uB3C5 \uC120\uCC29\uC21C \uB9E4\uCE6D\uC73C\uB85C \uC815\uAE30\uCCAD\uC18C\u00B7\uC785\uC8FC\uC774\uC0AC\uCCAD\uC18C\u00B7\uACC4\uC808\uAC00\uC804 \uBD84\uD574\uCF00\uC5B4\uB97C \uAC04\uD3B8\uD558\uAC8C \uBC1C\uC8FC\uD558\uACE0 \uC2E4\uC2DC\uAC04 \uC9C4\uD589 \uD604\uD669\uC744 \uD655\uC778\uD558\uC138\uC694.")))),
                     React.createElement(WebClntCom010202Modal, { isOpen: isClientLogoModalOpen, onClose: () => setIsClientLogoModalOpen(false), userNo: userInfo?.USER_NO || 'C20261100001', currentLogoUrl: profile?.logoUrl || userInfo?.PROFILE_IMG_URL || '', onLogoUpdated: (newUrl) => {
-                            setProfile((prev) => ({ ...prev, logoUrl: newUrl }));
+                            setDashboardData((prev) => prev
+                                ? { ...prev, clientProfile: { ...(prev.clientProfile || {}), logoUrl: newUrl, PROFILE_IMG_URL: newUrl } }
+                                : prev);
+                            onUserInfoChange?.((prev) => ({ ...(prev || {}), PROFILE_IMG_URL: newUrl }));
+                            try {
+                                ['SSEULDAKGO_AUTH_USER'].forEach((k) => {
+                                    const ls = localStorage.getItem(k);
+                                    if (ls)
+                                        localStorage.setItem(k, JSON.stringify({ ...JSON.parse(ls), PROFILE_IMG_URL: newUrl }));
+                                    const ss = sessionStorage.getItem(k);
+                                    if (ss)
+                                        sessionStorage.setItem(k, JSON.stringify({ ...JSON.parse(ss), PROFILE_IMG_URL: newUrl }));
+                                });
+                            }
+                            catch { }
                         } }),
                     React.createElement("img", { src: "/storage/sseuldakgo/logo/\uCCAD\uC18C\uAE30_\uC4F8\uACE0\uB531\uACE0.jpg", alt: "\uC4F8\uACE0\uB2E6\uACE0", className: "h-24 sm:h-28 w-auto object-contain rounded-xl shrink-0 z-10" })),
                 React.createElement("section", { className: "bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-800 flex flex-col gap-3" },
@@ -9721,7 +9751,7 @@ function WebClntCom010000({ onNavigate }) {
                             setIsRegisterModalOpen(true);
                         }, className: "absolute left-1/2 -translate-x-1/2 bottom-[7%] w-[34%] h-[10%] rounded-full cursor-pointer hover:bg-white/10 transition" })),
                 React.createElement("button", { type: "button", onClick: () => setIsPartnerRecruitModalOpen(false), className: "px-8 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-title-md text-title-md font-bold shadow-sm transition cursor-pointer" }, "\uB2EB\uAE30")))),
-        userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest && activeNavPath === 'WEB-SRVC-MYP-020200' ? (React.createElement(WebSrvcMyp020200, { userInfo: userInfo, onNavigate: setActiveNavPath })) : userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest && activeNavPath === 'WEB-SRVC-MYP-020100' ? (React.createElement(WebSrvcMyp020100, { userInfo: userInfo, onBack: () => setActiveNavPath('WEB-SRVC-COM-010000') })) : userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest ? (React.createElement(WebSrvcCom010000, { userInfo: userInfo, onNavigate: setActiveNavPath, onPartnerProfileLoaded: setPartnerHeaderProfile })) : userInfo?.USER_ROLE_CD === 'C' && !userInfo?.isGuest ? (React.createElement(WebClntCom010200, { userInfo: userInfo, onOpenReqModal: handleOpenReqModal, onNavigate: setActiveNavPath, onLogout: () => {
+        userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest && activeNavPath === 'WEB-SRVC-MYP-020200' ? (React.createElement(WebSrvcMyp020200, { userInfo: userInfo, onNavigate: setActiveNavPath })) : userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest && activeNavPath === 'WEB-SRVC-MYP-020100' ? (React.createElement(WebSrvcMyp020100, { userInfo: userInfo, onBack: () => setActiveNavPath('WEB-SRVC-COM-010000') })) : userInfo?.USER_ROLE_CD === 'S' && !userInfo?.isGuest ? (React.createElement(WebSrvcCom010000, { userInfo: userInfo, onNavigate: setActiveNavPath, onPartnerProfileLoaded: setPartnerHeaderProfile })) : userInfo?.USER_ROLE_CD === 'C' && !userInfo?.isGuest ? (React.createElement(WebClntCom010200, { onUserInfoChange: setUserInfo, userInfo: userInfo, onOpenReqModal: handleOpenReqModal, onNavigate: setActiveNavPath, onLogout: () => {
                 try {
                     localStorage.removeItem('SSEULDAKGO_KEEP_LOGIN');
                     localStorage.removeItem('SSEULDAKGO_AUTH_USER');

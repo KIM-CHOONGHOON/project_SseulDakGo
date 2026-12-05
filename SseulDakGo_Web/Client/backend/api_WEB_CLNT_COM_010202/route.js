@@ -72,7 +72,7 @@ export async function handleUploadClientLogo({ userNo, origName, mimeType, buffe
   const fullPath = path.join(STORAGE_ROOT, storedName);
   fs.writeFileSync(fullPath, buffer);
 
-  const logoUrl = `data:${mimeType || 'image/png'};base64,${buffer.toString('base64')}`;
+  const logoUrl = `/storage/project/client_logo/${storedName}`;
 
   await executeQuery(
     `UPDATE TB_USER

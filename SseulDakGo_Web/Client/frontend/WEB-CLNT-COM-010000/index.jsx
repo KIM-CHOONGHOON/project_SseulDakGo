@@ -9761,6 +9761,17 @@ function WebClntCom010201Header({
               </span>
             )}
           </button>
+          <div className="w-8 h-8 rounded-lg border border-blue-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+            {profile?.logoUrl || profile?.PROFILE_IMG_URL ? (
+              <img
+                src={profile?.logoUrl || profile?.PROFILE_IMG_URL}
+                alt="회원 로고"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="material-symbols-outlined text-slate-400 text-[18px]">person</span>
+            )}
+          </div>
           <div className="flex flex-col text-left leading-tight border border-blue-200 rounded-xl px-3 py-1">
             <span className="text-xs font-bold text-slate-900">{profile?.userNm}님</span>
             <span className="text-[11px] text-slate-500 font-medium">{profile?.companyNm || profile?.roleLabel || '일반 회원 (C)'}</span>
@@ -9848,7 +9859,7 @@ function HeaderMemberBox({ userInfo, partnerHeaderProfile, onLogout }) {
   );
 }
 
-function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
+function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUserInfoChange }) {
   const [isClientLogoModalOpen, setIsClientLogoModalOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState('2025.11.01');
   const [dateTo, setDateTo] = useState(() => {
@@ -9962,7 +9973,20 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout }) {
               userNo={userInfo?.USER_NO || 'C20261100001'}
               currentLogoUrl={profile?.logoUrl || userInfo?.PROFILE_IMG_URL || ''}
               onLogoUpdated={(newUrl) => {
-                setProfile((prev) => ({ ...prev, logoUrl: newUrl }));
+                setDashboardData((prev) =>
+                  prev
+                    ? { ...prev, clientProfile: { ...(prev.clientProfile || {}), logoUrl: newUrl, PROFILE_IMG_URL: newUrl } }
+                    : prev
+                );
+                onUserInfoChange?.((prev) => ({ ...(prev || {}), PROFILE_IMG_URL: newUrl }));
+                try {
+                  ['SSEULDAKGO_AUTH_USER'].forEach((k) => {
+                    const ls = localStorage.getItem(k);
+                    if (ls) localStorage.setItem(k, JSON.stringify({ ...JSON.parse(ls), PROFILE_IMG_URL: newUrl }));
+                    const ss = sessionStorage.getItem(k);
+                    if (ss) sessionStorage.setItem(k, JSON.stringify({ ...JSON.parse(ss), PROFILE_IMG_URL: newUrl }));
+                  });
+                } catch {}
               }}
             />
             <img
@@ -11284,6 +11308,7 @@ export default function WebClntCom010000({ onNavigate }) {
         <WebSrvcCom010000 userInfo={userInfo} onNavigate={setActiveNavPath} onPartnerProfileLoaded={setPartnerHeaderProfile} />
       ) : userInfo?.USER_ROLE_CD === 'C' && !userInfo?.isGuest ? (
         <WebClntCom010200
+          onUserInfoChange={setUserInfo}
           userInfo={userInfo}
           onOpenReqModal={handleOpenReqModal}
           onNavigate={setActiveNavPath}

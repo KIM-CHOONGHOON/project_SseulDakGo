@@ -53,7 +53,7 @@ export async function processWebClntCom010200(query = {}) {
 
   try {
     const userRows = await executeQuery(
-      `SELECT USER_NO, USER_NM, USER_ROLE_CD FROM TB_USER WHERE USER_NO = ? LIMIT 1`,
+      `SELECT USER_NO, USER_NM, USER_ROLE_CD, PROFILE_IMG_URL FROM TB_USER WHERE USER_NO = ? LIMIT 1`,
       [userNo]
     );
     const u = userRows?.[0] || {};
@@ -190,6 +190,8 @@ export async function processWebClntCom010200(query = {}) {
           clientProfile: {
             userNo: u.USER_NO || userNo,
             userNm: u.USER_NM || '고객',
+            logoUrl: u.PROFILE_IMG_URL || null,
+            PROFILE_IMG_URL: u.PROFILE_IMG_URL || null,
             roleLabel: '일반 회원 (C)',
             badgeLabel: '안심회원',
             unreadNotiCnt: 0,

@@ -2111,7 +2111,7 @@ function parseMultipartLogo(req) {
     const bodyStr = part.slice(sep + 4, part.endsWith('\r\n') ? -2 : undefined);
     if (header.includes('name="userNo"')) {
       userNo = Buffer.from(bodyStr, 'latin1').toString('utf8').trim();
-    } else if (header.includes('name="logoFile"')) {
+    } else if (header.includes('name="logoFile"') || header.includes('name="file"') || header.includes('filename="')) {
       const fnMatch = header.match(/filename="([^"]*)"/i);
       const mtMatch = header.match(/Content-Type:\s*([^\r\n]+)/i);
       file = {

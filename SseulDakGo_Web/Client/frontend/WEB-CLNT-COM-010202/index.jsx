@@ -12,20 +12,31 @@ export default function WebClntCom010202Modal({ isOpen, onClose, userNo, current
     setPreviewUrl('');
     setSelectedFile(null);
     setToastMsg('');
-  }, [isOpen, currentLogoUrl]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
+  const applyFile = (file) => {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
       setToastMsg('이미지 크기는 최대 5MB까지 가능합니다.');
       return;
     }
     setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
     setToastMsg('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setPreviewUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    applyFile(file);
+    e.target.value = '';
   };
 
   const handleUpload = async () => {
@@ -49,8 +60,9 @@ export default function WebClntCom010202Modal({ isOpen, onClose, userNo, current
       } else {
         setToastMsg(json?.message || '저장에 실패했습니다.');
       }
-    } catch {
-      setToastMsg('저장 중 오류가 발생했습니다.');
+    } catch (err) {
+      console.error('[WEB-CLNT-COM-010202] upload error:', err);
+      setToastMsg(`저장 중 오류: ${err?.message || '알 수 없는 오류'}`);
     } finally {
       setSaving(false);
     }
@@ -81,13 +93,6 @@ export default function WebClntCom010202Modal({ isOpen, onClose, userNo, current
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-slate-950/70 backdrop-blur-md" onClick={onClose}>
-      {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-60 bg-white/95 border border-emerald-300 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-2 text-xs font-bold text-slate-800">
-          <span className="material-symbols-outlined text-emerald-600 text-base">check_circle</span>
-          <span>{toastMsg}</span>
-        </div>
-      )}
-
       <div
         role="dialog"
         aria-modal="true"
@@ -164,7 +169,7 @@ export default function WebClntCom010202Modal({ isOpen, onClose, userNo, current
                       </div>
                     )}
                   </div>
-                  <span className="absolute -top-1 -right-1 px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-extrabold border border-white">
+                  <span className="absolute -top-1 -right-1 z-10 shadow-sm px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-extrabold border border-white">
                     NEW
                   </span>
                 </div>
@@ -194,6 +199,12 @@ export default function WebClntCom010202Modal({ isOpen, onClose, userNo, current
 
             <div
               onClick={() => fileInputRef.current?.click()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const file = e.dataTransfer?.files?.[0];
+                applyFile(file);
+              }}
               className="rounded-2xl border-2 border-dashed border-slate-300 hover:border-sky-500 bg-slate-50/70 hover:bg-sky-50/40 p-6 flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-colors"
             >
               <div className="w-11 h-11 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
@@ -231,6 +242,12 @@ export default function WebClntCom010202Modal({ isOpen, onClose, userNo, current
             >
               {saving ? '저장 중...' : '로고 저장'}
             </button>
+            {toastMsg && (
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">
+                <span className="material-symbols-outlined text-emerald-600 text-sm">check_circle</span>
+                <span>{toastMsg}</span>
+              </div>
+            )}
           </div>
         </footer>
       </div>
