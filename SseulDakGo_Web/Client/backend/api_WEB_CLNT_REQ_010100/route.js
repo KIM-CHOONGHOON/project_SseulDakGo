@@ -12,7 +12,20 @@
  * ============================================================================
  */
 
+import crypto from 'crypto';
 import { executeTransaction, executeQuery } from '../../../../lib/db.js';
+
+function encryptAes256(plainText) {
+  const txt = String(plainText || '').trim();
+  if (!txt) return null;
+  const keyStr = process.env.SSEULDAKGO_AES_KEY || 'SseulDakGo_2026_AES256_SecretKey!';
+  const key = crypto.createHash('sha256').update(keyStr).digest();
+  const iv = crypto.randomBytes(16);
+  const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
+  let encrypted = cipher.update(txt, 'utf8', 'base64');
+  encrypted += cipher.final('base64');
+  return `${iv.toString('hex')}:${encrypted}`;
+}
 import { searchNaverAddress as searchNaverAddressCommon } from '../../../../lib/naver-map.js';
 
 // Next.js 환경 및 독립 Node/Express 환경 모두 지원하기 위한 가드
@@ -346,31 +359,22 @@ export async function processWebClntReq010100(body = {}) {
           ? Number(applianceTotalCnt)
           : (calcAirconCnt + calcWasherCnt + calcKitchenCnt);
 
-      // 2-4. TB_ORDER_DTL INSERT (발주 상세 대/중분류 원장 등록)
+      // 2-4. TB_ORDER_DTL INSERT (발주 상세 원장 등록 - 신규 스키마 기준)
       const insertDtlSql = `
         INSERT INTO TB_ORDER_DTL (
           ORDER_DTL_NO,
           ORDER_NO,
           CLEAN_LARGE_CD,
-          CLEAN_MID_CD,
-          SERVICE_STATUS,
+          CLEAN_SUB_CD,
           HOPE_CLEAN_DATE,
           HOPE_CLEAN_TIME,
-          CONTRACT_TYPE_CD,
-          SELECTED_SRV_ITEMS,
-          CONTRACT_TERM_DAYS,
-          WEEK_CLEAN_FREQ,
-          CLEAN_DAYS_CONFIG,
-          SUPPLY_PYEONG,
-          APPLIANCE_TOTAL_CNT,
-          AIRCON_TOTAL_CNT,
-          WASHER_TOTAL_CNT,
-          KITCHEN_TOTAL_CNT,
           WORK_TIME_SLOT,
+          CONTRACT_TERM_DAYS,
+          CLEAN_DAYS_CONFIG,
           REG_DT,
-          REG_ID
+          MOD_DT
         ) VALUES (
-          ?, ?, ?, ?, 'WAIT_BID', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?
+          ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW()
         )
       `;
 
@@ -400,22 +404,56 @@ export async function processWebClntReq010100(body = {}) {
         orderDtlNo,
         orderNo,
         cleanLargeCd,
-        effectiveCleanMidCd,
+        String(body.cleanSubCd || effectiveCleanMidCd || '').trim() || null,
         validHopeDate,
         validHopeTime,
-        effectiveContractTypeCd,
-        selectedSrvItems || null,
+        workTimeSlot || 'FLEXIBLE',
         cleanLargeCd === 'REGULAR' ? ([90, 180, 270, 365].includes(Number(contractTermDays)) ? Number(contractTermDays) : 90) : null,
-        Number(weekCleanFreq) || 1,
         cleanDaysConfig || null,
-        supplyPyeong ? Number(supplyPyeong) : null,
-        calcTotalApplianceCnt,
-        calcAirconCnt,
-        calcWasherCnt,
-        calcKitchenCnt,
-        workTimeSlot || (cleanLargeCd === 'REGULAR' ? 'FLEXIBLE' : null),
-        effectiveClientUserNo,
       ]);
+
+      // 2-4-A2. 단기임대 숙소 청소(SHORT_STAY) 확장 필드 및 객실 1:N 등록
+      const cleanSubCd = String(body.cleanSubCd || '').trim();
+      if (cleanSubCd === 'SHORT_STAY') {
+        const entrancePwEnc = encryptAes256(body.entrancePw);
+        const storageLocDesc = String(body.storageLocDesc || '').trim() || null;
+        const storagePwEnc = encryptAes256(body.storagePw);
+        const hostAgreeYn = body.hostAgreeYn === 'Y' ? 'Y' : 'N';
+        await connection.execute(
+          `UPDATE TB_ORDER_DTL
+              SET CLEAN_SUB_CD = ?,
+                  ENTRANCE_PW_ENC = ?,
+                  STORAGE_LOC_DESC = ?,
+                  STORAGE_PW_ENC = ?,
+                  HOST_AGREE_YN = ?
+            WHERE ORDER_DTL_NO = ?`,
+          [cleanSubCd, entrancePwEnc, storageLocDesc, storagePwEnc, hostAgreeYn, orderDtlNo]
+        ).catch(() => {});
+
+        const stayRooms = Array.isArray(body.stayRooms) ? body.stayRooms : [];
+        for (let idx = 0; idx < stayRooms.length; idx++) {
+          const r = stayRooms[idx];
+          const roomLabel = String(r.roomNoLabel || '').trim();
+          if (!roomLabel) continue;
+          const roomPwEnc = encryptAes256(r.roomPw);
+          await connection.execute(
+            `INSERT INTO TB_ORDER_STAY_ROOM
+               (ORDER_NO, ROOM_NO_LABEL, BEDROOM_CNT, BATHROOM_CNT, ROOM_PW_ENC, ROOM_NOTE, SORT_ORD, REG_DT, REG_ID, MOD_DT, MOD_ID)
+             VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?, NOW(), ?)`,
+            [
+              orderNo,
+              roomLabel,
+              Number(r.bedroomCnt ?? 1),
+              Number(r.bathroomCnt ?? 1),
+              roomPwEnc,
+              String(r.roomNote || '').trim() || null,
+              idx + 1,
+              effectiveClientUserNo,
+              effectiveClientUserNo,
+            ]
+          );
+        }
+      }
 
       // 2-4-B. TB_ORDER_APPLIANCE_ITEM INSERT (가전 개별 기기 품목 목록 원장 등록)
       if (itemsToInsert.length > 0) {

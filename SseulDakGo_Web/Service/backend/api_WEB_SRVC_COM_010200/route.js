@@ -48,8 +48,8 @@ export async function processWebSrvcCom010200(query = {}) {
       const catNm = catCd === 'REGULAR' ? '정기청소' : catCd === 'APPLIANCE' ? '계절가전 분해케어' : '입주·이사 청소';
 
       const dtlRows = await executeQuery(
-        `SELECT ORDER_DTL_SEQ, SUB_CAT_CD, SUB_CAT_NM, AREA_PYEONG, CYCLE_DESC, UNIT_SERVICE_AMT
-           FROM TB_ORDER_DTL WHERE ORDER_NO = ? ORDER BY ORDER_DTL_SEQ ASC`,
+        `SELECT ORDER_DTL_NO, CLEAN_LARGE_CD, CLEAN_SUB_CD, HOPE_CLEAN_DATE, HOPE_CLEAN_TIME, WORK_TIME_SLOT, STORAGE_LOC_DESC, HOST_AGREE_YN
+           FROM TB_ORDER_DTL WHERE ORDER_NO = ? ORDER BY ORDER_DTL_NO ASC`,
         [orderNo]
       ).catch(() => []);
 
@@ -79,18 +79,28 @@ export async function processWebSrvcCom010200(query = {}) {
           fixedServiceAmt: Number(o.PROPOSED_PRICE || 0),
           clientMaskedNm: maskedNm,
         },
-        scheduleAndLocation: {
-          hopeWorkDt: o.HOPE_DT ? String(o.HOPE_DT).slice(0, 10) : '-',
-          contractEndDt: null,
-          hopeTimeCd: catCd === 'REGULAR' ? '' : (o.WORK_TIME_SLOT || ''),
-          hopeTimeNm: catCd === 'REGULAR' ? '' : (o.HOPE_CLEAN_TIME || o.WORK_TIME_SLOT || '-'),
-          sidoNm: '',
-          sigunguNm: '',
-          roadAddr: o.ADDR_TEXT || '-',
-          zipCd: '',
-          detailAddr: null,
-          detailAddrNotice: '상세 동·호수 및 의뢰인 직통 연락처는 양방향 이용료 결제 및 청약 최종 체결 후 안전하게 공개됩니다.',
-        },
+        scheduleAndLocation: (() => {
+          const slot = String(o.WORK_TIME_SLOT || 'FLEXIBLE').trim().toUpperCase();
+          const slotNm = slot === 'MORNING' ? '오전' : slot === 'AFTERNOON' ? '오후' : '시공사 직접 입력';
+          const addrParts = String(o.ADDR_TEXT || '').trim().split(/\s+/).filter(Boolean);
+          const sigunguAddr =
+            addrParts.length >= 3 && /시$/.test(addrParts[1]) && /구$/.test(addrParts[2])
+              ? `${addrParts[0]} ${addrParts[1]} ${addrParts[2]}`
+              : addrParts.slice(0, 2).join(' ') || '-';
+          return {
+            hopeWorkDt: o.HOPE_DT ? String(o.HOPE_DT).slice(0, 10) : '-',
+            contractEndDt: null,
+            workTimeSlot: slot,
+            hopeTimeCd: slot,
+            hopeTimeNm: slotNm,
+            sidoNm: '',
+            sigunguNm: '',
+            roadAddr: sigunguAddr,
+            zipCd: '',
+            detailAddr: null,
+            detailAddrNotice: '상세 동·호수 및 의뢰인 직통 연락처는 양방향 이용료 결제 및 청약 최종 체결 후 안전하게 공개됩니다.',
+          };
+        })(),
         environmentInfo: {
           parkingTypeCd: o.PARKING_AVAIL_CD || '',
           parkingLabel:
@@ -103,12 +113,14 @@ export async function processWebSrvcCom010200(query = {}) {
               : '-',
         },
         detailItems: (dtlRows || []).map((d) => ({
-          detailSeq: d.ORDER_DTL_SEQ,
-          subCatCd: d.SUB_CAT_CD,
-          subCatNm: d.SUB_CAT_NM,
-          areaPyeong: d.AREA_PYEONG,
-          cycleDesc: d.CYCLE_DESC,
-          unitServiceAmt: Number(d.UNIT_SERVICE_AMT || 0),
+          detailSeq: d.ORDER_DTL_NO,
+          cleanLargeCd: d.CLEAN_LARGE_CD,
+          cleanSubCd: d.CLEAN_SUB_CD,
+          hopeCleanDate: d.HOPE_CLEAN_DATE,
+          hopeCleanTime: d.HOPE_CLEAN_TIME,
+          workTimeSlot: d.WORK_TIME_SLOT,
+          storageLocDesc: d.STORAGE_LOC_DESC,
+          hostAgreeYn: d.HOST_AGREE_YN,
         })),
         applianceItems: (appRows || []).map((a) => ({
           appItemSeq: a.APP_ITEM_SEQ,

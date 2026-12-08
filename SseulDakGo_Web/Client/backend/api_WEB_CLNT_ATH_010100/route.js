@@ -351,11 +351,11 @@ export async function processWebClntAth010200100(payload = {}) {
         success: true,
         code: 'OK',
         data: {
-          userNo: 'S20261000001',
+          userNo: 'S20261100002',
           userNm: '김반장 (우수시공사)',
           userEmail: cleanEmail,
           userRoleCd: 'S',
-          accessToken: `mock_jwt_token_S20261000001_${Date.now()}`
+          accessToken: `mock_jwt_token_S20261100002_${Date.now()}`
         },
         message: '시공사 파트너로 로그인되었습니다.'
       }

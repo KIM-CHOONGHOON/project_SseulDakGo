@@ -5,6 +5,12 @@ import { processWebClntCom010000 } from '../SseulDakGo_Web/Client/backend/api_WE
 import { processWebClntCom010200 } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010200/route.js';
 import { processWebSrvcStt010000 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_STT_010000/route.js';
 import { processWebSrvcCom010200 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_COM_010200/route.js';
+import {
+  processWebSrvcCom010300Get,
+  processWebSrvcCom010300Patch,
+} from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_COM_010300/route.js';
+import { processWebSrvcMyp020201Get } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_MYP_020201/route.js';
+import { processWebSrvcMyp020202Patch } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_MYP_020202/route.js';
 import { checkScheduleConflict } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js';
 import { processWebAdmnCom010000 } from '../SseulDakGo_Web/Admin/backend/api_WEB_ADMN_COM_010000/route.js';
 import {
@@ -590,6 +596,54 @@ app.get('/api/srvc/com/010200', async (req, res) => {
   }
 });
 
+app.get('/api/srvc/com/010300', async (req, res) => {
+  try {
+    const { status, body } = await processWebSrvcCom010300Get(req.query || {});
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (GET /api/srvc/com/010300):', error);
+    return res.status(500).json({
+      success: false,
+      screenId: 'WEB-SRVC-COM-010300',
+      message: error?.message || '청소 요청 푸시 알림 조회 중 오류가 발생했습니다.',
+    });
+  }
+});
+
+app.patch('/api/srvc/com/010300', async (req, res) => {
+  try {
+    const { status, body } = await processWebSrvcCom010300Patch(req.body || {});
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (PATCH /api/srvc/com/010300):', error);
+    return res.status(500).json({
+      success: false,
+      screenId: 'WEB-SRVC-COM-010300',
+      message: error?.message || '청소 요청 푸시 알림 처리 중 오류가 발생했습니다.',
+    });
+  }
+});
+
+app.get('/api/srvc/myp/020201', async (req, res) => {
+  try {
+    const { status, body } = await processWebSrvcMyp020201Get(req.query || {});
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (GET /api/srvc/myp/020201):', error);
+    return res.status(500).json({ success: false, message: '자격증 조회 중 오류가 발생했습니다.' });
+  }
+});
+
+app.patch('/api/srvc/myp/020202', async (req, res) => {
+  try {
+    const { status, body } = await processWebSrvcMyp020202Patch(req.body || {});
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (PATCH /api/srvc/myp/020202):', error);
+    return res.status(500).json({ success: false, message: '자격증 삭제 처리 중 오류가 발생했습니다.' });
+  }
+});
+
 app.get('/api/srvc/stt/010000', async (req, res) => {
   try {
     const { status, body } = await processWebSrvcStt010000(req.query || {});
@@ -873,8 +927,7 @@ app.get(['/api/common/notifications', '/api/web/client/notifications', '/api/app
                 M.ORDER_STATUS,
                 DATE_FORMAT(M.REG_DT, '%Y-%m-%d %H:%i:%s') AS regDt,
                 D.CLEAN_LARGE_CD,
-                D.SELECTED_SRV_ITEMS,
-                D.SUPPLY_PYEONG,
+                D.CLEAN_SUB_CD,
                 Q.APPLY_NO
            FROM TB_ORDER_MSTR M
            JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
@@ -890,7 +943,7 @@ app.get(['/api/common/notifications', '/api/web/client/notifications', '/api/app
       const realList = (orders || []).map((o, idx) => {
         const cleanTypeNm = catMap[o.CLEAN_LARGE_CD] || '정기청소';
         const shortAddr = String(o.ADDR_TEXT || '').split(/\s+/).slice(0, 3).join(' ');
-        const cleanScope = o.SELECTED_SRV_ITEMS || (o.SUPPLY_PYEONG ? `공급 ${o.SUPPLY_PYEONG}평형` : cleanTypeNm);
+        const cleanScope = o.CLEAN_SUB_CD || cleanTypeNm;
         const isQuoted = Boolean(o.APPLY_NO);
         return {
           notiId: `ORD_${o.ORDER_NO}_${idx}`,
@@ -1723,8 +1776,16 @@ app.get([
   '/storage/project/brand/Logo_%EC%93%B8%EA%B3%A0%EB%94%B1%EA%B3%A0.jpg'
 ], serveBrandLogo);
 
-app.use(express.static(__dirname, { etag: false, lastModified: false }));
-app.use('/preview', express.static(__dirname, { etag: false, lastModified: false }));
+const noCacheStaticOpts = {
+  etag: false,
+  lastModified: false,
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+  },
+};
+app.use(express.static(__dirname, noCacheStaticOpts));
+app.use('/preview', express.static(__dirname, noCacheStaticOpts));
 app.use('/public', express.static(path.join(__dirname, '../public'), { etag: false, lastModified: false }));
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads'), { etag: false, lastModified: false }));
 app.use('/preview_client', express.static(path.join(__dirname, '../preview_client'), { etag: false, lastModified: false }));
@@ -1880,10 +1941,11 @@ app.get('/api/srvc/com/010000', async (req, res) => {
 
     const countRows = await executeQuery(
       `SELECT
-         SUM(CASE WHEN M.ORDER_STATUS = 'BID_OPEN' THEN 1 ELSE 0 END) AS waitingBidCount,
-         SUM(CASE WHEN M.ORDER_STATUS IN ('BID_APPLIED', 'PAY_WAIT_1', 'PAY_WAIT_2', 'PAYMENT_WAITING') THEN 1 ELSE 0 END) AS waitingPaymentCount,
-         SUM(CASE WHEN M.ORDER_STATUS IN ('CONTRACTED', 'IN_PROGRESS', 'SVC_IN_PROGRESS', 'CLEANING_WAITING') THEN 1 ELSE 0 END) AS waitingCleaningCount
-       FROM TB_ORDER_MSTR M`
+         SUM(CASE WHEN M.ORDER_STATUS = 'BID_OPEN' AND Q.APPLY_STAT_CD = 'APPLIED' THEN 1 ELSE 0 END) AS waitingBidCount,
+         SUM(CASE WHEN M.ORDER_STATUS = 'WAITING_FOR_SECOND_PAYMENT' AND Q.APPLY_STAT_CD = 'PENDING_PAYMENT' THEN 1 ELSE 0 END) AS waitingPaymentCount,
+         SUM(CASE WHEN M.ORDER_STATUS = 'CNTR_CONFIRMED' AND Q.APPLY_STAT_CD = 'SELECTED' THEN 1 ELSE 0 END) AS waitingCleaningCount
+       FROM TB_ORDER_MSTR M
+       LEFT JOIN TB_QUOTE_APPLY Q ON M.ORDER_NO = Q.ORDER_NO`
     );
     const counts = countRows?.[0] || {};
     const tabCounts = {
@@ -1893,9 +1955,9 @@ app.get('/api/srvc/com/010000', async (req, res) => {
     };
 
     const statusConditionMap = {
-      'waiting-bid': "M.ORDER_STATUS = 'BID_OPEN'",
-      'waiting-payment': "M.ORDER_STATUS IN ('BID_APPLIED', 'PAY_WAIT_1', 'PAY_WAIT_2', 'PAYMENT_WAITING')",
-      'waiting-cleaning': "M.ORDER_STATUS IN ('CONTRACTED', 'IN_PROGRESS', 'SVC_IN_PROGRESS', 'CLEANING_WAITING')",
+      'waiting-bid': "M.ORDER_STATUS = 'BID_OPEN' AND Q.APPLY_STAT_CD = 'APPLIED'",
+      'waiting-payment': "M.ORDER_STATUS = 'WAITING_FOR_SECOND_PAYMENT' AND Q.APPLY_STAT_CD = 'PENDING_PAYMENT'",
+      'waiting-cleaning': "M.ORDER_STATUS = 'CNTR_CONFIRMED' AND Q.APPLY_STAT_CD = 'SELECTED'",
     };
     const statusWhere = statusConditionMap[tab] || statusConditionMap['waiting-bid'];
     const totalTabCount =
@@ -1915,8 +1977,7 @@ app.get('/api/srvc/com/010000', async (req, res) => {
               M.ADDR_TEXT,
               DATE_FORMAT(M.REG_DT, '%Y-%m-%d') AS regDate,
               D.CLEAN_LARGE_CD,
-              D.SELECTED_SRV_ITEMS,
-              D.SUPPLY_PYEONG,
+              D.CLEAN_SUB_CD,
               DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS HOPE_DT,
               D.HOPE_CLEAN_TIME,
               D.CONTRACT_TERM_DAYS,
@@ -1924,6 +1985,7 @@ app.get('/api/srvc/com/010000', async (req, res) => {
               D.WORK_TIME_SLOT
          FROM TB_ORDER_MSTR M
          JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
+         LEFT JOIN TB_QUOTE_APPLY Q ON M.ORDER_NO = Q.ORDER_NO
         WHERE ${statusWhere}
         ORDER BY M.REG_DT DESC
         LIMIT ? OFFSET ?`,
@@ -1942,7 +2004,7 @@ app.get('/api/srvc/com/010000', async (req, res) => {
     const userNo = String(req.query.userNo || 'S20261000001').trim();
     const tabItems = await Promise.all((tabRows || []).map(async (r) => {
       const meta = catMap[r.CLEAN_LARGE_CD] || catMap.REGULAR;
-      const scope = r.SELECTED_SRV_ITEMS || (r.SUPPLY_PYEONG ? `공급 ${r.SUPPLY_PYEONG}평형` : meta.badge);
+      const scope = r.CLEAN_SUB_CD || meta.badge;
       const conflict = tab === 'waiting-bid' ? await checkScheduleConflict(executeQuery, userNo, r) : { isConflict: false, reason: null };
       return {
         orderNo: r.ORDER_NO,
@@ -1977,7 +2039,10 @@ app.get('/api/srvc/com/010000', async (req, res) => {
       `SELECT COUNT(*) AS cnt
          FROM TB_ORDER_MSTR M
          JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
-        WHERE ${actWhere}`,
+         LEFT JOIN TB_QUOTE_APPLY Q ON M.ORDER_NO = Q.ORDER_NO
+        WHERE ${actWhere}
+          AND M.ORDER_STATUS IN ('SVC_COMPLETED', 'BID_EXPIRED', 'ORD_CANCEL', 'CLIENT_PAYMENT_CANCEL')
+          AND Q.APPLY_STAT_CD IN ('ORD_CANCEL', 'SRVC_CANCELLED', 'AUTO_CLOSED', 'CLIENT_PAYMENT_CANCEL', 'SERVICE_PAYMENT_CANCEL')`,
       actParams
     );
     const totalActCount = Number(actCountRows?.[0]?.cnt || 0);
@@ -1992,8 +2057,7 @@ app.get('/api/srvc/com/010000', async (req, res) => {
               M.ADDR_TEXT,
               DATE_FORMAT(M.REG_DT, '%Y-%m-%d') AS regDate,
               D.CLEAN_LARGE_CD,
-              D.SELECTED_SRV_ITEMS,
-              D.SUPPLY_PYEONG,
+              D.CLEAN_SUB_CD,
               DATE_FORMAT(D.HOPE_CLEAN_DATE, '%Y-%m-%d') AS HOPE_DT,
               D.HOPE_CLEAN_TIME,
               D.CONTRACT_TERM_DAYS,
@@ -2001,7 +2065,10 @@ app.get('/api/srvc/com/010000', async (req, res) => {
               D.WORK_TIME_SLOT
          FROM TB_ORDER_MSTR M
          JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
+         LEFT JOIN TB_QUOTE_APPLY Q ON M.ORDER_NO = Q.ORDER_NO
         WHERE ${actWhere}
+          AND M.ORDER_STATUS IN ('SVC_COMPLETED', 'BID_EXPIRED', 'ORD_CANCEL', 'CLIENT_PAYMENT_CANCEL')
+          AND Q.APPLY_STAT_CD IN ('ORD_CANCEL', 'SRVC_CANCELLED', 'AUTO_CLOSED', 'CLIENT_PAYMENT_CANCEL', 'SERVICE_PAYMENT_CANCEL')
         ORDER BY M.REG_DT DESC
         LIMIT ? OFFSET ?`,
       [...actParams, pageSize, actOffset]
@@ -2009,7 +2076,7 @@ app.get('/api/srvc/com/010000', async (req, res) => {
 
     const activities = (actRows || []).map((r) => {
       const meta = catMap[r.CLEAN_LARGE_CD] || catMap.REGULAR;
-      const scope = r.SELECTED_SRV_ITEMS || (r.SUPPLY_PYEONG ? `공급 ${r.SUPPLY_PYEONG}평형` : meta.badge);
+      const scope = r.CLEAN_SUB_CD || meta.badge;
       return {
         id: r.ORDER_NO,
         type: r.CLEAN_LARGE_CD === 'MOVEIN' ? 'MOVE_IN' : r.CLEAN_LARGE_CD,
@@ -2063,8 +2130,27 @@ app.get('/api/srvc/com/010000', async (req, res) => {
       } catch (_) { }
     }
 
+    let unreadNotiCnt = 0;
+    let notifications = [];
+    if (userNo) {
+      try {
+        const notiRows = await executeQuery(
+          `SELECT NOTI_ID AS notiId, TITLE AS title, CONTENT AS content, TARGET_URL AS targetUrl, IS_READ AS isRead, DATE_FORMAT(REG_DT, '%Y-%m-%d %H:%i') AS regDt
+             FROM TB_USER_NOTIFICATION
+            WHERE USER_NO = ?
+            ORDER BY REG_DT DESC
+            LIMIT 20`,
+          [userNo]
+        );
+        notifications = notiRows || [];
+        unreadNotiCnt = notifications.filter((n) => n.isRead === 'N').length;
+      } catch (_) {}
+    }
+
     return res.status(200).json({
       success: true,
+      unreadNotiCnt,
+      notifications,
       isBizRestricted,
       partnerCompNm,
       partnerSpecialties,

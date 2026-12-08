@@ -42,15 +42,40 @@ export async function handleGetSrvcQot010100(query = {}) {
 
   let teams = [];
   if (serviceUserNo) {
-    teams = await executeQuery(
-      `SELECT T.TEAM_NO, T.TEAM_NM, COALESCE(S.STAFF_NM, '대표자') AS LEADER_NM,
-              GREATEST(0, (SELECT COUNT(DISTINCT M.STAFF_NO) FROM TB_SERVICE_TEAM_MEMBER M WHERE M.TEAM_NO = T.TEAM_NO AND M.DEL_YN = 'N') - 1) AS EXTRA_MEMBER_CNT
-         FROM TB_SERVICE_TEAM T
-         LEFT JOIN TB_SERVICE_STAFF S ON T.TEAM_LEADER_STAFF_NO = S.STAFF_NO
-        WHERE T.USER_NO = ? AND T.USE_YN = 'Y'
-        ORDER BY CASE WHEN T.TEAM_NM IN ('회사 대표팀', '대표팀') THEN 0 ELSE 1 END ASC, T.REG_DT ASC`,
-      [serviceUserNo]
-    ).catch(() => []);
+    try {
+      teams = await executeQuery(
+        `SELECT T.TEAM_NO, T.TEAM_NM, COALESCE(S.STAFF_NM, '대표자') AS LEADER_NM,
+                GREATEST(0, (SELECT COUNT(DISTINCT M.STAFF_NO) FROM TB_SERVICE_TEAM_MEMBER M WHERE M.TEAM_NO = T.TEAM_NO AND M.DEL_YN = 'N') - 1) AS EXTRA_MEMBER_CNT
+           FROM TB_SERVICE_TEAM T
+           LEFT JOIN TB_SERVICE_STAFF S ON T.TEAM_LEADER_STAFF_NO = S.STAFF_NO
+          WHERE T.USER_NO = ? AND T.USE_YN = 'Y'
+          ORDER BY CASE WHEN T.TEAM_NM IN ('회사 대표팀', '대표팀') THEN 0 ELSE 1 END ASC, T.REG_DT ASC`,
+        [serviceUserNo]
+      );
+    } catch (err) {
+      console.error('[WEB-SRVC-QOT-010100 GET] 전담 팀 목록 조회 오류:', err);
+      teams = [];
+    }
+
+    if (!teams || teams.length === 0) {
+      try {
+        const uRows = await executeQuery(
+          `SELECT USER_NM FROM TB_USER WHERE USER_NO = ? LIMIT 1`,
+          [serviceUserNo]
+        );
+        const leaderNm = uRows?.[0]?.USER_NM || '대표자';
+        teams = [
+          {
+            TEAM_NO: `TEAM_DEFAULT_${serviceUserNo}`,
+            TEAM_NM: '회사 대표팀',
+            LEADER_NM: leaderNm,
+            EXTRA_MEMBER_CNT: 0,
+          },
+        ];
+      } catch (err) {
+        console.error('[WEB-SRVC-QOT-010100 GET] 기본 대표팀 폴백 조회 오류:', err);
+      }
+    }
   }
 
   return {
@@ -103,9 +128,8 @@ export async function checkScheduleConflict(queryFn, serviceUserNo, targetOrder,
             COALESCE(NULLIF(Q.TIME_SLOT_TYPE, ''), D.WORK_TIME_SLOT) AS EFFECTIVE_SLOT
        FROM TB_ORDER_MSTR M
       INNER JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
-       LEFT JOIN TB_QUOTE_APPLY Q ON M.ORDER_NO = Q.ORDER_NO AND Q.SERVICE_USER_NO = D.SELECTED_SERVICE_USER_NO
+      INNER JOIN TB_QUOTE_APPLY Q ON M.ORDER_NO = Q.ORDER_NO AND Q.SERVICE_USER_NO = ?
       WHERE M.ORDER_STATUS IN ('CNTR_WAIT_FEE', 'CNTR_WAIT_SVC_FEE', 'SVC_PROGRESS', 'CNTR_FINAL_CONFIRMED')
-        AND D.SELECTED_SERVICE_USER_NO = ?
         AND M.ORDER_NO != ?`,
     [serviceUserNo, targetOrder.ORDER_NO || '']
   );

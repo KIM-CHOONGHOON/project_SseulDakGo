@@ -43,6 +43,18 @@ const admnSys010200Path = path.join(tempBuildDir, 'Admin', 'frontend', 'WEB-ADMN
 if (fs.existsSync(admnSys010200Path)) {
   code += fs.readFileSync(admnSys010200Path, 'utf8') + '\n';
 }
+const srvcCom010300Path = path.join(tempBuildDir, 'Service', 'frontend', 'WEB-SRVC-COM-010300', 'index.js');
+if (fs.existsSync(srvcCom010300Path)) {
+  code += fs.readFileSync(srvcCom010300Path, 'utf8') + '\n';
+}
+const srvcMyp020201Path = path.join(tempBuildDir, 'Service', 'frontend', 'WEB-SRVC-MYP-020201', 'index.js');
+if (fs.existsSync(srvcMyp020201Path)) {
+  code += fs.readFileSync(srvcMyp020201Path, 'utf8') + '\n';
+}
+const srvcMyp020202Path = path.join(tempBuildDir, 'Service', 'frontend', 'WEB-SRVC-MYP-020202', 'index.js');
+if (fs.existsSync(srvcMyp020202Path)) {
+  code += fs.readFileSync(srvcMyp020202Path, 'utf8') + '\n';
+}
 const srvcMyp020102Path = path.join(tempBuildDir, 'Service', 'frontend', 'WEB-SRVC-MYP-020102', 'index.js');
 if (fs.existsSync(srvcMyp020102Path)) {
   code += fs.readFileSync(srvcMyp020102Path, 'utf8') + '\n';
@@ -75,6 +87,9 @@ code = code.replace(/import\s+WebSrvcMyp020103Modal\s+from\s+['"][^'"]+['"];?/g,
 code = code.replace(/import\s+WebSrvcMyp020104Modal\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebClntMyp010101Modal\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebClntCom010202Modal\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebSrvcCom010300Modal\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebSrvcMyp020201Modal\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebSrvcMyp020202Modal\s+from\s+['"][^'"]+['"];?/g, '');
 
 // Replace any import React from 'react' with a single top-level declaration
 code = code.replace(/import\s+React\s*,?\s*\{[^}]+\}\s+from\s+['"]react['"];?/g, '');

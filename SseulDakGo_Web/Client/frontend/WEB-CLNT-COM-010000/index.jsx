@@ -8,6 +8,9 @@ import WebSrvcMyp020103Modal from '../../../Service/frontend/WEB-SRVC-MYP-020103
 import WebSrvcMyp020104Modal from '../../../Service/frontend/WEB-SRVC-MYP-020104/index.jsx';
 import WebClntMyp010101Modal from '../WEB-CLNT-MYP-010101/index.jsx';
 import WebClntCom010202Modal from '../WEB-CLNT-COM-010202/index.jsx';
+import WebSrvcCom010300Modal from '../../../Service/frontend/WEB-SRVC-COM-010300/index.jsx';
+import WebSrvcMyp020201Modal from '../../../Service/frontend/WEB-SRVC-MYP-020201/index.jsx';
+import WebSrvcMyp020202Modal from '../../../Service/frontend/WEB-SRVC-MYP-020202/index.jsx';
 
 /**
  * ============================================================================
@@ -858,6 +861,16 @@ export default function WebClntReq010100Modal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAddrModalOpen, setIsAddrModalOpen] = useState(false);
   const fileInputRef = useRef(null);
+  const [cleanSubCd, setCleanSubCd] = useState('GENERAL_MOVE_IN');
+  const [entrancePw, setEntrancePw] = useState('');
+  const [storageLocDesc, setStorageLocDesc] = useState('');
+  const [storagePw, setStoragePw] = useState('');
+  const [showEntrancePw, setShowEntrancePw] = useState(false);
+  const [showStoragePw, setShowStoragePw] = useState(false);
+  const [stayRooms, setStayRooms] = useState([
+    { id: 1, roomNoLabel: '', bedroomCnt: 1, bathroomCnt: 1, roomPw: '', roomNote: '', showPw: false },
+  ]);
+  const [hostAgreeYn, setHostAgreeYn] = useState(false);
 
   // 기본 주소 초기값 정의 (최초 입력되는 주소는 동일하게 조립하여 제공)
   const DEFAULT_INITIAL_ADDRESS = {
@@ -1510,6 +1523,21 @@ export default function WebClntReq010100Modal({
           ? 'APPLIANCE_ALL'
           : formData.cleanMidCdList[0] || 'STAIR_HANDRAIL',
       workTimeSlot: activeTab === 'MOVEIN' || activeTab === 'APPLIANCE' ? workTimeSlotStr : null,
+      cleanSubCd: activeTab === 'MOVEIN' ? cleanSubCd : null,
+      entrancePw: activeTab === 'MOVEIN' && cleanSubCd === 'SHORT_STAY' ? entrancePw : null,
+      storageLocDesc: activeTab === 'MOVEIN' && cleanSubCd === 'SHORT_STAY' ? storageLocDesc : null,
+      storagePw: activeTab === 'MOVEIN' && cleanSubCd === 'SHORT_STAY' ? storagePw : null,
+      hostAgreeYn: activeTab === 'MOVEIN' && cleanSubCd === 'SHORT_STAY' ? (hostAgreeYn ? 'Y' : 'N') : 'N',
+      stayRooms:
+        activeTab === 'MOVEIN' && cleanSubCd === 'SHORT_STAY'
+          ? stayRooms.map(({ roomNoLabel, bedroomCnt, bathroomCnt, roomPw, roomNote }) => ({
+              roomNoLabel: String(roomNoLabel || '').trim(),
+              bedroomCnt: Number(bedroomCnt ?? 1),
+              bathroomCnt: Number(bathroomCnt ?? 1),
+              roomPw: String(roomPw || '').trim(),
+              roomNote: String(roomNote || '').trim(),
+            }))
+          : [],
       applianceDetails: activeTab === 'APPLIANCE' ? formData.applianceDetails : null,
       applianceTotalCnt: activeTab === 'APPLIANCE' ? applianceTotal : 0,
       airconTotalCnt: activeTab === 'APPLIANCE' ? airconCnt : 0,
@@ -2167,6 +2195,200 @@ export default function WebClntReq010100Modal({
                   </div>
 
                   <div className="bg-surface-container-lowest p-5 rounded-2xl shadow-sm space-y-4 text-left border border-slate-100">
+                    {/* 세부 서비스 유형 선택 (일반 입주·이사 vs 단기임대 숙소 청소) */}
+                    <div className="space-y-2">
+                      <label className="block text-xs font-bold text-slate-800">세부 서비스 유형</label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setCleanSubCd('GENERAL_MOVE_IN')}
+                          className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left transition cursor-pointer ${
+                            cleanSubCd === 'GENERAL_MOVE_IN'
+                              ? 'border-secondary bg-teal-50/50'
+                              : 'border-slate-200 bg-white hover:bg-slate-50'
+                          }`}
+                        >
+                          <span className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${cleanSubCd === 'GENERAL_MOVE_IN' ? 'border-secondary' : 'border-slate-300'}`}>
+                            {cleanSubCd === 'GENERAL_MOVE_IN' && <span className="w-2 h-2 rounded-full bg-secondary" />}
+                          </span>
+                          <div>
+                            <div className="text-xs font-bold text-slate-900">일반 입주·이사 청소</div>
+                            <div className="text-[11px] text-slate-500">주거 및 상업 공간 전체 정밀 클리닝</div>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCleanSubCd('SHORT_STAY')}
+                          className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left transition cursor-pointer ${
+                            cleanSubCd === 'SHORT_STAY'
+                              ? 'border-[#0284C7] bg-sky-50/70'
+                              : 'border-slate-200 bg-white hover:bg-slate-50'
+                          }`}
+                        >
+                          <span className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${cleanSubCd === 'SHORT_STAY' ? 'border-[#0284C7]' : 'border-slate-300'}`}>
+                            {cleanSubCd === 'SHORT_STAY' && <span className="w-2 h-2 rounded-full bg-[#0284C7]" />}
+                          </span>
+                          <div>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-xs font-bold text-slate-900">단기임대 숙소 청소</span>
+                              <span className="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-bold">NEW · 아고다/에어비앤비</span>
+                            </div>
+                            <div className="text-[11px] text-slate-500">아고다·에어비앤비 등 퇴실 정비</div>
+                          </div>
+                        </button>
+                      </div>
+                    </div>
+
+                    {cleanSubCd === 'SHORT_STAY' && (
+                      <div className="space-y-4 pt-2">
+                        {/* 1. 공통 출입 및 어메니티 보관 창고 정보 */}
+                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className="text-xs font-bold text-slate-800">1. 공통 출입 및 어메니티 보관 창고 정보</h4>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700 text-[10px] font-semibold">
+                              🔒 AES-256 암호화 · 매칭 확정 시공사에게만 공개
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="space-y-1">
+                              <label className="block font-semibold text-slate-700">건물 공동현관 비밀번호</label>
+                              <div className="relative">
+                                <input
+                                  type={showEntrancePw ? 'text' : 'password'}
+                                  value={entrancePw}
+                                  onChange={(e) => setEntrancePw(e.target.value)}
+                                  placeholder="예: 1234*"
+                                  className="w-full rounded-lg border border-slate-300 bg-white pl-3 pr-8 py-2 text-xs"
+                                />
+                                <button type="button" onClick={() => setShowEntrancePw((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer">
+                                  <span className="material-symbols-outlined text-[16px]">{showEntrancePw ? 'visibility_off' : 'visibility'}</span>
+                                </button>
+                              </div>
+                            </div>
+                            <div className="space-y-1">
+                              <label className="block font-semibold text-slate-700">어메니티 보관 창고 위치</label>
+                              <input
+                                type="text"
+                                value={storageLocDesc}
+                                onChange={(e) => setStorageLocDesc(e.target.value)}
+                                placeholder="예: 지하 1층 B-03호 린넨창고"
+                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="block font-semibold text-slate-700">어메니티 보관 창고 비밀번호</label>
+                              <div className="relative">
+                                <input
+                                  type={showStoragePw ? 'text' : 'password'}
+                                  value={storagePw}
+                                  onChange={(e) => setStoragePw(e.target.value)}
+                                  placeholder="창고 비밀번호 입력"
+                                  className="w-full rounded-lg border border-slate-300 bg-white pl-3 pr-8 py-2 text-xs"
+                                />
+                                <button type="button" onClick={() => setShowStoragePw((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer">
+                                  <span className="material-symbols-outlined text-[16px]">{showStoragePw ? 'visibility_off' : 'visibility'}</span>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* 2. 청소 요청 객실 목록 (1:N) */}
+                        <div className="p-4 rounded-2xl bg-white border border-sky-200 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h4 className="text-xs font-bold text-slate-800">2. 청소 요청 객실 목록</h4>
+                              <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0284C7] border border-sky-200 text-[11px] font-semibold">
+                                총 {stayRooms.length}실 · 방 합계 {stayRooms.reduce((s, r) => s + r.bedroomCnt, 0)}개 · 화장실 합계 {stayRooms.reduce((s, r) => s + r.bathroomCnt, 0)}개
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setStayRooms((prev) => [...prev, { id: Date.now(), roomNoLabel: '', bedroomCnt: 1, bathroomCnt: 1, roomPw: '', roomNote: '', showPw: false }])}
+                              className="px-3 py-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs font-bold cursor-pointer"
+                            >
+                              + 객실 추가
+                            </button>
+                          </div>
+                          <div className="space-y-2.5">
+                            {stayRooms.map((room) => (
+                              <div key={room.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end text-xs">
+                                <div className="md:col-span-3 space-y-1">
+                                  <label className="block font-semibold text-slate-700">객실 호수/명칭 <span className="text-rose-500">*</span></label>
+                                  <input
+                                    type="text"
+                                    value={room.roomNoLabel}
+                                    onChange={(e) => setStayRooms((prev) => prev.map((x) => (x.id === room.id ? { ...x, roomNoLabel: e.target.value } : x)))}
+                                    placeholder="예: 301호, A동 202호"
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                                  />
+                                </div>
+                                <div className="md:col-span-2 space-y-1">
+                                  <label className="block font-semibold text-slate-700">방 개수</label>
+                                  <div className="flex items-center justify-between rounded-lg border border-slate-300 bg-white px-1.5 py-1">
+                                    <button type="button" onClick={() => setStayRooms((prev) => prev.map((x) => (x.id === room.id ? { ...x, bedroomCnt: Math.max(0, x.bedroomCnt - 1) } : x)))} className="w-6 h-6 rounded bg-slate-100 font-bold">-</button>
+                                    <span className="font-semibold">{room.bedroomCnt === 0 ? '0(원룸)' : room.bedroomCnt}</span>
+                                    <button type="button" onClick={() => setStayRooms((prev) => prev.map((x) => (x.id === room.id ? { ...x, bedroomCnt: Math.min(5, x.bedroomCnt + 1) } : x)))} className="w-6 h-6 rounded bg-slate-100 font-bold">+</button>
+                                  </div>
+                                </div>
+                                <div className="md:col-span-2 space-y-1">
+                                  <label className="block font-semibold text-slate-700">화장실 개수</label>
+                                  <div className="flex items-center justify-between rounded-lg border border-slate-300 bg-white px-1.5 py-1">
+                                    <button type="button" onClick={() => setStayRooms((prev) => prev.map((x) => (x.id === room.id ? { ...x, bathroomCnt: Math.max(1, x.bathroomCnt - 1) } : x)))} className="w-6 h-6 rounded bg-slate-100 font-bold">-</button>
+                                    <span className="font-semibold">{room.bathroomCnt}</span>
+                                    <button type="button" onClick={() => setStayRooms((prev) => prev.map((x) => (x.id === room.id ? { ...x, bathroomCnt: Math.min(4, x.bathroomCnt + 1) } : x)))} className="w-6 h-6 rounded bg-slate-100 font-bold">+</button>
+                                  </div>
+                                </div>
+                                <div className="md:col-span-2 space-y-1">
+                                  <label className="block font-semibold text-slate-700">객실 비밀번호</label>
+                                  <input
+                                    type="password"
+                                    value={room.roomPw}
+                                    onChange={(e) => setStayRooms((prev) => prev.map((x) => (x.id === room.id ? { ...x, roomPw: e.target.value } : x)))}
+                                    placeholder="예: 4512*"
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                                  />
+                                </div>
+                                <div className="md:col-span-2 space-y-1">
+                                  <label className="block font-semibold text-slate-700">특이사항</label>
+                                  <input
+                                    type="text"
+                                    value={room.roomNote}
+                                    onChange={(e) => setStayRooms((prev) => prev.map((x) => (x.id === room.id ? { ...x, roomNote: e.target.value } : x)))}
+                                    placeholder="침구 교체 등"
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                                  />
+                                </div>
+                                <div className="md:col-span-1 text-right">
+                                  <button
+                                    type="button"
+                                    disabled={stayRooms.length <= 1}
+                                    onClick={() => setStayRooms((prev) => prev.filter((x) => x.id !== room.id))}
+                                    className="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-500 hover:text-rose-600 disabled:opacity-40 cursor-pointer"
+                                  >
+                                    <span className="material-symbols-outlined text-[15px]">delete</span>
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 3. 플랫폼 중개 한계 및 책임 동의 */}
+                        <label className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={hostAgreeYn}
+                            onChange={(e) => setHostAgreeYn(e.target.checked)}
+                            className="mt-0.5 w-4 h-4 rounded border-amber-400 text-[#0284C7] shrink-0"
+                          />
+                          <span className="text-xs leading-relaxed text-amber-950 font-medium">
+                            [필수] 쓸고딱고는 이용자와 시공사 간의 청소 요청 매칭까지만 관여하며, 실제 청소의 실행·어메니티 세팅 및 완료 검수는 이용자와 시공사의 직접 계약과 책임 하에 진행됨을 확인하고 동의합니다.
+                          </span>
+                        </label>
+                      </div>
+                    )}
+
                     {/* 주거 형태 & 공급 평수 */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
@@ -2881,7 +3103,7 @@ export function WebClntAth010100({
         );
       }
       const mockData = {
-        userNo: role === 'C' ? 'C20261100001' : 'S20261000001',
+        userNo: role === 'C' ? 'C20261100001' : 'S20261100002',
         userNm: role === 'C' ? '홍길동' : '김반장 (마스터)',
         userEmail: email.trim(),
         userRoleCd: (profile.userRoleCd || role),
@@ -3004,7 +3226,7 @@ export function WebClntAth010100({
     } catch (err) {
       // Fallback
       const mockData = {
-        userNo: role === 'C' ? 'C20261100001' : 'S20261000001',
+        userNo: role === 'C' ? 'C20261100001' : 'S20261100002',
         userNm: `${provider} 사용자`,
         userEmail: `${provider.toLowerCase()}@example.com`,
         userRoleCd: (profile.userRoleCd || role),
@@ -8204,6 +8426,14 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
   const handleTabClick = (tabId) => {
     setActiveTab(tabId);
     setTabPage(1);
+    fetchDashboardData({
+      tabVal: tabId,
+      tPage: 1,
+      aPage: actPage,
+      cType: cleaningType,
+      dFrom: dateFrom,
+      dTo: dateTo,
+    });
   };
 
   const handleSearchActivity = () => {
@@ -8413,7 +8643,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => handleTabClick(tab.id)}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-title-md text-title-md font-bold shadow-sm transition-all duration-200 cursor-pointer ${isActive ? 'bg-[#eab308] text-slate-900 ring-2 ring-[#ca8a04]/40' : 'bg-[#003d9b] hover:bg-[#0052cc] text-white'
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-title-md text-title-md font-bold shadow-sm transition-all duration-200 cursor-pointer border-2 ${isActive ? 'bg-[#003d9b] border-[#003d9b] text-white' : 'bg-slate-100 border-slate-100 text-slate-700 hover:bg-slate-200 hover:border-slate-200'
                       }`}
                   >
                     <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
@@ -8489,7 +8719,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => setDetailOrderNo(item.orderNo)}
+                            onClick={() => setDetailOrderNo(item.orderNo || item.id)}
                             className="bg-surface-container-lowest hover:bg-surface-container border border-slate-300 text-on-surface font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition cursor-pointer"
                           >
                             상세조회
@@ -8523,7 +8753,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                                 : 'bg-primary hover:bg-primary-container text-on-primary cursor-pointer'
                             }`}
                           >
-                            단독 청약하기
+                            청약하기
                           </button>
                         </div>
                       )}
@@ -8673,20 +8903,6 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                         className="bg-surface-container-lowest hover:bg-surface-container border border-slate-300 text-on-surface font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition cursor-pointer"
                       >
                         상세 조회
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!act.hasReview}
-                        onClick={() => {
-                          if (!act.hasReview) return;
-                          showToast('[WEB-SRVC-COM-010300] 이용후기 답글쓰기 모달을 호출합니다.');
-                        }}
-                        className={`font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg border transition ${act.hasReview
-                            ? 'bg-primary hover:bg-primary-container text-on-primary border-primary shadow-sm cursor-pointer'
-                            : 'bg-surface-container text-on-surface-variant border-slate-300 opacity-40 cursor-not-allowed'
-                          }`}
-                      >
-                        답글쓰기
                       </button>
                     </div>
                   </div>
@@ -9492,7 +9708,11 @@ function WebSrvcMyp020101({ isOpen, onClose, onApplyData, userInfo, initialBizDa
             <span>SSL 256-bit 공공 데이터 전송 보안 적용</span>
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-            <button type="button" onClick={onClose} className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => onClose?.()}
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer"
+            >
               취소 및 닫기
             </button>
             <button
@@ -9504,7 +9724,7 @@ function WebSrvcMyp020101({ isOpen, onClose, onApplyData, userInfo, initialBizDa
                 }
                 try {
                   const res = await fetch('/api/srvc/myp/020101', {
-                    method: 'PUT',
+                    method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ userNo, ...ocrData }),
                   });
@@ -9792,7 +10012,7 @@ function WebClntCom010201Header({
   );
 }
 
-function WebSrvcCom010002Header({ userInfo, partnerHeaderProfile, onNavigate, onOpenBrandLogoModal, onOpenAboutModal, onLogout }) {
+function WebSrvcCom010002Header({ userInfo, partnerHeaderProfile, onNavigate, onOpenBrandLogoModal, onOpenAboutModal, onLogout, unreadNotiCnt = 0, onOpenNotification }) {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 h-[72px] bg-white/95 backdrop-blur-md border border-blue-500 flex items-center">
       <div className="max-w-[1440px] w-full mx-auto px-margin-mobile lg:px-margin flex items-center justify-start gap-4">
@@ -9812,7 +10032,7 @@ function WebSrvcCom010002Header({ userInfo, partnerHeaderProfile, onNavigate, on
             <button type="button" onClick={() => onOpenAboutModal?.()} className="px-3 py-2 rounded-xl text-sm font-semibold text-primary hover:bg-primary-fixed/30 transition-colors cursor-pointer">쓸고 딱고 란 ?</button>
           </nav>
         </div>
-        <HeaderMemberBox userInfo={userInfo} partnerHeaderProfile={partnerHeaderProfile} onLogout={onLogout} />
+        <HeaderMemberBox userInfo={userInfo} partnerHeaderProfile={partnerHeaderProfile} onLogout={onLogout} unreadNotiCnt={unreadNotiCnt} onOpenNotification={onOpenNotification} />
       </div>
     </header>
   );
@@ -9827,13 +10047,88 @@ function HeaderGuestAuthBox({ onOpenLoginModal, onOpenSignupModal }) {
   );
 }
 
-function HeaderMemberBox({ userInfo, partnerHeaderProfile, onLogout }) {
+function HeaderMemberBox({ userInfo, partnerHeaderProfile, onLogout, unreadNotiCnt = 0, notifications = null, onOpenNotification }) {
   const isService = userInfo?.USER_ROLE_CD === 'S';
+  const [liveUnreadCnt, setLiveUnreadCnt] = useState(unreadNotiCnt);
+  const [isNotiOpen, setIsNotiOpen] = useState(false);
+  const [notiItems, setNotiItems] = useState(Array.isArray(notifications) ? notifications : []);
+  useEffect(() => {
+    setLiveUnreadCnt(unreadNotiCnt);
+  }, [unreadNotiCnt]);
+  useEffect(() => {
+    if (Array.isArray(notifications)) {
+      setNotiItems(notifications);
+    }
+  }, [notifications]);
+  useEffect(() => {
+    if (!isService) return;
+    const uNo = userInfo?.USER_NO || 'S20261100002';
+    fetch(`/api/srvc/com/010000?userNo=${encodeURIComponent(uNo)}`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.success && typeof j.unreadNotiCnt === 'number') {
+          setLiveUnreadCnt(j.unreadNotiCnt);
+        }
+        if (j?.success && Array.isArray(j?.notifications)) {
+          setNotiItems(j.notifications);
+        } else if (j?.success && Array.isArray(j?.tabData?.items)) {
+          setNotiItems(j.tabData.items);
+        }
+      })
+      .catch(() => {});
+  }, [isService, userInfo?.USER_NO]);
   const logoUrl = isService ? (partnerHeaderProfile?.logoUrl || userInfo?.PROFILE_IMG_URL) : userInfo?.PROFILE_IMG_URL;
   const displayName = (isService && partnerHeaderProfile?.ceoNm) ? partnerHeaderProfile.ceoNm : (userInfo?.USER_NM || '회원');
   const subText = (isService && partnerHeaderProfile?.compNm) ? partnerHeaderProfile.compNm : (userInfo?.COMP_NM || userInfo?.USER_NO || '');
   return (
     <div className="ml-auto flex items-center gap-2 px-2.5 py-1.5 rounded-2xl border-2 border-[#003d9b] bg-white shrink-0">
+      <button
+        type="button"
+        onClick={() => {
+          if (onOpenNotification) onOpenNotification();
+          else setIsNotiOpen(true);
+        }}
+        className="relative p-1.5 text-slate-600 hover:text-blue-800 hover:bg-slate-100 rounded-xl border border-blue-200 transition-all cursor-pointer"
+        aria-label="알림"
+      >
+        <span className="material-symbols-outlined text-[20px]">notifications</span>
+        {liveUnreadCnt > 0 && (
+          <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white">
+            {liveUnreadCnt}
+          </span>
+        )}
+      </button>
+      {isNotiOpen && window.ReactDOM?.createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/50 p-4" onClick={() => setIsNotiOpen(false)}>
+          <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[#003d9b]">notifications_active</span>
+                <h3 className="text-base font-bold text-slate-900">수신된 푸시 알림 ({liveUnreadCnt}건)</h3>
+              </div>
+              <button type="button" onClick={() => setIsNotiOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <div className="max-h-96 overflow-y-auto divide-y divide-slate-100 p-2">
+              {notiItems.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">수신된 푸시 알림이 없습니다.</div>
+              ) : (
+                notiItems.map((n, idx) => (
+                  <div key={n.notiId || n.orderNo || idx} className="p-3 hover:bg-slate-50 rounded-xl flex items-start justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-bold text-slate-900">{n.title || `[신규 청소 요청] ${n.cleanTypeNm || n.cleanLargeCd}`}</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">{n.content || `${n.addrText} · ${Number(n.proposedPrice || 0).toLocaleString('ko-KR')}원`}</div>
+                    </div>
+                    <span className="shrink-0 px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[10px] font-bold">미확인</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
       <div className="w-8 h-8 rounded-lg border border-blue-400 bg-primary flex items-center justify-center overflow-hidden shrink-0">
         {logoUrl ? (
           <img src={logoUrl} alt="회원 로고" className="w-full h-full object-cover" />
@@ -10349,17 +10644,21 @@ function WebSrvcMyp020200({ userInfo }) {
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [staffPage, setStaffPage] = useState(1);
-  const [staffForm, setStaffForm] = useState({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', specialties: ['입주청소'], certs: [] });
+  const [staffForm, setStaffForm] = useState({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', specialties: ['입주/이사'], certs: [] });
   const [stdCertKw, setStdCertKw] = useState('');
   const [stdCertType, setStdCertType] = useState('LICENSE');
   const [stdCertIssuer, setStdCertIssuer] = useState('');
+  const [isStaffCertSearchOpen, setIsStaffCertSearchOpen] = useState(false);
+  const [isDetailCertSearchOpen, setIsDetailCertSearchOpen] = useState(false);
+  const [deleteTargetCert, setDeleteTargetCert] = useState(null);
+  const specSectionRef = useRef(null);
   const [teamForm, setTeamForm] = useState({ TEAM_NM: '', TEAM_DESC: '', LEADER_STAFF_NO: '', memberStaffNos: [] });
   const [editingTeamNo, setEditingTeamNo] = useState(null);
   const [teamSaveMsg, setTeamSaveMsg] = useState('');
   const [specCd, setSpecCd] = useState('정기청소');
   const [certForm, setCertForm] = useState({ DOC_TYPE_CD: 'LICENSE', CUSTOM_CERT_NM: '', ISSUER_NM: '', ISSUED_YM: '' });
 
-  const SPECIALTY_OPTIONS = ['정기청소', '입주청소', '계절가전청소'];
+  const SPECIALTY_OPTIONS = ['정기청소', '입주/이사', '단기임대 숙소', '계절가전청소'];
 
   const showToast = (msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(''), 3000); };
   const loadAll = useCallback(async () => {
@@ -10604,7 +10903,7 @@ function WebSrvcMyp020200({ userInfo }) {
               </div>
               <div className="flex flex-col gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200">
                 <label className="text-xs font-bold text-slate-800">3. 표준 자격·수료 항목 검색 및 등록</label>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
                   <select value={stdCertType} onChange={(e) => setStdCertType(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs">
                     <option value="LICENSE">자격증</option>
                     <option value="COMPLETION">수료증</option>
@@ -10612,6 +10911,13 @@ function WebSrvcMyp020200({ userInfo }) {
                   </select>
                   <input value={stdCertKw} onChange={(e) => setStdCertKw(e.target.value)} placeholder="표준 자격·수료명 검색/입력" className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs" />
                   <input value={stdCertIssuer} onChange={(e) => setStdCertIssuer(e.target.value)} placeholder="발급기관 / 근무처" className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs" />
+                  <button
+                    type="button"
+                    onClick={() => setIsStaffCertSearchOpen(true)}
+                    className="px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-semibold cursor-pointer"
+                  >
+                    자격증 조회
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -10628,6 +10934,17 @@ function WebSrvcMyp020200({ userInfo }) {
                     + 항목 추가
                   </button>
                 </div>
+                <WebSrvcMyp020102Modal
+                  isOpen={isStaffCertSearchOpen}
+                  onClose={() => setIsStaffCertSearchOpen(false)}
+                  registeredCount={staffForm.certs.length}
+                  onSelectItem={(item) => {
+                    if (!item) return;
+                    if (item.attrVal1) setStdCertType(item.attrVal1);
+                    if (item.comNm) setStdCertKw(item.comNm);
+                    showToast(`[${item.comNm || '직접 입력'}] 항목이 자동 바인딩되었습니다.`);
+                  }}
+                />
                 {staffForm.certs.length > 0 && (
                   <div className="flex flex-wrap gap-2 pt-1">
                     {staffForm.certs.map((c, idx) => (
@@ -10640,8 +10957,8 @@ function WebSrvcMyp020200({ userInfo }) {
                 )}
               </div>
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
-                <button type="button" onClick={() => setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', specialties: ['입주청소'], certs: [] })} className="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">초기화</button>
-                <button type="submit" className="px-6 py-2.5 rounded-xl bg-primary text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"><span className="material-symbols-outlined text-[18px]">how_to_reg</span><span>신규 직원 등록 완료</span></button>
+                <button type="button" onClick={() => setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', specialties: ['입주/이사'], certs: [] })} className="w-44 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 flex items-center justify-center cursor-pointer">초기화</button>
+                <button type="submit" className="w-44 py-2.5 rounded-xl bg-primary text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"><span className="material-symbols-outlined text-[18px]">how_to_reg</span><span>신규 직원 등록 완료</span></button>
               </div>
             </form>
           </section>
@@ -10688,40 +11005,85 @@ function WebSrvcMyp020200({ userInfo }) {
                       {expandedStaffNo === st.STAFF_NO && (
                         <tr className="bg-slate-50/80">
                           <td colSpan={9} className="p-5">
-                            <div className="bg-white rounded-xl p-5 border border-primary/20 shadow-sm grid grid-cols-1 lg:grid-cols-2 gap-6">
-                              <div className="flex flex-col gap-2.5">
-                                <label className="text-xs font-bold text-slate-900">청소용역 전문분야 설정 (N개 추가/논리삭제)</label>
-                                <div className="flex flex-wrap gap-1.5 p-2.5 bg-slate-50 border rounded-xl min-h-[44px]">
-                                  {staffSpecs.map((sp) => (
-                                    <span key={sp.SPEC_SEQ} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-primary font-semibold text-xs">
-                                      {sp.SPECIALTY_CD}
-                                      <button type="button" onClick={() => handleDeleteSpec(sp.SPEC_SEQ)} className="text-rose-500 font-bold cursor-pointer">×</button>
-                                    </span>
-                                  ))}
-                                </div>
-                                <div className="flex gap-2">
-                                  <select value={specCd} onChange={(e) => setSpecCd(e.target.value)} className="flex-1 text-xs px-3 py-2 rounded-xl border">{SPECIALTY_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}</select>
-                                  <button type="button" onClick={handleAddSpec} className="px-3.5 py-2 bg-slate-100 rounded-xl text-xs font-semibold cursor-pointer">+ 분야 추가</button>
+                            <div className="bg-white rounded-xl p-5 border-2 border-[#003d9b] shadow-sm flex flex-col gap-6">
+                              <div ref={specSectionRef} tabIndex={-1} className="flex flex-col gap-2.5 outline-none">
+                                <label className="text-xs font-bold text-slate-900">청소용역 전문분야 설정</label>
+                                <div className="flex flex-wrap gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                  {SPECIALTY_OPTIONS.map((spOpt) => {
+                                    const matched = staffSpecs.find((s) => s.SPECIALTY_CD === spOpt);
+                                    const isChecked = !!matched;
+                                    return (
+                                      <label key={spOpt} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${isChecked ? 'border-primary bg-blue-50 text-primary' : 'border-slate-200 bg-white text-slate-700'}`}>
+                                        <input
+                                          type="checkbox"
+                                          checked={isChecked}
+                                          onChange={() => {
+                                            if (matched) {
+                                              handleDeleteSpec(matched.SPEC_SEQ);
+                                            } else {
+                                              setSpecCd(spOpt);
+                                              handleAddSpec();
+                                            }
+                                          }}
+                                          className="w-3.5 h-3.5 rounded text-primary"
+                                        />
+                                        <span>{spOpt}</span>
+                                      </label>
+                                    );
+                                  })}
                                 </div>
                               </div>
                               <div className="flex flex-col gap-2.5">
-                                <label className="text-xs font-bold text-slate-900">보유 자격증·수료증·경력 내역 (N개 추가/논리삭제)</label>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <label className="text-xs font-bold text-slate-900">보유 자격증·수료증·경력 내역</label>
+                                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                                   <select value={certForm.DOC_TYPE_CD} onChange={(e) => setCertForm({ ...certForm, DOC_TYPE_CD: e.target.value })} className="px-2 py-1.5 border rounded-xl text-xs"><option value="LICENSE">자격증</option><option value="COMPLETION">수료증</option><option value="CAREER">경력</option></select>
                                   <input value={certForm.CUSTOM_CERT_NM} onChange={(e) => setCertForm({ ...certForm, CUSTOM_CERT_NM: e.target.value })} placeholder="자격/수료/경력명" className="px-2 py-1.5 border rounded-xl text-xs" />
                                   <input value={certForm.ISSUER_NM} onChange={(e) => setCertForm({ ...certForm, ISSUER_NM: e.target.value })} placeholder="발급기관/근무처" className="px-2 py-1.5 border rounded-xl text-xs" />
+                                  <button type="button" onClick={() => setIsDetailCertSearchOpen(true)} className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 rounded-xl text-xs font-semibold cursor-pointer">자격증조회</button>
                                   <button type="button" onClick={handleAddCert} className="px-3 py-1.5 bg-primary text-white rounded-xl text-xs font-semibold cursor-pointer">등록</button>
                                 </div>
-                                <div className="flex flex-col gap-1.5">
+                                <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto pr-1">
                                   {staffCerts.map((ct) => (
-                                    <div key={ct.CERT_SEQ} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border text-xs">
+                                    <div key={ct.CERT_SEQ || ct.CERT_NO} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border text-xs">
                                       <span><strong>[{ct.DOC_TYPE_CD}]</strong> {ct.CUSTOM_CERT_NM} ({ct.ISSUER_NM || '-'})</span>
-                                      <button type="button" onClick={() => handleDeleteCert(ct.CERT_SEQ)} className="text-rose-600 font-semibold cursor-pointer">삭제</button>
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        <button type="button" onClick={() => setDeleteTargetCert(ct)} className="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 font-semibold cursor-pointer">삭제</button>
+                                        <button type="button" onClick={() => setIsDetailCertSearchOpen(true)} className="px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-semibold cursor-pointer">자격증조회</button>
+                                        <button type="button" onClick={handleAddCert} className="px-2.5 py-1 rounded-lg bg-primary text-white font-semibold cursor-pointer">등록</button>
+                                      </div>
                                     </div>
                                   ))}
                                 </div>
                               </div>
                             </div>
+                            <WebSrvcMyp020201Modal
+                              isOpen={isDetailCertSearchOpen}
+                              onClose={() => setIsDetailCertSearchOpen(false)}
+                              onSelectItem={(item) => {
+                                if (!item) return;
+                                setCertForm((prev) => ({
+                                  ...prev,
+                                  DOC_TYPE_CD: item.attrVal1 || prev.DOC_TYPE_CD,
+                                  CUSTOM_CERT_NM: item.comNm || prev.CUSTOM_CERT_NM,
+                                }));
+                                showToast(`[${item.comNm || '선택'}] 항목이 조립되었습니다.`);
+                              }}
+                            />
+                            <WebSrvcMyp020202Modal
+                              isOpen={!!deleteTargetCert}
+                              certItem={deleteTargetCert}
+                              userNo={serviceUserNo}
+                              onCancel={() => {
+                                setDeleteTargetCert(null);
+                                specSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                specSectionRef.current?.focus();
+                              }}
+                              onDeleted={() => {
+                                setDeleteTargetCert(null);
+                                loadAll();
+                                showToast('선택한 자격증/수료증이 삭제 처리되었습니다.');
+                              }}
+                            />
                           </td>
                         </tr>
                       )}
@@ -10910,6 +11272,21 @@ export default function WebClntCom010000({ onNavigate }) {
     return 'home';
   });
   const [isBrandLogoModalOpen, setIsBrandLogoModalOpen] = useState(false);
+  const [isSrvcPushModalOpen, setIsSrvcPushModalOpen] = useState(false);
+  const [srvcUnreadNotiCnt, setSrvcUnreadNotiCnt] = useState(0);
+  const [srvcPushQotOrderNo, setSrvcPushQotOrderNo] = useState(null);
+
+  useEffect(() => {
+    if (userInfo?.USER_ROLE_CD !== 'S' || !userInfo?.USER_NO) return;
+    fetch(`/api/srvc/com/010300?userNo=${encodeURIComponent(userInfo.USER_NO)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success) {
+          setSrvcUnreadNotiCnt(Number(data.unreadCount || 0));
+        }
+      })
+      .catch(() => {});
+  }, [userInfo?.USER_ROLE_CD, userInfo?.USER_NO]);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [activeNotiModal, setActiveNotiModal] = useState(null);
   const [partnerHeaderProfile, setPartnerHeaderProfile] = useState({ logoUrl: null, ceoNm: '', compNm: '' });
@@ -11120,6 +11497,7 @@ export default function WebClntCom010000({ onNavigate }) {
         .text-on-primary-fixed-variant { color: #1d477b; }
         section h2 { font-size: 18px !important; line-height: 1.4; }
         section label:not(:has(input[type="checkbox"])) { font-size: 16px !important; line-height: 1.5; }
+        button { border-width: 2px !important; border-style: solid !important; border-color: transparent !important; }
       `}</style>
       {userInfo?.USER_ROLE_CD === 'S' ? (
         <WebSrvcCom010002Header
@@ -11128,6 +11506,8 @@ export default function WebClntCom010000({ onNavigate }) {
           onNavigate={setActiveNavPath}
           onOpenBrandLogoModal={() => setIsBrandLogoModalOpen(true)}
           onOpenAboutModal={() => setIsAboutModalOpen(true)}
+          unreadNotiCnt={srvcUnreadNotiCnt}
+          onOpenNotification={() => setIsSrvcPushModalOpen(true)}
           onLogout={() => {
             try {
               localStorage.removeItem('SSEULDAKGO_KEEP_LOGIN');
@@ -11176,6 +11556,29 @@ export default function WebClntCom010000({ onNavigate }) {
         onClose={() => setActiveNavPath('WEB-SRVC-COM-010000')}
         userInfo={userInfo}
       />
+      <WebSrvcCom010300Modal
+        isOpen={isSrvcPushModalOpen}
+        userNo={userInfo?.USER_NO || 'S20261000001'}
+        onClose={() => setIsSrvcPushModalOpen(false)}
+        onApplyOrder={(ordNo, nextCnt) => {
+          setIsSrvcPushModalOpen(false);
+          setSrvcUnreadNotiCnt(Number(nextCnt || 0));
+          if (ordNo) setSrvcPushQotOrderNo(ordNo);
+        }}
+        onCountChange={(cnt) => setSrvcUnreadNotiCnt(Number(cnt || 0))}
+      />
+      {srvcPushQotOrderNo && (
+        <div className="fixed inset-0 z-[130] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setSrvcPushQotOrderNo(null)}>
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <WebSrvcQot010100Body
+              orderNo={srvcPushQotOrderNo}
+              userInfo={userInfo}
+              onClose={() => setSrvcPushQotOrderNo(null)}
+              onSuccess={() => setSrvcPushQotOrderNo(null)}
+            />
+          </div>
+        </div>
+      )}
       {isBrandLogoModalOpen && (
         <div
           className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4"
