@@ -43,7 +43,8 @@
   - 4단계(고객 1차 결제 `WEB-CLNT-PAY-010100`): `TB_ORDER_MSTR.ORDER_STATUS = 'WAITING_FOR_SECOND_PAYMENT'`
   - 5단계(시공사 2차 결제 `WEB-SRVC-QOT-020200`): `TB_QUOTE_APPLY.QUOTE_STATUS = 'SELECTED'`, `TB_ORDER_MSTR.ORDER_STATUS = 'CNTR_CONFIRMED'`
 - **6단계(시공·완료 `WEB-SRVC-JOB-020000`/`WEB-CLNT-JOB-010100`):** `TB_ORDER_MSTR.ORDER_STATUS = 'SVC_PROGRESS' -> 'SVC_COMPLETED'` (`SETTL_COMPLETED` 미사용)
-- **버튼 스타일 및 굵은 외곽선 통일 규칙:** 신규/수정되는 모든 FrontEnd(`WEB`/`APP`) 버튼(단일·경고성·1~5개 묶음 전체)은 `border-2`를 기본 적용하고 외곽선 색상을 각 버튼 바탕색과 동일하게 맞춘다. 선택 버튼은 `bg-[#003d9b] border-[#003d9b] text-white font-bold`, 미선택 버튼은 `bg-slate-100 border-slate-100 text-slate-700 hover:bg-slate-200`로 통일한다.
+- **버튼 스타일 및 굵은 외곽선 통일 규칙:** 신규/수정되는 모든 FrontEnd(`WEB`/`APP`) 버튼(단일·경고성·1~5개 묶음 전체)은 `border-2`를 기본 적용하고 외곽선 색상을 각 버튼 바탕색과 동일하게 맞춘다. 선택 버튼은 `bg-[#003d9b] border-[#003d9b] text-white font-bold`, 미선택 버튼은 `bg-slate-100 border-slate-100 text-slate-700 hover:bg-slate-200`로 통일하며, 모든 웹 페이지·모달의 `<section>` 및 입력 항목 묶음 사각형 외곽선은 파랑색(`border-2 border-[#003d9b]`)으로 통일한다.
+- **공통 메시지(`TB_COM_MSG`) 관리 표준:** 오류/정상/안내/경고 메시지는 `TB_COM_MSG`(`MSG_CD`: `MSG_{유형3}_{모듈3}_{00001~99999}`, `MSG_TYPE_CD`: `SUC`/`ERR`/`INF`/`WRN`, `DOMAIN_CD`, `MSG_TITLE`, `MSG_TEXT`)로 관리하며, 백엔드는 `code`와 함께 반환하고 프론트엔드는 초기화 시 1회 캐싱해 `getMsg('MSG_SUC_COM_00001')` 형태로 일관되게 출력한다.
 
 ---
 

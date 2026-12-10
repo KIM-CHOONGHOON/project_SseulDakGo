@@ -11,6 +11,8 @@ import WebClntCom010202Modal from '../WEB-CLNT-COM-010202/index.jsx';
 import WebSrvcCom010300Modal from '../../../Service/frontend/WEB-SRVC-COM-010300/index.jsx';
 import WebSrvcMyp020201Modal from '../../../Service/frontend/WEB-SRVC-MYP-020201/index.jsx';
 import WebSrvcMyp020202Modal from '../../../Service/frontend/WEB-SRVC-MYP-020202/index.jsx';
+import WebAdmnSys020000 from '../../../Admin/frontend/WEB-ADMN-SYS-020000/index.jsx';
+import WebClntCom010300Modal from '../WEB-CLNT-COM-010300/index.jsx';
 
 /**
  * ============================================================================
@@ -8450,13 +8452,13 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
       return;
     }
     if (fromD > toD) {
-      showToast('조회 시작일은 종료일보다 클 수 없습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00003', 'ERR', '조회기간은 최대 1년까지만 입력 가능합니다.');
       return;
     }
     const maxToD = new Date(fromD);
     maxToD.setFullYear(maxToD.getFullYear() + 1);
     if (toD > maxToD) {
-      showToast('조회기간은 최대 1년까지만 입력 가능합니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00003', 'ERR', '조회기간은 최대 1년까지만 입력 가능합니다.');
       return;
     }
     setActPage(1);
@@ -9134,7 +9136,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-6">
-              {['정기청소', '입주청소', '계절가전 청소'].map((item) => {
+              {['정기청소', '입주/이사', '단기임대 숙소', '계절가전청소'].map((item) => {
                 const checked = cleanServiceTypes.includes(item);
                 return (
                   <label key={item} className="inline-flex items-center gap-2.5 cursor-pointer select-none">
@@ -9719,7 +9721,7 @@ function WebSrvcMyp020101({ isOpen, onClose, onApplyData, userInfo, initialBizDa
               type="button"
               onClick={async () => {
                 if (ocrData.industryCode && ocrData.industryCode.trim().length !== 6) {
-                  alert('주업종 코드는 입력 시 6자리를 반드시 입력해야 합니다.');
+                  window.__openCommonMsgModal?.('MSG_ERR_MYP_00002', 'ERR', '주업종 코드는 입력 시 6자리를 반드시 입력해야 합니다.');
                   return;
                 }
                 try {
@@ -9966,10 +9968,31 @@ function WebClntCom010201Header({
               <span className="material-symbols-outlined text-[18px]">fact_check</span>
               내 진행 중인 청소 발주 현황
             </button>
-            <button type="button" onClick={() => onNavigate?.('WEB-CLNT-MYP-010100')} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
-              <span className="material-symbols-outlined text-[18px]">person</span>
-              내 정보
-            </button>
+            <div className="relative group">
+              <button type="button" className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
+                <span className="material-symbols-outlined text-[18px]">person</span>
+                회원 정보
+                <span className="material-symbols-outlined text-[16px]">expand_more</span>
+              </button>
+              <div className="absolute left-0 top-full pt-1 hidden group-hover:block z-50 min-w-[160px]">
+                <div className="bg-white rounded-xl shadow-lg border-2 border-[#003d9b] py-1.5 flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate?.('WEB-CLNT-MYP-010100')}
+                    className="w-full text-left px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#003d9b] transition-colors cursor-pointer"
+                  >
+                    내 정보
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate?.('WEB-CLNT-MYP-010102')}
+                    className="w-full text-left px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#003d9b] transition-colors cursor-pointer"
+                  >
+                    청소 대상 건물
+                  </button>
+                </div>
+              </div>
+            </div>
           </nav>
         </div>
         <div className="flex items-center gap-3 border-2 border-blue-800 rounded-2xl px-3 py-1.5 bg-white">
@@ -11105,23 +11128,29 @@ function WebSrvcMyp020200({ userInfo }) {
         </div>
       ) : (
         <div className="flex flex-col gap-8">
-          <section id="team-form-section" className="bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-6">
+          <section id="team-form-section" className="bg-white rounded-2xl p-6 lg:p-7 border-2 border-[#003d9b] shadow-sm flex flex-col gap-6">
             <h2 className="text-base font-bold text-slate-900">{editingTeamNo ? `팀 정보 수정 (${editingTeamNo})` : '팀 구성 및 신규 팀 등록'}</h2>
             <form onSubmit={handleCreateTeam} className="flex flex-col gap-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">팀명 *</label><input value={teamForm.TEAM_NM} onChange={(e) => setTeamForm({ ...teamForm, TEAM_NM: e.target.value })} placeholder="예: 입주클린 1팀" className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
-                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">지휘 팀장 선택</label><select value={teamForm.LEADER_STAFF_NO} onChange={(e) => setTeamForm({ ...teamForm, LEADER_STAFF_NO: e.target.value })} className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200"><option value="">팀장 선택</option>{staffList.map((st) => <option key={st.STAFF_NO} value={st.STAFF_NO}>{st.STAFF_NM} [{st.STAFF_NO}]</option>)}</select></div>
-                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">주력 분야 및 팀 설명</label><input value={teamForm.TEAM_DESC} onChange={(e) => setTeamForm({ ...teamForm, TEAM_DESC: e.target.value })} placeholder="예: 아파트 입주청소 전담" className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">팀명 *</label><input value={teamForm.TEAM_NM} onChange={(e) => setTeamForm({ ...teamForm, TEAM_NM: e.target.value })} placeholder="예: 입주클린 1팀" className="w-full text-sm px-3.5 py-2.5 rounded-xl border-2 border-[#003d9b]" /></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">지휘 팀장 선택</label><select value={teamForm.LEADER_STAFF_NO} onChange={(e) => setTeamForm({ ...teamForm, LEADER_STAFF_NO: e.target.value })} className="w-full text-sm px-3.5 py-2.5 rounded-xl border-2 border-[#003d9b]"><option value="">팀장 선택</option>{staffList.map((st) => { const isAssignedOther = !!(st.TEAM_NO && st.TEAM_NO !== editingTeamNo); return <option key={st.STAFF_NO} value={st.STAFF_NO} disabled={isAssignedOther}>{st.STAFF_NM} [{st.STAFF_NO}]{isAssignedOther ? ` (소속: ${st.TEAM_NO})` : ''}</option>; })}</select></div>
+                <div className="flex flex-col gap-1.5"><label className="text-xs font-semibold text-slate-800">주력 분야 및 팀 설명</label><input value={teamForm.TEAM_DESC} onChange={(e) => setTeamForm({ ...teamForm, TEAM_DESC: e.target.value })} placeholder="예: 아파트 입주청소 전담" className="w-full text-sm px-3.5 py-2.5 rounded-xl border-2 border-[#003d9b]" /></div>
               </div>
-              <div className="flex flex-col gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+              <div className="flex flex-col gap-3 p-4 bg-slate-50 border-2 border-[#003d9b] rounded-xl">
                 <div className="flex items-center justify-between"><span className="text-xs font-bold text-slate-800">팀원 다중 선택 (등록된 직원 명부)</span><span className="text-xs font-bold text-primary">선택된 팀원 수: {teamForm.memberStaffNos.length}명</span></div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                  {staffList.map((st) => (
-                    <label key={st.STAFF_NO} className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer">
-                      <input type="checkbox" checked={teamForm.memberStaffNos.includes(st.STAFF_NO)} onChange={() => toggleTeamMember(st.STAFF_NO)} className="w-4 h-4 rounded text-primary" />
-                      <div className="flex flex-col"><span className="text-xs font-bold text-slate-900">{st.STAFF_NM} ({st.ROLE_CD})</span><span className="text-[10px] font-mono text-slate-500">{st.STAFF_NO}</span></div>
-                    </label>
-                  ))}
+                  {staffList.map((st) => {
+                    const isAssignedOther = !!(st.TEAM_NO && st.TEAM_NO !== editingTeamNo);
+                    return (
+                      <label key={st.STAFF_NO} className={`flex items-center gap-3 p-3 rounded-xl border ${isAssignedOther ? 'bg-slate-100 border-slate-200 opacity-50 cursor-not-allowed' : 'bg-white border-slate-200 cursor-pointer'}`}>
+                        <input type="checkbox" disabled={isAssignedOther} checked={teamForm.memberStaffNos.includes(st.STAFF_NO)} onChange={() => !isAssignedOther && toggleTeamMember(st.STAFF_NO)} className="w-4 h-4 rounded text-primary" />
+                        <div className="flex flex-col">
+                          <span className="text-xs font-bold text-slate-900">{st.STAFF_NM} ({st.ROLE_CD})</span>
+                          <span className="text-[10px] font-mono text-slate-500">{st.STAFF_NO}{isAssignedOther ? ` · ${st.TEAM_NO}` : ''}</span>
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
               <div className="flex flex-col items-end gap-2">
@@ -11141,7 +11170,7 @@ function WebSrvcMyp020200({ userInfo }) {
             </form>
           </section>
 
-          <section className="bg-white rounded-2xl p-6 lg:p-7 border border-slate-200 shadow-sm flex flex-col gap-6">
+          <section className="bg-white rounded-2xl p-6 lg:p-7 border-2 border-[#003d9b] shadow-sm flex flex-col gap-6">
             <h2 className="text-base font-bold text-slate-900">등록된 시공 팀 목록 (총 {teamList.length}개 팀)</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {teamList.map((tm) => (
@@ -11272,6 +11301,16 @@ export default function WebClntCom010000({ onNavigate }) {
     return 'home';
   });
   const [isBrandLogoModalOpen, setIsBrandLogoModalOpen] = useState(false);
+  const [commonMsgModal, setCommonMsgModal] = useState({ isOpen: false, msgCd: '', msgTypeCd: 'INF', msgText: '' });
+
+  useEffect(() => {
+    window.__openCommonMsgModal = (msgCd, msgTypeCd = 'INF', msgText = '') => {
+      setCommonMsgModal({ isOpen: true, msgCd, msgTypeCd, msgText });
+    };
+    return () => {
+      delete window.__openCommonMsgModal;
+    };
+  }, []);
   const [isSrvcPushModalOpen, setIsSrvcPushModalOpen] = useState(false);
   const [srvcUnreadNotiCnt, setSrvcUnreadNotiCnt] = useState(0);
   const [srvcPushQotOrderNo, setSrvcPushQotOrderNo] = useState(null);
@@ -11363,6 +11402,17 @@ export default function WebClntCom010000({ onNavigate }) {
         onClose={() => setActiveNavPath('home')}
         userInfo={userInfo}
         onOpenWithdraw={() => setActiveNavPath('WEB-CLNT-MYP-010200')}
+      />
+    );
+  }
+
+  // 이용자 건물 및 객실 관리 모달 (WEB-CLNT-MYP-010102)
+  if (activeNavPath === 'WEB-CLNT-MYP-010102') {
+    return (
+      <WebClntMyp010102Modal
+        isOpen={true}
+        onClose={() => setActiveNavPath('home')}
+        userNo={userInfo?.USER_NO || 'C20261100001'}
       />
     );
   }
@@ -11498,6 +11548,7 @@ export default function WebClntCom010000({ onNavigate }) {
         section h2 { font-size: 18px !important; line-height: 1.4; }
         section label:not(:has(input[type="checkbox"])) { font-size: 16px !important; line-height: 1.5; }
         button { border-width: 2px !important; border-style: solid !important; border-color: transparent !important; }
+        section, [role="dialog"] section { border-width: 2px !important; border-style: solid !important; border-color: #003d9b !important; }
       `}</style>
       {userInfo?.USER_ROLE_CD === 'S' ? (
         <WebSrvcCom010002Header
@@ -11555,6 +11606,13 @@ export default function WebClntCom010000({ onNavigate }) {
         isOpen={activeNavPath === 'WEB-SRVC-STT-010000'}
         onClose={() => setActiveNavPath('WEB-SRVC-COM-010000')}
         userInfo={userInfo}
+      />
+      <WebClntCom010300Modal
+        isOpen={commonMsgModal.isOpen}
+        msgCd={commonMsgModal.msgCd}
+        msgTypeCd={commonMsgModal.msgTypeCd}
+        msgText={commonMsgModal.msgText}
+        onClose={() => setCommonMsgModal((prev) => ({ ...prev, isOpen: false }))}
       />
       <WebSrvcCom010300Modal
         isOpen={isSrvcPushModalOpen}
@@ -14273,6 +14331,15 @@ function WebAdmnCom010000() {
                   >
                     상품 정보 관리
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveMenu('SYS_020000')}
+                    className={`px-3 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${
+                      activeMenu === 'SYS_020000' ? 'bg-[#006a61] text-white font-bold' : 'text-[#dae2ff] hover:bg-[#0052cc] hover:text-white'
+                    }`}
+                  >
+                    공통·오류 메시지 관리
+                  </button>
                 </div>
               )}
             </div>
@@ -14346,6 +14413,10 @@ function WebAdmnCom010000() {
         ) : activeMenu === 'SYS_010200' ? (
           <main className="pt-20 px-6 pb-12">
             <WebAdmnSys010200 />
+          </main>
+        ) : activeMenu === 'SYS_020000' ? (
+          <main className="pt-20 px-6 pb-12">
+            <WebAdmnSys020000 />
           </main>
         ) : (
         <main className="pt-20 px-6 pb-12 flex flex-col gap-6">

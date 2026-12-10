@@ -34,37 +34,12 @@ export async function handleClntMyp010101(method = 'GET', query = {}, body = {})
       userPhone: userRow?.USER_TEL || '010-8942-9114',
       userEmail: userRow?.USER_EMAIL || 'ch.kim@sseuldakgo.com',
       logoUrl: '',
-      postalCode: '06234',
-      roadAddress: '서울특별시 강남구 테헤란로 123',
-      detailAddress: '101동 1001호',
       bizFileName: '사업자등록증_공간다원스테이.pdf',
       bizName: '(주)공간다원 스테이',
       bizCeo: userRow?.USER_NM || '김충훈',
       bizNum: '120-88-29401',
       bizDate: '2022-03-15',
       bizVerifyStatus: 'VERIFIED',
-      buildings: [
-        {
-          id: 1,
-          name: '강남 스테이 1호점',
-          type: '오피스텔',
-          address: '서울특별시 강남구 역삼로 123',
-          rooms: [
-            { id: 101, name: '101호', area: '26.4㎡ (8평)', cleanType: '입주·이사 청소' },
-            { id: 102, name: '202호', area: '33.0㎡ (10평)', cleanType: '정기청소' },
-            { id: 103, name: '305호', area: '33.0㎡ (10평)', cleanType: '계절가전 분해케어' },
-          ],
-        },
-        {
-          id: 2,
-          name: '서초 빌리지 2호점',
-          type: '빌라',
-          address: '서울특별시 서초구 반포대로 45',
-          rooms: [
-            { id: 201, name: '201호', area: '49.5㎡ (15평)', cleanType: '정기청소' },
-          ],
-        },
-      ],
     };
 
     return {

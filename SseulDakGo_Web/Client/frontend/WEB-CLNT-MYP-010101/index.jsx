@@ -7,10 +7,6 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
   const [userEmail, setUserEmail] = useState('ch.kim@sseuldakgo.com');
   const [logoUrl, setLogoUrl] = useState('');
 
-  const [postalCode, setPostalCode] = useState('06234');
-  const [roadAddress, setRoadAddress] = useState('서울특별시 강남구 테헤란로 123');
-  const [detailAddress, setDetailAddress] = useState('101동 1001호');
-
   const [bizFileName, setBizFileName] = useState('사업자등록증_공간다원스테이.pdf');
   const [bizName, setBizName] = useState('(주)공간다원 스테이');
   const [bizCeo, setBizCeo] = useState('김충훈');
@@ -18,7 +14,6 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
   const [bizDate, setBizDate] = useState('2022-03-15');
   const [bizVerifyStatus, setBizVerifyStatus] = useState('VERIFIED');
 
-  const [buildings, setBuildings] = useState([]);
   const [pwCurrent, setPwCurrent] = useState('');
   const [pwNew, setPwNew] = useState('');
   const [pwConfirm, setPwConfirm] = useState('');
@@ -43,59 +38,18 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
           setUserPhone(d.userPhone || userInfo?.USER_TEL || '010-8942-9114');
           setUserEmail(d.userEmail || userInfo?.USER_EMAIL || 'ch.kim@sseuldakgo.com');
           setLogoUrl(d.logoUrl || '');
-          setPostalCode(d.postalCode || '06234');
-          setRoadAddress(d.roadAddress || '');
-          setDetailAddress(d.detailAddress || '');
           setBizFileName(d.bizFileName || '');
           setBizName(d.bizName || '');
           setBizCeo(d.bizCeo || '');
           setBizNum(d.bizNum || '');
           setBizDate(d.bizDate || '');
           setBizVerifyStatus(d.bizVerifyStatus || 'UNVERIFIED');
-          setBuildings(Array.isArray(d.buildings) ? d.buildings : []);
         }
       })
       .catch(() => {});
   }, [isOpen, userInfo]);
 
   if (!isOpen) return null;
-
-  const handleAddBuilding = () => {
-    const name = window.prompt('추가할 건물명을 입력하세요 (예: 역삼 스테이 3호점)');
-    if (!name || !name.trim()) return;
-    const address = window.prompt('건물 도로명 주소를 입력하세요', '서울특별시 강남구 논현로 100') || '';
-    const type = window.prompt('건물 유형을 입력하세요 (예: 오피스텔, 빌라, 원룸, 숙박업소)', '오피스텔') || '오피스텔';
-    setBuildings((prev) => [
-      ...prev,
-      { id: Date.now(), name: name.trim(), type: type.trim(), address: address.trim(), rooms: [] },
-    ]);
-    showToast('새 건물이 추가되었습니다.');
-  };
-
-  const handleDeleteBuilding = (bId) => {
-    if (!window.confirm('해당 건물과 등록된 객실 정보를 삭제하시겠습니까?')) return;
-    setBuildings((prev) => prev.filter((b) => b.id !== bId));
-  };
-
-  const handleAddRoom = (bId) => {
-    const roomName = window.prompt('추가할 호실명을 입력하세요 (예: 401호)');
-    if (!roomName || !roomName.trim()) return;
-    const area = window.prompt('면적을 입력하세요 (예: 33.0㎡ (10평))', '33.0㎡ (10평)') || '33.0㎡ (10평)';
-    const cleanType = window.prompt('기본 청소유형을 입력하세요 (예: 정기청소, 입주·이사 청소, 계절가전 분해케어)', '정기청소') || '정기청소';
-    setBuildings((prev) =>
-      prev.map((b) =>
-        b.id === bId
-          ? { ...b, rooms: [...(b.rooms || []), { id: Date.now(), name: roomName.trim(), area: area.trim(), cleanType: cleanType.trim() }] }
-          : b
-      )
-    );
-  };
-
-  const handleDeleteRoom = (bId, rId) => {
-    setBuildings((prev) =>
-      prev.map((b) => (b.id === bId ? { ...b, rooms: (b.rooms || []).filter((r) => r.id !== rId) } : b))
-    );
-  };
 
   const handlePasswordChange = async () => {
     const uNo = userInfo?.USER_NO || userInfo?.userNo || 'C20261100001';
@@ -133,16 +87,12 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
           userPhone,
           userEmail,
           logoUrl,
-          postalCode,
-          roadAddress,
-          detailAddress,
           bizFileName,
           bizName,
           bizCeo,
           bizNum,
           bizDate,
           bizVerifyStatus,
-          buildings,
         }),
       });
       const json = await res.json();
@@ -320,57 +270,6 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
             </div>
           </section>
 
-          {/* Section 2: 청소 요청 주 주소 */}
-          <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
-            <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-[#003d9b] text-[20px]">home_pin</span>
-                <h2 className="text-lg font-bold text-slate-900">청소 요청 주 주소</h2>
-              </div>
-              <span className="text-[11px] font-semibold text-[#003d9b]">* 필수 입력</span>
-            </div>
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[13px] font-semibold text-slate-900 mb-1.5">우편번호</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={postalCode}
-                      className="w-full h-11 px-3.5 rounded-lg bg-slate-100 border border-slate-300 text-slate-900 text-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => showToast('주소 검색 팝업을 연동합니다.')}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 h-11 rounded-lg bg-[#0052cc] hover:bg-[#003d9b] text-white text-[13px] font-semibold shrink-0 cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[17px]">search</span>주소 검색
-                    </button>
-                  </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-[13px] font-semibold text-slate-900 mb-1.5">도로명 주소</label>
-                  <input
-                    type="text"
-                    value={roadAddress}
-                    onChange={(e) => setRoadAddress(e.target.value)}
-                    className="w-full h-11 px-3.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-900 mb-1.5">상세 주소</label>
-                <input
-                  type="text"
-                  value={detailAddress}
-                  onChange={(e) => setDetailAddress(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm"
-                />
-              </div>
-            </div>
-          </section>
-
           {/* Section 3: 사업자등록증 업로드 및 진위확인 */}
           <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
@@ -502,93 +401,6 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
                 </div>
               </>
             )}
-          </section>
-
-          {/* Section 4: 보유 건물 및 객실(호실) 다중 등록 관리 */}
-          <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-[#003d9b] text-[20px]">apartment</span>
-                <h2 className="text-lg font-bold text-slate-900">보유 건물 및 객실(호실) 다중 등록 관리</h2>
-              </div>
-              <button
-                type="button"
-                onClick={handleAddBuilding}
-                className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-lg border border-[#0052cc] text-[#0052cc] hover:bg-[#dae2ff]/30 text-[13px] font-semibold cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[18px]">add</span>건물 추가
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {buildings.map((b) => (
-                <div key={b.id} className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5">
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="text-base font-semibold text-slate-900">{b.name}</h3>
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#dae2ff] text-[#0040a2] text-[11px] font-semibold">
-                        {b.type}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteBuilding(b.id)}
-                        aria-label="건물 삭제"
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">delete</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-5">
-                    <div className="flex-1 flex items-center gap-2 px-3.5 h-10 rounded-lg bg-white border border-slate-200 text-slate-900">
-                      <span className="material-symbols-outlined text-slate-500 text-[18px]">location_on</span>
-                      <span className="text-sm truncate">{b.address}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-[13px] font-semibold text-slate-600">
-                      등록 객실(호실) 목록 ({(b.rooms || []).length})
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleAddRoom(b.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[#0052cc] hover:bg-[#dae2ff]/20 text-[11px] font-semibold cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[15px]">add</span>객실 추가
-                    </button>
-                  </div>
-
-                  <div className="bg-white rounded-lg border border-slate-200 divide-y divide-slate-100 overflow-hidden">
-                    {(b.rooms || []).map((r) => (
-                      <div key={r.id} className="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50">
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                          <span className="text-[13px] font-semibold text-slate-900 w-14">{r.name}</span>
-                          <span className="text-xs text-slate-500">{r.area}</span>
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">
-                            {r.cleanType}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteRoom(b.id, r.id)}
-                          aria-label={`${r.name} 삭제`}
-                          className="w-7 h-7 rounded-md flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[17px]">delete</span>
-                        </button>
-                      </div>
-                    ))}
-                    {(!b.rooms || b.rooms.length === 0) && (
-                      <div className="px-4 py-3 text-xs text-slate-400">등록된 객실이 없습니다. 우측 상단 [객실 추가]를 눌러주세요.</div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
           </section>
 
           {/* Section 5: 비밀번호 변경 */}

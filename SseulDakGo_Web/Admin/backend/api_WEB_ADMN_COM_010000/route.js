@@ -139,7 +139,8 @@ export async function processWebAdmnCom010000(query = {}) {
       `SELECT COUNT(1) AS cnt
          FROM TB_ORDER_MSTR M
         INNER JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
-         LEFT JOIN TB_USER S ON D.SELECTED_SERVICE_USER_NO = S.USER_NO
+         LEFT JOIN TB_QUOTE_APPLY Q ON M.ORDER_NO = Q.ORDER_NO
+         LEFT JOIN TB_USER S ON Q.SERVICE_USER_NO = S.USER_NO
         WHERE ${whereSql}`,
       params
     );
@@ -148,11 +149,12 @@ export async function processWebAdmnCom010000(query = {}) {
 
     const orderRows = await executeQuery(
       `SELECT M.ORDER_NO, M.ORDER_STATUS, M.PROPOSED_PRICE, M.ADDR_TEXT,
-              D.CLEAN_LARGE_CD, D.SUPPLY_PYEONG, D.SELECTED_SRV_ITEMS,
+              D.CLEAN_LARGE_CD, D.CLEAN_SUB_CD,
               COALESCE(S.USER_NM, '') AS serviceUserNm
          FROM TB_ORDER_MSTR M
         INNER JOIN TB_ORDER_DTL D ON M.ORDER_NO = D.ORDER_NO
-         LEFT JOIN TB_USER S ON D.SELECTED_SERVICE_USER_NO = S.USER_NO
+         LEFT JOIN TB_QUOTE_APPLY Q ON M.ORDER_NO = Q.ORDER_NO
+         LEFT JOIN TB_USER S ON Q.SERVICE_USER_NO = S.USER_NO
         WHERE ${whereSql}
         ORDER BY M.REG_DT DESC
         LIMIT ? OFFSET ?`,

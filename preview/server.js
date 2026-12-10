@@ -11,6 +11,19 @@ import {
 } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_COM_010300/route.js';
 import { processWebSrvcMyp020201Get } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_MYP_020201/route.js';
 import { processWebSrvcMyp020202Patch } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_MYP_020202/route.js';
+import {
+  handleGetAdmnSys020000,
+  handlePostAdmnSys020000,
+  handlePutAdmnSys020000,
+  handleDeleteAdmnSys020000,
+} from '../SseulDakGo_Web/Admin/backend/api_WEB_ADMN_SYS_020000/route.js';
+import { processWebClntCom010300Get } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010300/route.js';
+import {
+  processWebClntMyp010102Get,
+  processWebClntMyp010102Post,
+  processWebClntMyp010102Put,
+  processWebClntMyp010102Delete,
+} from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_MYP_010102/route.js';
 import { checkScheduleConflict } from '../SseulDakGo_Web/Service/backend/api_WEB_SRVC_QOT_010100/route.js';
 import { processWebAdmnCom010000 } from '../SseulDakGo_Web/Admin/backend/api_WEB_ADMN_COM_010000/route.js';
 import {
@@ -642,6 +655,50 @@ app.patch('/api/srvc/myp/020202', async (req, res) => {
     console.error('❌ API Error (PATCH /api/srvc/myp/020202):', error);
     return res.status(500).json({ success: false, message: '자격증 삭제 처리 중 오류가 발생했습니다.' });
   }
+});
+
+app.get('/api/admn/sys/020000', async (req, res) => {
+  const { status, body } = await handleGetAdmnSys020000(req.query || {});
+  return res.status(status).json(body);
+});
+app.post('/api/admn/sys/020000', async (req, res) => {
+  const { status, body } = await handlePostAdmnSys020000(req.body || {});
+  return res.status(status).json(body);
+});
+app.put('/api/admn/sys/020000', async (req, res) => {
+  const { status, body } = await handlePutAdmnSys020000(req.body || {});
+  return res.status(status).json(body);
+});
+app.delete('/api/admn/sys/020000', async (req, res) => {
+  const { status, body } = await handleDeleteAdmnSys020000(req.query || {});
+  return res.status(status).json(body);
+});
+
+app.get('/api/clnt/com/010300', async (req, res) => {
+  try {
+    const { status, body } = await processWebClntCom010300Get(req.query || {});
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (GET /api/clnt/com/010300):', error);
+    return res.status(500).json({ success: false, message: '공통 메시지 조회 중 오류가 발생했습니다.' });
+  }
+});
+
+app.get('/api/clnt/myp/010102', async (req, res) => {
+  const { status, body } = await processWebClntMyp010102Get(req.query || {});
+  return res.status(status).json(body);
+});
+app.post('/api/clnt/myp/010102', async (req, res) => {
+  const { status, body } = await processWebClntMyp010102Post(req.body || {});
+  return res.status(status).json(body);
+});
+app.put('/api/clnt/myp/010102', async (req, res) => {
+  const { status, body } = await processWebClntMyp010102Put(req.body || {});
+  return res.status(status).json(body);
+});
+app.delete('/api/clnt/myp/010102', async (req, res) => {
+  const { status, body } = await processWebClntMyp010102Delete(req.query || {});
+  return res.status(status).json(body);
 });
 
 app.get('/api/srvc/stt/010000', async (req, res) => {
@@ -2505,6 +2562,10 @@ app.post('/api/srvc/myp/020200/team', async (req, res) => {
         `INSERT INTO TB_SERVICE_TEAM_MEMBER (TEAM_NO, STAFF_NO, IS_LEADER_YN, DEL_YN) VALUES (?, ?, ?, 'N')`,
         [teamNo, sNo, sNo === LEADER_STAFF_NO ? 'Y' : 'N']
       );
+      await executeQuery(
+        `UPDATE TB_SERVICE_STAFF SET TEAM_NO = ?, MOD_ID = ?, MOD_DT = CURRENT_TIMESTAMP WHERE STAFF_NO = ?`,
+        [teamNo, serviceUserNo || 'SYSTEM', sNo]
+      );
     }
     return res.status(200).json({ success: true, data: { TEAM_NO: teamNo } });
   } catch (err) {
@@ -2523,6 +2584,10 @@ app.put('/api/srvc/myp/020200/team/:teamNo', async (req, res) => {
       [TEAM_NM, TEAM_DESC || null, LEADER_STAFF_NO || null, serviceUserNo || 'SYSTEM', teamNo]
     );
     await executeQuery(`UPDATE TB_SERVICE_TEAM_MEMBER SET DEL_YN = 'Y' WHERE TEAM_NO = ?`, [teamNo]);
+    await executeQuery(
+      `UPDATE TB_SERVICE_STAFF SET TEAM_NO = NULL, MOD_ID = ?, MOD_DT = CURRENT_TIMESTAMP WHERE TEAM_NO = ?`,
+      [serviceUserNo || 'SYSTEM', teamNo]
+    );
     const membersToInsert = Array.from(new Set([LEADER_STAFF_NO, ...(Array.isArray(memberStaffNos) ? memberStaffNos : [])].filter(Boolean)));
     for (const sNo of membersToInsert) {
       await executeQuery(
@@ -2530,6 +2595,10 @@ app.put('/api/srvc/myp/020200/team/:teamNo', async (req, res) => {
          VALUES (?, ?, ?, 'N')
          ON DUPLICATE KEY UPDATE IS_LEADER_YN = VALUES(IS_LEADER_YN), DEL_YN = 'N'`,
         [teamNo, sNo, sNo === LEADER_STAFF_NO ? 'Y' : 'N']
+      );
+      await executeQuery(
+        `UPDATE TB_SERVICE_STAFF SET TEAM_NO = ?, MOD_ID = ?, MOD_DT = CURRENT_TIMESTAMP WHERE STAFF_NO = ?`,
+        [teamNo, serviceUserNo || 'SYSTEM', sNo]
       );
     }
     return res.status(200).json({ success: true, data: { TEAM_NO: teamNo } });
