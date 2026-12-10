@@ -87,14 +87,6 @@ export default function WebSrvcMyp010100({
     ongoingList: [],
   });
 
-  const showToast = (message, icon = 'check_circle') => {
-    setToast({ visible: true, message, icon });
-    if (window.__srvcMypToastTimer) clearTimeout(window.__srvcMypToastTimer);
-    window.__srvcMypToastTimer = setTimeout(() => {
-      setToast((prev) => ({ ...prev, visible: false }));
-    }, 3000);
-  };
-
   useEffect(() => {
     let mounted = true;
     fetch(`/api/srvc/myp/010100?userNo=${encodeURIComponent(userNo)}`)
@@ -145,11 +137,11 @@ export default function WebSrvcMyp010100({
     const trimmed = newRegion.trim();
     if (!trimmed) return;
     if (regions.length >= 10) {
-      showToast('활동 지역은 최대 10개까지 등록할 수 있습니다.', 'warning');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '활동 지역은 최대 10개까지 등록할 수 있습니다.', 'warning');
       return;
     }
     if (regions.includes(trimmed)) {
-      showToast('이미 등록된 활동 지역입니다.', 'info');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '이미 등록된 활동 지역입니다.', 'info');
       return;
     }
     const updated = [...regions, trimmed];
@@ -164,7 +156,7 @@ export default function WebSrvcMyp010100({
     } catch {
       // 로컬 상태 유지
     }
-    showToast(`활동 지역(${trimmed})이 추가되었습니다.`);
+    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `활동 지역(${trimmed})이 추가되었습니다.`);
   };
 
   const handleRemoveRegion = async (target) => {
@@ -179,7 +171,7 @@ export default function WebSrvcMyp010100({
     } catch {
       // 로컬 상태 유지
     }
-    showToast(`활동 지역(${target})이 삭제되었습니다.`);
+    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `활동 지역(${target})이 삭제되었습니다.`);
   };
 
   // 회원탈회 버튼 클릭 -> WEB-SRVC-MYP-010200 호출
@@ -200,7 +192,7 @@ export default function WebSrvcMyp010100({
         canWithdraw: false,
         ongoingList: [],
       });
-      showToast('진행 중인 용역 조회 중 오류가 발생했습니다.', 'error');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '진행 중인 용역 조회 중 오류가 발생했습니다.', 'error');
     }
   };
 
@@ -215,13 +207,13 @@ export default function WebSrvcMyp010100({
       const data = await res.json();
       if (data.success) {
         setActiveModal(null);
-        showToast('회원 탈회가 완료되었습니다.');
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '회원 탈회가 완료되었습니다.');
         onLogout?.();
       } else {
-        showToast(data.message || '탈회 처리 중 오류가 발생했습니다.', 'error');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data.message || '탈회 처리 중 오류가 발생했습니다.', 'error');
       }
     } catch {
-      showToast('탈회 처리 중 네트워크 오류가 발생했습니다.', 'error');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '탈회 처리 중 네트워크 오류가 발생했습니다.', 'error');
     }
   };
 
@@ -423,7 +415,7 @@ export default function WebSrvcMyp010100({
                   href="#orders"
                   onClick={(e) => {
                     e.preventDefault();
-                    showToast('진행 중인 의뢰 내역 목록으로 이동합니다.');
+                    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '진행 중인 의뢰 내역 목록으로 이동합니다.');
                   }}
                 >
                   <span>의뢰 내역 바로가기</span>
@@ -454,7 +446,7 @@ export default function WebSrvcMyp010100({
                   href="#report"
                   onClick={(e) => {
                     e.preventDefault();
-                    showToast('완료된 공간 시공 통합 리포트를 불러옵니다.');
+                    window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '완료된 공간 시공 통합 리포트를 불러옵니다.');
                   }}
                 >
                   <span>시공 완료 리포트</span>
@@ -484,7 +476,7 @@ export default function WebSrvcMyp010100({
                   href="#reviews"
                   onClick={(e) => {
                     e.preventDefault();
-                    showToast('후기 및 평가 관리 페이지로 이동합니다.');
+                    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '후기 및 평가 관리 페이지로 이동합니다.');
                   }}
                 >
                   <span>리뷰 관리</span>
@@ -1114,13 +1106,13 @@ export default function WebSrvcMyp010100({
                         })
                       );
                       setUnreadCount((prev) => Math.max(0, prev - 1));
-                      showToast('확정가 청약 신청이 완료되었습니다.');
+                      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '확정가 청약 신청이 완료되었습니다.');
                       setActiveModal(null);
                     } else {
-                      showToast(data.message || '청약 신청에 실패했습니다.', 'error');
+                      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data.message || '청약 신청에 실패했습니다.', 'error');
                     }
                   } catch {
-                    showToast('청약 신청 처리 중 오류가 발생했습니다.', 'error');
+                    window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '청약 신청 처리 중 오류가 발생했습니다.', 'error');
                   }
                 }}
                 className="px-5 py-2 rounded-lg bg-secondary text-on-secondary text-body-md font-semibold"
@@ -1178,7 +1170,7 @@ export default function WebSrvcMyp010100({
                     type="button"
                     onClick={() => {
                       setActiveModal(null);
-                      showToast('성공적으로 로그아웃되었습니다.');
+                      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '성공적으로 로그아웃되었습니다.');
                       onLogout?.();
                     }}
                     className="px-5 py-2 rounded-lg bg-primary text-on-primary text-body-md font-semibold"

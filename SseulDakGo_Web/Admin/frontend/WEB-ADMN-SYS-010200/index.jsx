@@ -28,11 +28,6 @@ export default function WebAdmnSys010200() {
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState('');
 
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3200);
-  };
-
   const selectProduct = useCallback((item) => {
     if (!item) return;
     setIsNewMode(false);
@@ -74,7 +69,7 @@ export default function WebAdmnSys010200() {
         }
       }
     } catch {
-      showToast('멤버십 상품 목록을 불러오는 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '멤버십 상품 목록을 불러오는 중 오류가 발생했습니다.');
     } finally {
       setLoading(false);
     }
@@ -91,7 +86,7 @@ export default function WebAdmnSys010200() {
       body: JSON.stringify({ actionType: 'UPDATE_PUSH_POLICY', pushPriorityModeYn }),
     });
     const json = await res.json();
-    showToast(json?.message || (res.ok ? '저장되었습니다.' : '저장에 실패했습니다.'));
+    window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || (res.ok ? '저장되었습니다.' : '저장에 실패했습니다.'));
   };
 
   const handleResetToNew = () => {
@@ -109,18 +104,18 @@ export default function WebAdmnSys010200() {
     });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast(json.message || '저장되었습니다.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json.message || '저장되었습니다.');
       setIsNewMode(false);
       fetchProducts(form.prdCd.toUpperCase());
     } else {
-      showToast(json?.message || '저장에 실패했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '저장에 실패했습니다.');
     }
   };
 
   const handleDeleteProduct = async () => {
     if (!form.prdCd || isNewMode) return;
     if (form.prdCd === 'FREE') {
-      showToast('기본 무료(FREE) 상품은 삭제할 수 없습니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '기본 무료(FREE) 상품은 삭제할 수 없습니다.');
       return;
     }
     if (!window.confirm(`상품 [${form.prdCd}]을(를) 삭제하시겠습니까?`)) return;
@@ -129,11 +124,11 @@ export default function WebAdmnSys010200() {
     });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast(json.message || '삭제되었습니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', json.message || '삭제되었습니다.');
       setSelectedPrdCd('');
       fetchProducts('');
     } else {
-      showToast(json?.message || '삭제에 실패했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '삭제에 실패했습니다.');
     }
   };
 

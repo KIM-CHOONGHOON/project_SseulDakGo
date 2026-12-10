@@ -280,14 +280,6 @@ function WebSrvcMyp010100({ currentUser = {
         canWithdraw: false,
         ongoingList: [],
     });
-    const showToast = (message, icon = 'check_circle') => {
-        setToast({ visible: true, message, icon });
-        if (window.__srvcMypToastTimer)
-            clearTimeout(window.__srvcMypToastTimer);
-        window.__srvcMypToastTimer = setTimeout(() => {
-            setToast((prev) => ({ ...prev, visible: false }));
-        }, 3000);
-    };
     useEffect(() => {
         let mounted = true;
         fetch(`/api/srvc/myp/010100?userNo=${encodeURIComponent(userNo)}`)
@@ -335,11 +327,11 @@ function WebSrvcMyp010100({ currentUser = {
         if (!trimmed)
             return;
         if (regions.length >= 10) {
-            showToast('활동 지역은 최대 10개까지 등록할 수 있습니다.', 'warning');
+            window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '활동 지역은 최대 10개까지 등록할 수 있습니다.', 'warning');
             return;
         }
         if (regions.includes(trimmed)) {
-            showToast('이미 등록된 활동 지역입니다.', 'info');
+            window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '이미 등록된 활동 지역입니다.', 'info');
             return;
         }
         const updated = [...regions, trimmed];
@@ -355,7 +347,7 @@ function WebSrvcMyp010100({ currentUser = {
         catch {
             // 로컬 상태 유지
         }
-        showToast(`활동 지역(${trimmed})이 추가되었습니다.`);
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `활동 지역(${trimmed})이 추가되었습니다.`);
     };
     const handleRemoveRegion = async (target) => {
         const updated = regions.filter((r) => r !== target);
@@ -370,7 +362,7 @@ function WebSrvcMyp010100({ currentUser = {
         catch {
             // 로컬 상태 유지
         }
-        showToast(`활동 지역(${target})이 삭제되었습니다.`);
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `활동 지역(${target})이 삭제되었습니다.`);
     };
     // 회원탈회 버튼 클릭 -> WEB-SRVC-MYP-010200 호출
     const handleOpenWithdrawCheck = async () => {
@@ -391,7 +383,7 @@ function WebSrvcMyp010100({ currentUser = {
                 canWithdraw: false,
                 ongoingList: [],
             });
-            showToast('진행 중인 용역 조회 중 오류가 발생했습니다.', 'error');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '진행 중인 용역 조회 중 오류가 발생했습니다.', 'error');
         }
     };
     // 최종 탈회 확정 -> WEB-SRVC-MYP-010201 호출
@@ -405,15 +397,15 @@ function WebSrvcMyp010100({ currentUser = {
             const data = await res.json();
             if (data.success) {
                 setActiveModal(null);
-                showToast('회원 탈회가 완료되었습니다.');
+                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '회원 탈회가 완료되었습니다.');
                 onLogout?.();
             }
             else {
-                showToast(data.message || '탈회 처리 중 오류가 발생했습니다.', 'error');
+                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data.message || '탈회 처리 중 오류가 발생했습니다.', 'error');
             }
         }
         catch {
-            showToast('탈회 처리 중 네트워크 오류가 발생했습니다.', 'error');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '탈회 처리 중 네트워크 오류가 발생했습니다.', 'error');
         }
     };
     return (React.createElement("div", { className: `font-body-md antialiased min-h-screen transition-colors ${isDark ? 'bg-slate-950 text-slate-100' : 'bg-surface text-on-surface'}` },
@@ -503,7 +495,7 @@ function WebSrvcMyp010100({ currentUser = {
                         React.createElement("div", { className: "pt-space-md mt-space-sm flex items-center justify-between" },
                             React.createElement("a", { className: "font-label-md text-label-md text-primary font-semibold hover:underline inline-flex items-center gap-1", href: "#orders", onClick: (e) => {
                                     e.preventDefault();
-                                    showToast('진행 중인 의뢰 내역 목록으로 이동합니다.');
+                                    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '진행 중인 의뢰 내역 목록으로 이동합니다.');
                                 } },
                                 React.createElement("span", null, "\uC758\uB8B0 \uB0B4\uC5ED \uBC14\uB85C\uAC00\uAE30"),
                                 React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "arrow_forward")))),
@@ -523,7 +515,7 @@ function WebSrvcMyp010100({ currentUser = {
                         React.createElement("div", { className: "pt-space-md mt-space-sm flex items-center justify-between" },
                             React.createElement("a", { className: "font-label-md text-label-md text-secondary font-semibold hover:underline inline-flex items-center gap-1", href: "#report", onClick: (e) => {
                                     e.preventDefault();
-                                    showToast('완료된 공간 시공 통합 리포트를 불러옵니다.');
+                                    window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '완료된 공간 시공 통합 리포트를 불러옵니다.');
                                 } },
                                 React.createElement("span", null, "\uC2DC\uACF5 \uC644\uB8CC \uB9AC\uD3EC\uD2B8"),
                                 React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "arrow_forward")))),
@@ -543,7 +535,7 @@ function WebSrvcMyp010100({ currentUser = {
                         React.createElement("div", { className: "pt-space-md mt-space-sm flex items-center justify-between" },
                             React.createElement("a", { className: "font-label-md text-label-md text-tertiary font-semibold hover:underline inline-flex items-center gap-1", href: "#reviews", onClick: (e) => {
                                     e.preventDefault();
-                                    showToast('후기 및 평가 관리 페이지로 이동합니다.');
+                                    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '후기 및 평가 관리 페이지로 이동합니다.');
                                 } },
                                 React.createElement("span", null, "\uB9AC\uBDF0 \uAD00\uB9AC"),
                                 React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "arrow_forward")))),
@@ -826,15 +818,15 @@ function WebSrvcMyp010100({ currentUser = {
                                         return nOrder === quoteTarget.orderNo ? { ...n, isQuoted: true, IS_QUOTED: true } : n;
                                     }));
                                     setUnreadCount((prev) => Math.max(0, prev - 1));
-                                    showToast('확정가 청약 신청이 완료되었습니다.');
+                                    window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '확정가 청약 신청이 완료되었습니다.');
                                     setActiveModal(null);
                                 }
                                 else {
-                                    showToast(data.message || '청약 신청에 실패했습니다.', 'error');
+                                    window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data.message || '청약 신청에 실패했습니다.', 'error');
                                 }
                             }
                             catch {
-                                showToast('청약 신청 처리 중 오류가 발생했습니다.', 'error');
+                                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '청약 신청 처리 중 오류가 발생했습니다.', 'error');
                             }
                         }, className: "px-5 py-2 rounded-lg bg-secondary text-on-secondary text-body-md font-semibold" }, "\uCCAD\uC57D \uC81C\uCD9C"))))),
         React.createElement(WebSrvcQot020200Modal, { isOpen: activeModal === 'WEB-SRVC-QOT-020200', userNo: userNo, target: quoteStatusTarget, onClose: () => setActiveModal('WEB-CLNT-COM-010100') }),
@@ -862,7 +854,7 @@ function WebSrvcMyp010100({ currentUser = {
                     React.createElement("button", { type: "button", onClick: () => setActiveModal(null), className: "px-4 py-2 rounded-lg text-body-md font-semibold text-on-surface-variant hover:bg-surface-container" }, "\uB2EB\uAE30"),
                     activeModal === 'WEB-SRVC-MYP-010105' && (React.createElement("button", { type: "button", onClick: () => {
                             setActiveModal(null);
-                            showToast('성공적으로 로그아웃되었습니다.');
+                            window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '성공적으로 로그아웃되었습니다.');
                             onLogout?.();
                         }, className: "px-5 py-2 rounded-lg bg-primary text-on-primary text-body-md font-semibold" }, "\uB85C\uADF8\uC544\uC6C3"))))))));
 }
@@ -886,10 +878,6 @@ function WebAdmnSys010100() {
     // 연쇄 삭제 확인 모달
     const [cascadeConfirm, setCascadeConfirm] = useState(null); // { targetType, grpId, codeId, childCount, message }
     const [toast, setToast] = useState('');
-    const showToast = (msg) => {
-        setToast(msg);
-        setTimeout(() => setToast(''), 3000);
-    };
     const fetchCodes = useCallback(async (overrideGrpId) => {
         setLoading(true);
         try {
@@ -913,7 +901,7 @@ function WebAdmnSys010100() {
             }
         }
         catch {
-            showToast('공통 코드 조회 중 오류가 발생했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '공통 코드 조회 중 오류가 발생했습니다.');
         }
         finally {
             setLoading(false);
@@ -934,7 +922,7 @@ function WebAdmnSys010100() {
         });
         const json = await res.json();
         if (res.ok && json?.success) {
-            showToast(json.message || '저장되었습니다.');
+            window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json.message || '저장되었습니다.');
             const nextGrp = groupModal.form.GRP_CD?.toUpperCase();
             setGroupModal(null);
             if (isCreate && nextGrp)
@@ -942,7 +930,7 @@ function WebAdmnSys010100() {
             fetchCodes(isCreate && nextGrp ? nextGrp : selectedGrpId);
         }
         else {
-            showToast(json?.message || '저장에 실패했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '저장에 실패했습니다.');
         }
     };
     const handleSaveDetail = async (e) => {
@@ -957,12 +945,12 @@ function WebAdmnSys010100() {
         });
         const json = await res.json();
         if (res.ok && json?.success) {
-            showToast(json.message || '저장되었습니다.');
+            window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json.message || '저장되었습니다.');
             setDetailModal(null);
             fetchCodes();
         }
         else {
-            showToast(json?.message || '저장에 실패했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '저장에 실패했습니다.');
         }
     };
     const handleDelete = async (targetType, grpId, codeId = '', cascade = false) => {
@@ -983,7 +971,7 @@ function WebAdmnSys010100() {
             return;
         }
         if (res.ok && json?.success) {
-            showToast(json.message || '삭제되었습니다.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', json.message || '삭제되었습니다.');
             setCascadeConfirm(null);
             if (targetType === 'GROUP' && grpId === selectedGrpId) {
                 setSelectedGrpId('');
@@ -994,7 +982,7 @@ function WebAdmnSys010100() {
             }
         }
         else {
-            showToast(json?.message || '삭제에 실패했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '삭제에 실패했습니다.');
         }
     };
     return (React.createElement("div", { className: "space-y-6" },
@@ -1216,10 +1204,6 @@ function WebAdmnSys010200() {
     const [form, setForm] = useState(EMPTY_FORM);
     const [loading, setLoading] = useState(false);
     const [toast, setToast] = useState('');
-    const showToast = (msg) => {
-        setToast(msg);
-        setTimeout(() => setToast(''), 3200);
-    };
     const selectProduct = useCallback((item) => {
         if (!item)
             return;
@@ -1261,7 +1245,7 @@ function WebAdmnSys010200() {
             }
         }
         catch {
-            showToast('멤버십 상품 목록을 불러오는 중 오류가 발생했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '멤버십 상품 목록을 불러오는 중 오류가 발생했습니다.');
         }
         finally {
             setLoading(false);
@@ -1277,7 +1261,7 @@ function WebAdmnSys010200() {
             body: JSON.stringify({ actionType: 'UPDATE_PUSH_POLICY', pushPriorityModeYn }),
         });
         const json = await res.json();
-        showToast(json?.message || (res.ok ? '저장되었습니다.' : '저장에 실패했습니다.'));
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || (res.ok ? '저장되었습니다.' : '저장에 실패했습니다.'));
     };
     const handleResetToNew = () => {
         setIsNewMode(true);
@@ -1293,19 +1277,19 @@ function WebAdmnSys010200() {
         });
         const json = await res.json();
         if (res.ok && json?.success) {
-            showToast(json.message || '저장되었습니다.');
+            window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json.message || '저장되었습니다.');
             setIsNewMode(false);
             fetchProducts(form.prdCd.toUpperCase());
         }
         else {
-            showToast(json?.message || '저장에 실패했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '저장에 실패했습니다.');
         }
     };
     const handleDeleteProduct = async () => {
         if (!form.prdCd || isNewMode)
             return;
         if (form.prdCd === 'FREE') {
-            showToast('기본 무료(FREE) 상품은 삭제할 수 없습니다.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '기본 무료(FREE) 상품은 삭제할 수 없습니다.');
             return;
         }
         if (!window.confirm(`상품 [${form.prdCd}]을(를) 삭제하시겠습니까?`))
@@ -1315,12 +1299,12 @@ function WebAdmnSys010200() {
         });
         const json = await res.json();
         if (res.ok && json?.success) {
-            showToast(json.message || '삭제되었습니다.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', json.message || '삭제되었습니다.');
             setSelectedPrdCd('');
             fetchProducts('');
         }
         else {
-            showToast(json?.message || '삭제에 실패했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '삭제에 실패했습니다.');
         }
     };
     return (React.createElement("div", { className: "space-y-6" },
@@ -1816,12 +1800,7 @@ function WebAdmnSys020000({ userInfo }) {
         MOD_ID: '-',
         MOD_DT_FMT: '-',
     });
-    const [toastMsg, setToastMsg] = useState('');
     const textAreaRef = useRef(null);
-    const showToast = (msg) => {
-        setToastMsg(msg);
-        setTimeout(() => setToastMsg(''), 3000);
-    };
     const fetchList = useCallback(async () => {
         setLoading(true);
         try {
@@ -1896,7 +1875,7 @@ function WebAdmnSys020000({ userInfo }) {
     const handleSave = async (e) => {
         e.preventDefault();
         if (!form.MSG_CD.trim() || !form.MSG_TEXT.trim()) {
-            showToast('메시지 코드와 출력 메시지 본문은 필수입니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '메시지 코드와 출력 메시지 본문은 필수입니다.');
             return;
         }
         try {
@@ -1907,17 +1886,17 @@ function WebAdmnSys020000({ userInfo }) {
             });
             const data = await res.json();
             if (data?.success) {
-                showToast(data.message || '저장되었습니다.');
+                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', data.message || '저장되었습니다.');
                 fetchList();
                 if (isNewMode)
                     setIsNewMode(false);
             }
             else {
-                showToast(data?.message || '저장에 실패했습니다.');
+                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '저장에 실패했습니다.');
             }
         }
         catch {
-            showToast('서버 통신 중 오류가 발생했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
         }
     };
     const handleDelete = async () => {
@@ -1929,21 +1908,20 @@ function WebAdmnSys020000({ userInfo }) {
             });
             const data = await res.json();
             if (data?.success) {
-                showToast('삭제되었습니다.');
+                window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '삭제되었습니다.');
                 handleResetToNew();
                 fetchList();
             }
             else {
-                showToast(data?.message || '삭제에 실패했습니다.');
+                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '삭제에 실패했습니다.');
             }
         }
         catch {
-            showToast('삭제 중 오류가 발생했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '삭제 중 오류가 발생했습니다.');
         }
     };
     const previewStyle = PREVIEW_STYLE_MAP[form.MSG_TYPE_CD] || PREVIEW_STYLE_MAP.INF;
     return (React.createElement("div", { className: "flex flex-col gap-6 w-full" },
-        toastMsg && (React.createElement("div", { className: "fixed top-24 right-8 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl" }, toastMsg)),
         React.createElement("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-4" },
             React.createElement("div", null,
                 React.createElement("div", { className: "flex items-center gap-3 flex-wrap" },
@@ -2181,10 +2159,216 @@ function WebClntCom010300Modal({ isOpen, msgCd, msgTypeCd = 'INF', msgTitle, msg
                         React.createElement("p", { className: "text-xs text-slate-500 mt-0.5" }, "\uC4F8\uACE0\uB2E6\uACE0 (SseulDakGo)"))),
                 React.createElement("button", { type: "button", "aria-label": "\uB2EB\uAE30", onClick: () => onClose?.(), className: "w-8 h-8 rounded-lg flex items-center justify-center bg-slate-100 border-2 border-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer" },
                     React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "close"))),
-            React.createElement("div", { className: "px-6 py-5" },
-                React.createElement("p", { className: "text-sm text-slate-800 leading-relaxed whitespace-pre-line" }, data.msgText)),
+            React.createElement("div", { className: "px-6 py-5 space-y-2.5" },
+                React.createElement("p", { className: "text-sm text-slate-800 leading-relaxed whitespace-pre-line" }, data.msgText),
+                msgText && msgText.trim() !== (data.msgText || '').trim() && (React.createElement("p", { className: "text-xs text-slate-600 bg-slate-100 rounded-lg px-3.5 py-2.5 border border-slate-200 leading-relaxed whitespace-pre-line" }, msgText))),
             React.createElement("div", { className: "px-6 pb-6 pt-2 flex items-center justify-end" },
                 React.createElement("button", { type: "button", onClick: () => onClose?.(), className: "w-full bg-[#003d9b] border-2 border-[#003d9b] hover:bg-[#0052cc] text-white text-sm font-bold rounded-xl px-6 py-3 cursor-pointer" }, "\uD655\uC778")))));
+}
+
+
+function WebClntCom010400Modal({ isOpen, onClose, initialPhone = '', userNo = '', onVerified, }) {
+    const [carrier, setCarrier] = useState('SKT');
+    const [mvnoCarrier, setMvnoCarrier] = useState('SKT 알뜰폰');
+    const [phone, setPhone] = useState(initialPhone || '');
+    const [code, setCode] = useState('');
+    const [remainingSec, setRemainingSec] = useState(180);
+    const [timerActive, setTimerActive] = useState(false);
+    const [isCodeVerified, setIsCodeVerified] = useState(false);
+    const [termsAgreed, setTermsAgreed] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const formatPhone = (val) => {
+        const d = String(val || '').replace(/\D/g, '').slice(0, 11);
+        if (d.length <= 3)
+            return d;
+        if (d.length <= 7)
+            return `${d.slice(0, 3)}-${d.slice(3)}`;
+        return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+    };
+    useEffect(() => {
+        if (isOpen) {
+            setPhone(formatPhone(initialPhone || ''));
+            setCode('');
+            setRemainingSec(180);
+            setTimerActive(false);
+            setIsCodeVerified(false);
+        }
+    }, [isOpen, initialPhone]);
+    useEffect(() => {
+        if (!timerActive)
+            return;
+        const id = setInterval(() => {
+            setRemainingSec((prev) => {
+                if (prev <= 1) {
+                    setTimerActive(false);
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+        return () => clearInterval(id);
+    }, [timerActive]);
+    if (!isOpen)
+        return null;
+    const formatTime = (sec) => {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+    };
+    const selectedCarrierLabel = carrier === '알뜰폰' ? mvnoCarrier : carrier;
+    const handleSendSms = async () => {
+        if (!phone.trim()) {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '휴대폰 번호를 입력해 주세요.');
+            return;
+        }
+        setLoading(true);
+        try {
+            const res = await fetch('/api/clnt/com/010400', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'sendSms',
+                    userNo,
+                    carrier: selectedCarrierLabel,
+                    phone: phone.trim(),
+                }),
+            });
+            const json = await res.json();
+            if (res.ok && json?.success) {
+                setRemainingSec(180);
+                setTimerActive(true);
+                setIsCodeVerified(false);
+                window.__openCommonMsgModal?.(json?.msgCd || 'MSG_SUC_ATH_00001', json?.msgTypeCd || 'SUC', json?.message || '인증번호가 발송되었습니다.');
+            }
+            else {
+                window.__openCommonMsgModal?.(json?.msgCd || 'MSG_ERR_ATH_00001', 'ERR', json?.message || '인증번호 발송에 실패했습니다.');
+            }
+        }
+        catch {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
+        }
+        finally {
+            setLoading(false);
+        }
+    };
+    const handleVerifyCode = async () => {
+        if (code.trim().length !== 6) {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '인증번호 6자리를 입력해 주세요.');
+            return;
+        }
+        setLoading(true);
+        try {
+            const res = await fetch('/api/clnt/com/010400', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'verifySms',
+                    userNo,
+                    phone: phone.trim(),
+                    code: code.trim(),
+                }),
+            });
+            const json = await res.json();
+            if (res.ok && json?.verified) {
+                setTimerActive(false);
+                setIsCodeVerified(true);
+            }
+            else {
+                window.__openCommonMsgModal?.(json?.msgCd || 'MSG_ERR_COM_00001', json?.msgTypeCd || 'ERR', json?.message || '인증번호가 일치하지 않습니다.');
+            }
+        }
+        catch {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
+        }
+        finally {
+            setLoading(false);
+        }
+    };
+    const handleComplete = async () => {
+        if (!isCodeVerified) {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '휴대폰 인증번호 확인을 먼저 완료해 주세요.');
+            return;
+        }
+        if (!termsAgreed) {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '통신사 이용약관 및 개인정보 수집·이용에 동의해 주세요.');
+            return;
+        }
+        setLoading(true);
+        try {
+            const res = await fetch('/api/clnt/com/010400', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'complete',
+                    userNo,
+                    carrier: selectedCarrierLabel,
+                    phone: phone.trim(),
+                    termsAgreed: true,
+                }),
+            });
+            const json = await res.json();
+            if (res.ok && json?.success) {
+                onVerified?.({ phone: phone.trim(), carrier: selectedCarrierLabel });
+                onClose?.();
+            }
+            else {
+                window.__openCommonMsgModal?.(json?.msgCd || 'MSG_ERR_COM_00002', json?.msgTypeCd || 'ERR', json?.message || '본인인증 완료 처리에 실패했습니다.');
+            }
+        }
+        catch {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
+        }
+        finally {
+            setLoading(false);
+        }
+    };
+    return (React.createElement("div", { className: "fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50" },
+        React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-labelledby": "modal-title-010400", className: "w-full max-w-lg bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden" },
+            React.createElement("div", { className: "flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white" },
+                React.createElement("div", { className: "flex items-center gap-2.5 flex-wrap" },
+                    React.createElement("div", { className: "w-9 h-9 rounded-lg bg-[#dae2ff] flex items-center justify-center text-[#003d9b]" },
+                        React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "verified_user")),
+                    React.createElement("div", { className: "flex items-center gap-2.5" },
+                        React.createElement("h1", { id: "modal-title-010400", className: "text-lg font-bold text-slate-900" }, "\uD734\uB300\uD3F0 \uBCF8\uC778\uC778\uC99D"),
+                        React.createElement("span", { className: "px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono text-[11px] font-semibold border border-slate-200" }, "WEB-CLNT-COM-010400"))),
+                React.createElement("button", { type: "button", "aria-label": "\uB2EB\uAE30", onClick: () => onClose?.(), className: "w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer" },
+                    React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "close"))),
+            React.createElement("div", { className: "p-6 space-y-5" },
+                React.createElement("section", { className: "border-2 border-[#003d9b] rounded-xl p-5 bg-white" },
+                    React.createElement("div", { className: "flex items-center justify-between mb-3" },
+                        React.createElement("h2", { className: "text-base font-bold text-slate-900" }, "1. \uD1B5\uC2E0\uC0AC \uC120\uD0DD"),
+                        React.createElement("span", { className: "text-[11px] font-semibold text-[#003d9b]" }, "\uC4F8\uACE0\uB2E6\uACE0 (SseulDakGo)")),
+                    React.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-2.5" }, ['SKT', 'KT', 'LG U+', '알뜰폰'].map((c) => (React.createElement("button", { key: c, type: "button", onClick: () => setCarrier(c), className: `h-11 rounded-lg border-2 text-[13px] transition-colors cursor-pointer ${carrier === c
+                            ? 'bg-[#003d9b] border-[#003d9b] text-white font-bold'
+                            : 'bg-slate-100 border-slate-100 text-slate-700 hover:bg-slate-200 hover:border-slate-200 font-semibold'}` }, c)))),
+                    carrier === '알뜰폰' && (React.createElement("div", { className: "mt-3 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2" }, ['SKT 알뜰폰', 'KT 알뜰폰', 'LG U+ 알뜰폰'].map((m) => (React.createElement("button", { key: m, type: "button", onClick: () => setMvnoCarrier(m), className: `h-10 rounded-lg border-2 text-[11px] transition-colors cursor-pointer ${mvnoCarrier === m
+                            ? 'bg-[#003d9b] border-[#003d9b] text-white font-bold'
+                            : 'bg-slate-100 border-slate-100 text-slate-700 hover:bg-slate-200 hover:border-slate-200 font-semibold'}` }, m)))))),
+                React.createElement("section", { className: "border-2 border-[#003d9b] rounded-xl p-5 bg-white space-y-4" },
+                    React.createElement("h2", { className: "text-base font-bold text-slate-900" }, "2. \uD734\uB300\uD3F0 \uBC88\uD638 \uBC0F \uC778\uC99D\uBC88\uD638 \uC785\uB825"),
+                    React.createElement("div", null,
+                        React.createElement("label", { htmlFor: "phone-input-010400", className: "block text-[13px] font-semibold text-slate-700 mb-1.5" }, "\uD734\uB300\uD3F0 \uBC88\uD638"),
+                        React.createElement("div", { className: "flex gap-2" },
+                            React.createElement("input", { id: "phone-input-010400", type: "tel", inputMode: "numeric", maxLength: 13, value: phone, onChange: (e) => setPhone(formatPhone(e.target.value)), placeholder: "010-0000-0000", className: "flex-1 h-11 px-3.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#003d9b]" }),
+                            React.createElement("button", { type: "button", disabled: loading, onClick: handleSendSms, className: "h-11 px-4 rounded-lg bg-[#003d9b] border-2 border-[#003d9b] text-white text-[13px] font-bold whitespace-nowrap hover:bg-[#0052cc] hover:border-[#0052cc] cursor-pointer" }, "\uC778\uC99D\uBC88\uD638 \uC804\uC1A1"))),
+                    React.createElement("div", null,
+                        React.createElement("label", { htmlFor: "code-input-010400", className: "block text-[13px] font-semibold text-slate-700 mb-1.5" }, "\uC778\uC99D\uBC88\uD638 (6\uC790\uB9AC)"),
+                        React.createElement("div", { className: "flex items-center gap-2" },
+                            React.createElement("div", { className: "relative flex-1" },
+                                React.createElement("input", { id: "code-input-010400", type: "text", inputMode: "numeric", maxLength: 6, value: code, onChange: (e) => setCode(e.target.value), placeholder: "\uC778\uC99D\uBC88\uD638 6\uC790\uB9AC \uC785\uB825", className: "w-full h-11 pl-3.5 pr-20 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#003d9b]" }),
+                                React.createElement("span", { className: "absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-[#dae2ff] text-[#003d9b] text-[11px] font-bold tabular-nums" }, formatTime(remainingSec))),
+                            React.createElement("button", { type: "button", disabled: loading, onClick: handleVerifyCode, className: "h-11 px-4 rounded-lg bg-[#006a61] border-2 border-[#006a61] text-white text-[13px] font-bold whitespace-nowrap hover:opacity-95 cursor-pointer" }, "\uC778\uC99D\uD655\uC778")),
+                        isCodeVerified && (React.createElement("p", { className: "mt-2 text-xs text-[#006a61] font-semibold flex items-center gap-1" },
+                            React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "check_circle"),
+                            React.createElement("span", null, "\uC778\uC99D\uBC88\uD638\uAC00 \uD655\uC778\uB418\uC5C8\uC2B5\uB2C8\uB2E4."))))),
+                React.createElement("section", { className: "rounded-xl p-4 bg-slate-100 border border-slate-200" },
+                    React.createElement("div", { className: "flex items-center justify-between gap-3" },
+                        React.createElement("label", { htmlFor: "terms-checkbox-010400", className: "flex items-center gap-2.5 cursor-pointer select-none" },
+                            React.createElement("input", { id: "terms-checkbox-010400", type: "checkbox", checked: termsAgreed, onChange: (e) => setTermsAgreed(e.target.checked), className: "w-[18px] h-[18px] rounded border-slate-400 text-[#003d9b] focus:ring-[#003d9b] cursor-pointer" }),
+                            React.createElement("span", { className: "text-sm text-slate-900" }, "[\uD544\uC218] \uD1B5\uC2E0\uC0AC \uC774\uC6A9\uC57D\uAD00 \uBC0F \uAC1C\uC778\uC815\uBCF4 \uC218\uC9D1\u00B7\uC774\uC6A9 \uB3D9\uC758"))))),
+            React.createElement("div", { className: "px-6 py-4 bg-white border-t border-slate-100 flex items-center justify-end gap-2.5" },
+                React.createElement("button", { type: "button", onClick: () => onClose?.(), className: "h-11 px-5 rounded-lg bg-slate-100 border-2 border-slate-100 text-slate-700 hover:bg-slate-200 hover:border-slate-200 text-[13px] font-bold cursor-pointer" }, "\uCDE8\uC18C"),
+                React.createElement("button", { type: "button", disabled: loading, onClick: handleComplete, className: "h-11 px-6 rounded-lg bg-[#003d9b] border-2 border-[#003d9b] text-white hover:bg-[#0052cc] hover:border-[#0052cc] text-[13px] font-bold cursor-pointer" }, "\uC778\uC99D \uC644\uB8CC")))));
 }
 
 
@@ -2380,7 +2564,7 @@ function WebSrvcMyp020103Modal({ isOpen, onClose, cert, onSave, onOpenSearchModa
     };
     const handleApply = () => {
         if (!String(certNm).trim()) {
-            alert('자격·수료증 명칭을 입력해주세요.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '자격·수료증 명칭을 입력해주세요.');
             return;
         }
         onSave?.({
@@ -2533,26 +2717,26 @@ function WebSrvcMyp020104Modal({ isOpen, onClose, cert, onConfirmDelete }) {
 
 
 function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpenWithdraw }) {
-    const [memberType, setMemberType] = useState('sole');
-    const [userName, setUserName] = useState('김충훈');
-    const [userPhone, setUserPhone] = useState('010-8942-9114');
-    const [userEmail, setUserEmail] = useState('ch.kim@sseuldakgo.com');
+    const [memberType, setMemberType] = useState('personal');
+    const [userName, setUserName] = useState('');
+    const [userPhone, setUserPhone] = useState('');
+    const [origUserPhone, setOrigUserPhone] = useState('');
+    const [smsCode, setSmsCode] = useState('');
+    const [smsSent, setSmsSent] = useState(false);
+    const [phoneVerified, setPhoneVerified] = useState(true);
+    const [isPhoneAuthModalOpen, setIsPhoneAuthModalOpen] = useState(false);
+    const [userEmail, setUserEmail] = useState('');
     const [logoUrl, setLogoUrl] = useState('');
-    const [bizFileName, setBizFileName] = useState('사업자등록증_공간다원스테이.pdf');
-    const [bizName, setBizName] = useState('(주)공간다원 스테이');
-    const [bizCeo, setBizCeo] = useState('김충훈');
-    const [bizNum, setBizNum] = useState('120-88-29401');
-    const [bizDate, setBizDate] = useState('2022-03-15');
-    const [bizVerifyStatus, setBizVerifyStatus] = useState('VERIFIED');
+    const [bizFileName, setBizFileName] = useState('');
+    const [bizName, setBizName] = useState('');
+    const [bizCeo, setBizCeo] = useState('');
+    const [bizNum, setBizNum] = useState('');
+    const [bizDate, setBizDate] = useState('');
+    const [bizVerifyStatus, setBizVerifyStatus] = useState('UNVERIFIED');
     const [pwCurrent, setPwCurrent] = useState('');
     const [pwNew, setPwNew] = useState('');
     const [pwConfirm, setPwConfirm] = useState('');
-    const [toastMsg, setToastMsg] = useState('');
     const [saving, setSaving] = useState(false);
-    const showToast = (msg) => {
-        setToastMsg(msg);
-        setTimeout(() => setToastMsg(''), 2800);
-    };
     useEffect(() => {
         if (!isOpen)
             return;
@@ -2562,10 +2746,15 @@ function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpenWithdraw }) {
             .then((json) => {
             if (json?.success && json.data) {
                 const d = json.data;
-                setMemberType(d.memberType || 'sole');
-                setUserName(d.userName || userInfo?.USER_NM || '김충훈');
-                setUserPhone(d.userPhone || userInfo?.USER_TEL || '010-8942-9114');
-                setUserEmail(d.userEmail || userInfo?.USER_EMAIL || 'ch.kim@sseuldakgo.com');
+                setMemberType(d.memberType || 'personal');
+                setUserName(d.userName || userInfo?.USER_NM || '');
+                const loadedPhone = d.userPhone || userInfo?.USER_TEL || '';
+                setUserPhone(loadedPhone);
+                setOrigUserPhone(loadedPhone);
+                setPhoneVerified(true);
+                setSmsSent(false);
+                setSmsCode('');
+                setUserEmail(d.userEmail || userInfo?.USER_EMAIL || '');
                 setLogoUrl(d.logoUrl || '');
                 setBizFileName(d.bizFileName || '');
                 setBizName(d.bizName || '');
@@ -2589,19 +2778,73 @@ function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpenWithdraw }) {
             });
             const json = await res.json();
             if (!res.ok || !json?.success) {
-                showToast(json?.message || '비밀번호 변경에 실패했습니다.');
+                window.__openCommonMsgModal?.(json?.msgCd || 'MSG_ERR_COM_00001', json?.msgTypeCd || 'ERR', json?.message || '비밀번호 변경에 실패했습니다.');
                 return;
             }
             setPwCurrent('');
             setPwNew('');
             setPwConfirm('');
-            showToast(json.message || '비밀번호가 변경되었습니다.');
+            window.__openCommonMsgModal?.(json?.msgCd || 'MSG_SUC_COM_00002', json?.msgTypeCd || 'SUC', json?.message || '비밀번호가 변경되었습니다.');
         }
         catch {
-            showToast('비밀번호 변경 중 오류가 발생했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '비밀번호 변경 중 오류가 발생했습니다.');
+        }
+    };
+    const formatPhone = (val) => {
+        const d = String(val || '').replace(/\D/g, '').slice(0, 11);
+        if (d.length <= 3)
+            return d;
+        if (d.length <= 7)
+            return `${d.slice(0, 3)}-${d.slice(3)}`;
+        return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+    };
+    const isPhoneChanged = Boolean(userPhone.trim()) && userPhone.trim() !== origUserPhone.trim();
+    const isValidPhoneFormat = /^\d{3}-\d{4}-\d{4}$/.test(userPhone.trim());
+    const handleSendSms = async () => {
+        try {
+            const res = await fetch('/api/clnt/myp/010101', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'sendSms', phone: userPhone }),
+            });
+            const json = await res.json();
+            if (res.ok && json?.success) {
+                setSmsSent(true);
+                window.__openCommonMsgModal?.(json?.msgCd || 'MSG_SUC_COM_00002', json?.msgTypeCd || 'SUC', json?.message || '인증번호가 발송되었습니다.');
+            }
+            else {
+                window.__openCommonMsgModal?.(json?.msgCd || 'MSG_ERR_COM_00001', json?.msgTypeCd || 'ERR', json?.message || '인증번호 발송에 실패했습니다.');
+            }
+        }
+        catch {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '인증번호 발송 중 오류가 발생했습니다.');
+        }
+    };
+    const handleVerifySms = async () => {
+        try {
+            const res = await fetch('/api/clnt/myp/010101', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'verifySms', phone: userPhone, code: smsCode }),
+            });
+            const json = await res.json();
+            if (res.ok && json?.verified) {
+                setPhoneVerified(true);
+                window.__openCommonMsgModal?.(json?.msgCd || 'MSG_SUC_COM_00002', json?.msgTypeCd || 'SUC', json?.message || '휴대폰 인증이 완료되었습니다.');
+            }
+            else {
+                window.__openCommonMsgModal?.(json?.msgCd || 'MSG_ERR_COM_00001', json?.msgTypeCd || 'ERR', json?.message || '인증번호 확인에 실패했습니다.');
+            }
+        }
+        catch {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '인증번호 확인 중 오류가 발생했습니다.');
         }
     };
     const handleSaveAll = async () => {
+        if (isPhoneChanged && !phoneVerified) {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '변경된 휴대폰 번호 인증을 완료해 주세요.');
+            return;
+        }
         setSaving(true);
         const uNo = userInfo?.USER_NO || userInfo?.userNo || 'C20261100001';
         try {
@@ -2625,14 +2868,15 @@ function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpenWithdraw }) {
             });
             const json = await res.json();
             if (res.ok && json?.success) {
-                showToast('[WEB-CLNT-MYP-010101] 내 정보가 성공적으로 저장되었습니다.');
+                window.__openCommonMsgModal?.(json?.msgCd || 'MSG_SUC_COM_00002', json?.msgTypeCd || 'SUC', json?.message || '정상적으로 수정되었습니다.');
+                onClose?.();
             }
             else {
-                showToast(json?.message || '저장에 실패했습니다.');
+                window.__openCommonMsgModal?.(json?.msgCd || 'MSG_ERR_COM_00002', json?.msgTypeCd || 'ERR', json?.message || '저장에 실패했습니다.');
             }
         }
         catch {
-            showToast('저장 중 오류가 발생했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '저장 중 오류가 발생했습니다.');
         }
         finally {
             setSaving(false);
@@ -2682,7 +2926,18 @@ function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpenWithdraw }) {
                                 React.createElement("span", { className: "inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#86f2e4] text-[#006f66] text-[11px] font-semibold" },
                                     React.createElement("span", { className: "material-symbols-outlined text-[13px]" }, "verified"),
                                     "\uC778\uC99D\uC644\uB8CC")),
-                            React.createElement("input", { type: "tel", value: userPhone, onChange: (e) => setUserPhone(e.target.value), className: "w-full h-11 px-3.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#0052cc]" })),
+                            React.createElement("div", { className: "flex items-center gap-2" },
+                                React.createElement("input", { type: "tel", maxLength: 13, value: userPhone, onChange: (e) => {
+                                        const nextVal = formatPhone(e.target.value);
+                                        setUserPhone(nextVal);
+                                        if (nextVal.trim() === origUserPhone.trim()) {
+                                            setPhoneVerified(true);
+                                        }
+                                        else {
+                                            setPhoneVerified(false);
+                                        }
+                                    }, placeholder: "010-0000-0000", className: "w-full h-11 px-3.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#0052cc]" }),
+                                isPhoneChanged && isValidPhoneFormat && (React.createElement("button", { type: "button", onClick: () => setIsPhoneAuthModalOpen(true), className: "px-3.5 h-11 rounded-lg bg-[#003d9b] border-2 border-[#003d9b] text-white text-[12px] font-bold whitespace-nowrap shrink-0 cursor-pointer" }, "\uBCF8\uC778\uC778\uC99D \uC9C4\uD589")))),
                         React.createElement("div", null,
                             React.createElement("label", { className: "block text-[13px] font-semibold text-slate-900 mb-1.5" }, "\uC774\uBA54\uC77C"),
                             React.createElement("input", { type: "email", value: userEmail, onChange: (e) => setUserEmail(e.target.value), className: "w-full h-11 px-3.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#0052cc]" }))),
@@ -2704,7 +2959,7 @@ function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpenWithdraw }) {
                                                 setLogoUrl(URL.createObjectURL(f));
                                         } })),
                                 React.createElement("button", { type: "button", onClick: () => setLogoUrl(''), className: "inline-flex items-center gap-1 px-3 h-9 rounded-lg bg-white border border-slate-300 text-slate-500 hover:text-rose-600 hover:bg-rose-50 text-[13px] font-semibold cursor-pointer" }, "\uC0AD\uC81C"))))),
-                React.createElement("section", { className: "bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6" },
+                memberType !== 'personal' && (React.createElement("section", { className: "bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6" },
                     React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100" },
                         React.createElement("div", { className: "flex items-center gap-2.5" },
                             React.createElement("span", { className: "material-symbols-outlined text-[#003d9b] text-[20px]" }, "domain_verification"),
@@ -2758,10 +3013,10 @@ function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpenWithdraw }) {
                                 React.createElement("span", { className: "inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-semibold" }, "\uBC18\uB824")),
                             React.createElement("button", { type: "button", onClick: () => {
                                     setBizVerifyStatus('VERIFIED');
-                                    showToast('국세청 사업자등록 진위확인이 완료되었습니다.');
+                                    window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '국세청 사업자등록 진위확인이 완료되었습니다.');
                                 }, className: "inline-flex items-center gap-1.5 px-4 h-10 rounded-lg bg-[#0052cc] hover:bg-[#003d9b] text-white text-[13px] font-semibold cursor-pointer" },
                                 React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "fact_check"),
-                                "\uC9C4\uC704\uC5EC\uBD80 \uD655\uC778"))))),
+                                "\uC9C4\uC704\uC5EC\uBD80 \uD655\uC778")))))),
                 React.createElement("section", { className: "bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6" },
                     React.createElement("div", { className: "flex items-center gap-2.5 pb-4 mb-5 border-b border-slate-100" },
                         React.createElement("span", { className: "material-symbols-outlined text-[#003d9b] text-[20px]" }, "lock_reset"),
@@ -2779,8 +3034,12 @@ function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpenWithdraw }) {
                             React.createElement("input", { type: "password", value: pwConfirm, onChange: (e) => setPwConfirm(e.target.value), placeholder: "\uC0C8 \uBE44\uBC00\uBC88\uD638 \uC7AC\uC785\uB825", className: "w-full h-11 px-3.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm" }))),
                     React.createElement("div", { className: "flex justify-end" },
                         React.createElement("button", { type: "button", onClick: handlePasswordChange, className: "inline-flex items-center gap-1.5 px-4 h-10 rounded-lg bg-white border border-slate-300 text-slate-900 hover:bg-slate-100 text-[13px] font-semibold cursor-pointer" }, "\uBE44\uBC00\uBC88\uD638 \uBCC0\uACBD")))),
+            React.createElement(WebClntCom010400Modal, { isOpen: isPhoneAuthModalOpen, onClose: () => setIsPhoneAuthModalOpen(false), initialPhone: userPhone, userNo: userInfo?.USER_NO || userInfo?.userNo || '', onVerified: ({ phone }) => {
+                    if (phone)
+                        setUserPhone(phone);
+                    setPhoneVerified(true);
+                } }),
             React.createElement("footer", { className: "sticky bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 sm:px-8 py-4 flex items-center justify-between gap-4 shrink-0 relative" },
-                toastMsg && (React.createElement("div", { className: "absolute -top-12 right-8 bg-slate-900 text-white px-4 py-2 rounded-xl shadow-lg text-xs font-bold" }, toastMsg)),
                 React.createElement("button", { type: "button", onClick: () => {
                         onClose?.();
                         onOpenWithdraw?.();
@@ -2788,6 +3047,259 @@ function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpenWithdraw }) {
                 React.createElement("div", { className: "flex items-center gap-2.5" },
                     React.createElement("button", { type: "button", onClick: onClose, className: "px-5 h-11 rounded-lg bg-white border border-slate-300 text-slate-900 hover:bg-slate-100 text-[13px] font-semibold cursor-pointer" }, "\uB2EB\uAE30"),
                     React.createElement("button", { type: "button", disabled: saving, onClick: handleSaveAll, className: "px-6 h-11 rounded-lg bg-[#003d9b] hover:bg-[#0052cc] text-white text-[13px] font-semibold shadow-xs cursor-pointer disabled:opacity-60" }, saving ? '저장 중...' : '내 정보 저장'))))));
+}
+
+/**
+ * ============================================================================
+ * [프론트엔드 모달] 화면 ID: WEB-CLNT-MYP-010102 (건물 및 객실 관리 모달)
+ * 파일 경로: SseulDakGo_Web/Client/frontend/WEB-CLNT-MYP-010102/index.jsx
+ * 연동 API : GET/POST/PUT/DELETE /api/clnt/myp/010102
+ * ============================================================================
+ */
+
+const createEmptyRoom = () => ({
+    roomNumber: '',
+    pyeongStruct: '',
+    roomCnt: 1,
+    bathCnt: 1,
+});
+function WebClntMyp010102Modal({ isOpen, userNo, onClose, onSaved }) {
+    const [buildings, setBuildings] = useState([]);
+    const [editingBldgNo, setEditingBldgNo] = useState(null);
+    const [zipCd, setZipCd] = useState('');
+    const [roadAddr, setRoadAddr] = useState('');
+    const [detailAddr, setDetailAddr] = useState('');
+    const [mainAddrYn, setMainAddrYn] = useState('N');
+    const [rooms, setRooms] = useState([createEmptyRoom()]);
+    const [roomPage, setRoomPage] = useState(1);
+    const [bldgPage, setBldgPage] = useState(1);
+    const [submitting, setSubmitting] = useState(false);
+    const fetchBuildings = useCallback(async () => {
+        if (!userNo)
+            return;
+        try {
+            const res = await fetch(`/api/clnt/myp/010102?userNo=${encodeURIComponent(userNo)}`);
+            const data = await res.json();
+            if (data?.success) {
+                setBuildings(Array.isArray(data.items) ? data.items : []);
+            }
+        }
+        catch (err) {
+            console.error('[WEB-CLNT-MYP-010102] 조회 오류:', err);
+        }
+    }, [userNo]);
+    useEffect(() => {
+        if (isOpen) {
+            fetchBuildings();
+        }
+    }, [isOpen, fetchBuildings]);
+    if (!isOpen)
+        return null;
+    const resetForm = () => {
+        setEditingBldgNo(null);
+        setZipCd('');
+        setRoadAddr('');
+        setDetailAddr('');
+        setMainAddrYn('N');
+        setRooms([createEmptyRoom()]);
+        setRoomPage(1);
+    };
+    const handleAddressSearch = () => {
+        if (window.daum?.Postcode) {
+            new window.daum.Postcode({
+                oncomplete: (data) => {
+                    setZipCd(data.zonecode || '');
+                    setRoadAddr(data.roadAddress || data.jibunAddress || '');
+                },
+            }).open();
+        }
+        else {
+            setZipCd('06234');
+            setRoadAddr('서울특별시 강남구 테헤란로 152');
+        }
+    };
+    const handleRoomChange = (idx, field, val) => {
+        setRooms((prev) => prev.map((r, i) => (i === idx ? { ...r, [field]: val } : r)));
+    };
+    const handleResetRoomRow = (idx) => {
+        setRooms((prev) => prev.map((r, i) => (i === idx ? createEmptyRoom() : r)));
+    };
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!zipCd.trim() || !roadAddr.trim()) {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '우편번호와 기본 도로명 주소를 입력해 주세요.');
+            return;
+        }
+        const validRooms = rooms.filter((r) => String(r.roomNumber || '').trim() || String(r.pyeongStruct || '').trim());
+        if (validRooms.length === 0) {
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '최소 1개 이상의 객실 정보를 입력해 주세요.');
+            return;
+        }
+        setSubmitting(true);
+        try {
+            const res = await fetch('/api/clnt/myp/010102', {
+                method: editingBldgNo ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    bldgNo: editingBldgNo,
+                    userNo,
+                    zipCd,
+                    roadAddr,
+                    detailAddr,
+                    mainAddrYn,
+                    rooms: validRooms,
+                }),
+            });
+            const data = await res.json();
+            if (data?.success) {
+                window.__openCommonMsgModal?.(editingBldgNo ? 'MSG_SUC_COM_00002' : 'MSG_SUC_COM_00001', 'SUC', editingBldgNo ? '정상적으로 수정되었습니다.' : '정상적으로 등록되었습니다.');
+                resetForm();
+                fetchBuildings();
+                onSaved?.();
+            }
+        }
+        finally {
+            setSubmitting(false);
+        }
+    };
+    const handleEditBuilding = (b) => {
+        setEditingBldgNo(b.BLDG_NO);
+        setZipCd(b.ZIP_CD || '');
+        setRoadAddr(b.ROAD_ADDR || '');
+        setDetailAddr(b.DETAIL_ADDR || '');
+        setMainAddrYn(b.MAIN_ADDR_YN === 'Y' ? 'Y' : 'N');
+        const mappedRooms = (b.rooms || []).map((r) => ({
+            roomNumber: r.ROOM_NUM || '',
+            pyeongStruct: r.PYEONG_STRUCT || '',
+            roomCnt: Number(r.ROOM_CNT || 1),
+            bathCnt: Number(r.BATH_CNT || 1),
+        }));
+        setRooms(mappedRooms.length > 0 ? mappedRooms : [createEmptyRoom()]);
+        setRoomPage(1);
+    };
+    const handleDeleteBuilding = async (bldgNo) => {
+        try {
+            const res = await fetch(`/api/clnt/myp/010102?bldgNo=${encodeURIComponent(bldgNo)}&userNo=${encodeURIComponent(userNo)}`, {
+                method: 'DELETE',
+            });
+            const data = await res.json();
+            if (data?.success) {
+                if (editingBldgNo === bldgNo)
+                    resetForm();
+                fetchBuildings();
+                onSaved?.();
+            }
+        }
+        catch (err) {
+            console.error('[WEB-CLNT-MYP-010102] 삭제 오류:', err);
+        }
+    };
+    const roomTotalPages = Math.max(1, Math.ceil(rooms.length / 5));
+    const pagedRooms = rooms.slice((roomPage - 1) * 5, roomPage * 5);
+    const bldgTotalPages = Math.max(1, Math.ceil(buildings.length / 5));
+    const pagedBuildings = buildings.slice((bldgPage - 1) * 5, bldgPage * 5);
+    return (React.createElement("div", { className: "fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-[150] flex items-center justify-center p-4 sm:p-6 overflow-y-auto", role: "dialog", "aria-modal": "true" },
+        React.createElement("div", { className: "relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl border-2 border-[#003d9b] overflow-hidden my-auto", onClick: (e) => e.stopPropagation() },
+            React.createElement("div", { className: "flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white" },
+                React.createElement("div", { className: "flex items-center gap-3 flex-wrap" },
+                    React.createElement("h1", { className: "text-lg font-bold text-slate-900" }, "\uAC74\uBB3C \uBC0F \uAC1D\uC2E4 \uAD00\uB9AC"),
+                    React.createElement("span", { className: "font-mono text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg border border-slate-200" }, "WEB-CLNT-MYP-010102")),
+                React.createElement("button", { type: "button", onClick: () => onClose?.(), className: "p-1.5 rounded-lg bg-slate-100 border-2 border-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer" },
+                    React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "close"))),
+            React.createElement("div", { className: "p-6 space-y-6 max-h-[calc(100vh-11rem)] overflow-y-auto" },
+                React.createElement("section", { className: "bg-white border-2 border-[#003d9b] rounded-xl p-5 sm:p-6 shadow-sm" },
+                    React.createElement("div", { className: "flex items-center justify-between mb-5" },
+                        React.createElement("h2", { className: "text-base font-bold text-slate-900 flex items-center gap-2" },
+                            React.createElement("span", { className: "material-symbols-outlined text-[#003d9b] text-[20px]" }, "domain_add"),
+                            "1. \uAC74\uBB3C \uBC0F \uAC1D\uC2E4 \uB4F1\uB85D/\uC218\uC815"),
+                        editingBldgNo && (React.createElement("span", { className: "text-xs font-bold bg-blue-50 text-[#003d9b] px-2.5 py-0.5 rounded-full" }, "\uC218\uC815 \uBAA8\uB4DC"))),
+                    React.createElement("form", { onSubmit: handleSubmit, className: "space-y-5" },
+                        React.createElement("div", { className: "space-y-3.5" },
+                            React.createElement("div", { className: "flex flex-col md:flex-row md:items-end gap-3" },
+                                React.createElement("div", { className: "w-full md:w-44" },
+                                    React.createElement("label", { className: "block text-xs font-semibold text-slate-600 mb-1" }, "\uC6B0\uD3B8\uBC88\uD638"),
+                                    React.createElement("input", { value: zipCd, onChange: (e) => setZipCd(e.target.value), placeholder: "06234", className: "w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm" })),
+                                React.createElement("div", { className: "shrink-0" },
+                                    React.createElement("button", { type: "button", onClick: handleAddressSearch, className: "w-full md:w-auto bg-[#003d9b] border-2 border-[#003d9b] text-white text-xs font-bold px-4 py-2.5 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer" },
+                                        React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "search"),
+                                        "\uC8FC\uC18C\uAC80\uC0C9")),
+                                React.createElement("div", { className: "flex-1 md:pl-3 pb-1" },
+                                    React.createElement("label", { className: "inline-flex items-center gap-2 cursor-pointer select-none" },
+                                        React.createElement("input", { type: "checkbox", checked: mainAddrYn === 'Y', onChange: (e) => setMainAddrYn(e.target.checked ? 'Y' : 'N'), className: "w-4 h-4 rounded text-[#003d9b]" }),
+                                        React.createElement("span", { className: "text-xs font-bold text-slate-900" }, "\uC8FC\uB85C \uC694\uCCAD\uD558\uB294 \uC8FC\uC18C")),
+                                    React.createElement("p", { className: "text-[11px] text-slate-500 mt-0.5 pl-6" }, "\uC804\uCCB4 \uAC74\uBB3C \uC911 1\uAC1C\uB9CC \uC9C0\uC815 \uAC00\uB2A5"))),
+                            React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-3" },
+                                React.createElement("div", null,
+                                    React.createElement("label", { className: "block text-xs font-semibold text-slate-600 mb-1" }, "\uAE30\uBCF8 \uB3C4\uB85C\uBA85 \uC8FC\uC18C"),
+                                    React.createElement("input", { value: roadAddr, readOnly: true, className: "w-full bg-slate-100 border border-slate-300 rounded-lg px-3.5 py-2 text-sm text-slate-600 cursor-not-allowed" })),
+                                React.createElement("div", null,
+                                    React.createElement("label", { className: "block text-xs font-semibold text-slate-600 mb-1" }, "\uC0C1\uC138 \uC8FC\uC18C"),
+                                    React.createElement("input", { value: detailAddr, onChange: (e) => setDetailAddr(e.target.value), placeholder: "\uB3D9, \uD638\uC218 \uB4F1 \uC0C1\uC138 \uC8FC\uC18C \uC785\uB825", className: "w-full border border-slate-300 rounded-lg px-3.5 py-2 text-sm" })))),
+                        React.createElement("div", { className: "bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3" },
+                            React.createElement("div", { className: "flex items-center justify-between gap-2" },
+                                React.createElement("span", { className: "text-xs font-bold text-slate-900 flex items-center gap-1.5" },
+                                    React.createElement("span", { className: "material-symbols-outlined text-[#003d9b] text-[18px]" }, "meeting_room"),
+                                    "\uAC1D\uC2E4(\uD638\uC2E4) \uBAA9\uB85D"),
+                                React.createElement("button", { type: "button", onClick: () => setRooms((prev) => [...prev, createEmptyRoom()]), className: "text-xs font-bold text-white bg-[#003d9b] border-2 border-[#003d9b] px-3 py-1.5 rounded-lg cursor-pointer" }, "+ \uAC1D\uC2E4 \uD589 \uCD94\uAC00")),
+                            React.createElement("div", { className: "space-y-2.5" }, pagedRooms.map((rm, idx) => {
+                                const realIdx = (roomPage - 1) * 5 + idx;
+                                return (React.createElement("div", { key: realIdx, className: "grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-white p-2.5 rounded-lg border border-[#003d9b]" },
+                                    React.createElement("div", { className: "sm:col-span-2" },
+                                        React.createElement("input", { value: rm.roomNumber, onChange: (e) => handleRoomChange(realIdx, 'roomNumber', e.target.value), placeholder: "\uAC1D\uC2E4\uBC88\uD638 (\uC608: 301\uD638)", className: "w-full border border-[#003d9b] rounded-lg px-3 py-1.5 text-xs" })),
+                                    React.createElement("div", { className: "sm:col-span-4" },
+                                        React.createElement("input", { value: rm.pyeongStruct, onChange: (e) => handleRoomChange(realIdx, 'pyeongStruct', e.target.value), placeholder: "\uD3C9\uD615/\uAD6C\uC870 (\uC608: 12\uD3C9 / \uC6D0\uB8F8\uD615)", className: "w-full border border-[#003d9b] rounded-lg px-3 py-1.5 text-xs" })),
+                                    React.createElement("div", { className: "sm:col-span-2" },
+                                        React.createElement("select", { value: rm.roomCnt, onChange: (e) => handleRoomChange(realIdx, 'roomCnt', Number(e.target.value)), className: "w-full border border-[#003d9b] rounded-lg px-2 py-1.5 text-xs" }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => React.createElement("option", { key: n, value: n },
+                                            "\uBC29 ",
+                                            n)))),
+                                    React.createElement("div", { className: "sm:col-span-2" },
+                                        React.createElement("select", { value: rm.bathCnt, onChange: (e) => handleRoomChange(realIdx, 'bathCnt', Number(e.target.value)), className: "w-full border border-[#003d9b] rounded-lg px-2 py-1.5 text-xs" }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => React.createElement("option", { key: n, value: n },
+                                            "\uD654\uC7A5\uC2E4 ",
+                                            n)))),
+                                    React.createElement("div", { className: "sm:col-span-2 flex justify-end sm:justify-center" },
+                                        React.createElement("button", { type: "button", onClick: () => handleResetRoomRow(realIdx), className: "bg-slate-100 border-2 border-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer" }, "\uCD08\uAE30\uD654"))));
+                            })),
+                            React.createElement("div", { className: "flex items-center justify-end gap-1 pt-1" },
+                                React.createElement("span", { className: "text-[11px] text-slate-500 mr-2" }, "\uD398\uC774\uC9C0\uB2F9 \uCD5C\uB300 5\uAC74"),
+                                Array.from({ length: roomTotalPages }, (_, i) => i + 1).map((p) => (React.createElement("button", { key: p, type: "button", onClick: () => setRoomPage(p), className: `px-2.5 py-1 text-xs font-bold rounded-lg border-2 cursor-pointer ${roomPage === p ? 'bg-[#003d9b] border-[#003d9b] text-white' : 'bg-slate-100 border-slate-100 text-slate-700'}` }, p))))),
+                        React.createElement("div", { className: "flex items-center justify-end gap-2 pt-1" },
+                            React.createElement("button", { type: "button", onClick: resetForm, className: "bg-slate-100 border-2 border-slate-100 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-lg cursor-pointer" }, "\uCD08\uAE30\uD654"),
+                            React.createElement("button", { type: "submit", disabled: submitting, className: "bg-[#003d9b] border-2 border-[#003d9b] text-white text-xs font-bold px-5 py-2.5 rounded-lg cursor-pointer disabled:opacity-50" }, editingBldgNo ? '건물 수정 완료' : '건물 등록')))),
+                React.createElement("section", { className: "bg-white border-2 border-[#003d9b] rounded-xl p-5 sm:p-6 shadow-sm" },
+                    React.createElement("div", { className: "flex items-center justify-between mb-4" },
+                        React.createElement("h2", { className: "text-base font-bold text-slate-900 flex items-center gap-2" },
+                            React.createElement("span", { className: "material-symbols-outlined text-[#003d9b] text-[20px]" }, "apartment"),
+                            "2. \uB4F1\uB85D\uB41C \uAC74\uBB3C \uBC0F \uAC1D\uC2E4 \uBAA9\uB85D"),
+                        React.createElement("span", { className: "text-xs font-semibold text-slate-500" },
+                            "\uCD1D ",
+                            buildings.length,
+                            "\uAC74")),
+                    React.createElement("div", { className: "max-h-64 overflow-y-auto space-y-3 pr-1" }, pagedBuildings.length === 0 ? (React.createElement("p", { className: "text-center py-8 text-xs text-slate-500" }, "\uB4F1\uB85D\uB41C \uAC74\uBB3C \uBC0F \uAC1D\uC2E4\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.")) : (pagedBuildings.map((b) => (React.createElement("div", { key: b.BLDG_NO, className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white border border-[#003d9b] rounded-xl" },
+                        React.createElement("div", { className: "min-w-0 space-y-2" },
+                            React.createElement("div", { className: "flex items-center gap-2 flex-wrap" },
+                                b.MAIN_ADDR_YN === 'Y' && (React.createElement("span", { className: "text-[11px] bg-blue-50 text-[#003d9b] px-2 py-0.5 rounded-full font-bold" }, "\uC8FC \uC8FC\uC18C")),
+                                React.createElement("span", { className: "font-mono text-xs text-slate-500" },
+                                    "[",
+                                    b.ZIP_CD,
+                                    "]"),
+                                React.createElement("span", { className: "text-sm font-bold text-slate-900" }, b.ROAD_ADDR),
+                                React.createElement("span", { className: "text-xs text-slate-600" }, b.DETAIL_ADDR)),
+                            React.createElement("div", { className: "flex flex-wrap gap-1.5" }, (b.rooms || []).map((r, rIdx) => (React.createElement("span", { key: rIdx, className: "inline-flex items-center text-[11px] bg-teal-50 text-teal-800 px-2.5 py-1 rounded-full font-semibold" },
+                                r.ROOM_NUM,
+                                " \u00B7 ",
+                                r.PYEONG_STRUCT,
+                                " \u00B7 \uBC29 ",
+                                r.ROOM_CNT || 1,
+                                " / \uD654\uC7A5\uC2E4 ",
+                                r.BATH_CNT || 1))))),
+                        React.createElement("div", { className: "flex items-center gap-1.5 shrink-0" },
+                            React.createElement("button", { type: "button", onClick: () => handleEditBuilding(b), className: "bg-[#003d9b] border-2 border-[#003d9b] text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer" }, "\uC218\uC815"),
+                            React.createElement("button", { type: "button", onClick: () => handleDeleteBuilding(b.BLDG_NO), className: "bg-rose-50 border-2 border-rose-50 text-rose-600 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer" }, "\uC0AD\uC81C"))))))),
+                    React.createElement("div", { className: "flex items-center justify-end gap-1 pt-3" },
+                        React.createElement("span", { className: "text-[11px] text-slate-500 mr-2" }, "\uD398\uC774\uC9C0\uB2F9 \uCD5C\uB300 5\uAC74"),
+                        Array.from({ length: bldgTotalPages }, (_, i) => i + 1).map((p) => (React.createElement("button", { key: p, type: "button", onClick: () => setBldgPage(p), className: `px-2.5 py-1 text-xs font-bold rounded-lg border-2 cursor-pointer ${bldgPage === p ? 'bg-[#003d9b] border-[#003d9b] text-white' : 'bg-slate-100 border-slate-100 text-slate-700'}` }, p)))))),
+            React.createElement("div", { className: "flex items-center justify-end px-6 py-4 border-t border-slate-200 bg-white" },
+                React.createElement("button", { type: "button", onClick: () => onClose?.(), className: "bg-slate-100 border-2 border-slate-100 text-slate-700 text-xs font-bold px-5 py-2.5 rounded-lg cursor-pointer" }, "\uB2EB\uAE30")))));
 }
 
 
@@ -2939,11 +3451,10 @@ function WebClntCom010202Modal({ isOpen, onClose, userNo, currentLogoUrl, onLogo
                 React.createElement("button", { type: "button", disabled: saving, onClick: handleReset, className: "px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold cursor-pointer" }, "\uAE30\uBCF8 \uB85C\uACE0\uB85C \uCD08\uAE30\uD654"),
                 React.createElement("div", { className: "flex items-center gap-2" },
                     React.createElement("button", { type: "button", onClick: onClose, className: "px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer" }, "\uCDE8\uC18C"),
-                    React.createElement("button", { type: "button", disabled: saving, onClick: handleUpload, className: "px-5 py-2 rounded-xl bg-[#003d9b] hover:bg-[#0052cc] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-60" }, saving ? '저장 중...' : '로고 저장'),
-                    toastMsg && (React.createElement("div", { className: "inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800" },
-                        React.createElement("span", { className: "material-symbols-outlined text-emerald-600 text-sm" }, "check_circle"),
-                        React.createElement("span", null, toastMsg))))))));
+                    React.createElement("button", { type: "button", disabled: saving, onClick: handleUpload, className: "px-5 py-2 rounded-xl bg-[#003d9b] hover:bg-[#0052cc] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-60" }, saving ? '저장 중...' : '로고 저장'))))));
 }
+
+
 
 
 
@@ -4025,7 +4536,7 @@ function WebClntReq010100Modal({ isOpen = false, initialTab = 'REGULAR', onClose
                 return;
             const remainingSlots = 10 - photoFiles.length;
             if (remainingSlots <= 0) {
-                alert('현장 사진은 최대 10장까지 등록할 수 있습니다.');
+                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '현장 사진은 최대 10장까지 등록할 수 있습니다.');
                 try {
                     inputEl.value = '';
                 }
@@ -4034,7 +4545,7 @@ function WebClntReq010100Modal({ isOpen = false, initialTab = 'REGULAR', onClose
             }
             const selectedFiles = Array.from(inputEl.files).slice(0, remainingSlots);
             if (inputEl.files.length > remainingSlots) {
-                alert(`현장 사진은 최대 10장까지 등록 가능하여 선택하신 파일 중 ${remainingSlots}장만 추가되었습니다.`);
+                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', `현장 사진은 최대 10장까지 등록 가능하여 선택하신 파일 중 ${remainingSlots}장만 추가되었습니다.`);
             }
             // 각 파일별로 안전하게 경량 썸네일 생성
             const addedItems = [];
@@ -4078,7 +4589,7 @@ function WebClntReq010100Modal({ isOpen = false, initialTab = 'REGULAR', onClose
         const currentTabAddr = tabAddresses[activeTab] || DEFAULT_INITIAL_ADDRESS;
         // 4-1. 시공 주소 필수 검증
         if (!currentTabAddr.addrText || !currentTabAddr.addrText.trim()) {
-            alert(`[${TAB_NAME_MAP[activeTab]}] 시공 현장 주소를 입력해 주세요.`);
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', `[${TAB_NAME_MAP[activeTab]}] 시공 현장 주소를 입력해 주세요.`);
             return;
         }
         // 4-2. 동일 주소 등록 여부 확인 모달 트리거 (사용자 요구사항 2)
@@ -4131,7 +4642,7 @@ function WebClntReq010100Modal({ isOpen = false, initialTab = 'REGULAR', onClose
         // 4-3. 청소 희망 금액 양수 검증
         const cleanPrice = parseInt(String(formData.proposedPrice).replace(/[^0-9]/g, ''), 10) || 0;
         if (cleanPrice <= 0) {
-            alert('희망 발주 금액을 1원 이상의 양수로 입력해 주세요.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '희망 발주 금액을 1원 이상의 양수로 입력해 주세요.');
             return;
         }
         // 4-3. 정기청소 90일 및 요일 선택 유효성 검사
@@ -4145,7 +4656,7 @@ function WebClntReq010100Modal({ isOpen = false, initialTab = 'REGULAR', onClose
             const end = new Date(formData.serviceEndDt);
             const diffDays = Math.round((end - start) / (1000 * 60 * 60 * 24));
             if (diffDays < 89) {
-                alert('정기청소는 최소 3개월(90일) 이상 선택해야 합니다.');
+                window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '정기청소는 최소 3개월(90일) 이상 선택해야 합니다.');
                 return;
             }
         }
@@ -4256,7 +4767,7 @@ function WebClntReq010100Modal({ isOpen = false, initialTab = 'REGULAR', onClose
             }
             catch (err) {
                 console.warn('Failed to save to localStorage', err);
-                alert('로컬 저장소 용량 초과로 사진 일부를 저장할 수 없습니다. 사진 수를 줄여 다시 시도해 주세요.');
+                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '로컬 저장소 용량 초과로 사진 일부를 저장할 수 없습니다. 사진 수를 줄여 다시 시도해 주세요.');
             }
             return;
         }
@@ -4377,12 +4888,12 @@ function WebClntReq010100Modal({ isOpen = false, initialTab = 'REGULAR', onClose
                 });
             }
             else {
-                alert(result.message || '발주 등록 중 오류가 발생했습니다.');
+                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', result.message || '발주 등록 중 오류가 발생했습니다.');
             }
         }
         catch (err) {
             console.error('Request submission failed', err);
-            alert('서버 통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
         }
         finally {
             setIsSubmitting(false);
@@ -5336,9 +5847,9 @@ function WebClntAth010100({ isOpen = false, onClose, onSuccessLogin, onOpenRegis
                     React.createElement("span", null, "\uB85C\uADF8\uC778"),
                     React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "arrow_forward"))))),
             React.createElement("div", { className: "flex items-center justify-center gap-3 font-caption text-caption text-outline mt-5 pt-3 border-t border-slate-100" },
-                React.createElement("button", { className: "hover:text-on-surface transition-colors", "data-action": "CALL_FIND_PWD", onClick: onOpenFindPwd || (() => alert('비밀번호 찾기 페이지 준비 중입니다.')), type: "button" }, "\uBE44\uBC00\uBC88\uD638 \uCC3E\uAE30"),
+                React.createElement("button", { className: "hover:text-on-surface transition-colors", "data-action": "CALL_FIND_PWD", onClick: onOpenFindPwd || (() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '비밀번호 찾기 페이지 준비 중입니다.')), type: "button" }, "\uBE44\uBC00\uBC88\uD638 \uCC3E\uAE30"),
                 React.createElement("span", { className: "text-surface-container-highest" }, "|"),
-                React.createElement("button", { className: "text-primary font-bold hover:underline transition-colors", "data-action": "CALL_SIGNUP", onClick: onOpenRegister || (() => alert('회원가입 페이지 준비 중입니다.')), type: "button" }, "\uD68C\uC6D0\uAC00\uC785")))));
+                React.createElement("button", { className: "text-primary font-bold hover:underline transition-colors", "data-action": "CALL_SIGNUP", onClick: onOpenRegister || (() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '회원가입 페이지 준비 중입니다.')), type: "button" }, "\uD68C\uC6D0\uAC00\uC785")))));
 }
 /**
  * @file SseulDakGo_Web/Client/frontend/WEB-CLNT-ATH-010200/index.jsx
@@ -5694,7 +6205,7 @@ function WebClntAth010200({ isOpen = false, onClose, onSuccessRegister, onOpenLo
     // 이메일 중복 확인
     const handleCheckEmail = async () => {
         if (!email || !email.includes('@')) {
-            alert('올바른 형식의 이메일 주소를 입력해주세요.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '올바른 형식의 이메일 주소를 입력해주세요.');
             return;
         }
         try {
@@ -6729,7 +7240,7 @@ function WebClntAth010200201({ isOpen = false, userInfo = null, onClose, onOpenR
     const handleSaveNewSignature = async () => {
         const canvas = canvasRef.current;
         if (!canvas || !hasNewSignature) {
-            alert('서명을 입력해 주세요.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '서명을 입력해 주세요.');
             return;
         }
         try {
@@ -6748,15 +7259,15 @@ function WebClntAth010200201({ isOpen = false, userInfo = null, onClose, onOpenR
             if (res.ok && result.success && result.data) {
                 setProfile(prev => ({ ...prev, signImgUrl: result.data.signImgUrl }));
                 setShowSignModal(false);
-                alert('자필 전자서명이 성공적으로 갱신되었습니다.');
+                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '자필 전자서명이 성공적으로 갱신되었습니다.');
             }
             else {
-                alert(result.message || '서명 저장에 실패했습니다.');
+                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', result.message || '서명 저장에 실패했습니다.');
             }
         }
         catch (e) {
             console.error(e);
-            alert('서버 통신 중 오류가 발생했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
         }
         finally {
             setIsUpdatingSign(false);
@@ -7050,7 +7561,7 @@ function WebClntOrd010000({ onNavigate, onOpenRequestModal, onLogout, currentUse
         }
         else if (typeof window !== 'undefined') {
             window.location.hash = `#${targetUrl}`;
-            alert(`[WEB-CLNT-ORD-010100 상세 이동]\n발주번호 ${orderNo}의 파트너 청약서 비교 화면으로 이동합니다.`);
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[WEB-CLNT-ORD-010100 상세 이동]\n발주번호 ${orderNo}의 파트너 청약서 비교 화면으로 이동합니다.`);
         }
     };
     // 사용자 인터랙션: [+ 신규 청소 요청 등록하기] 클릭 시 모달 트리거
@@ -7273,7 +7784,7 @@ function WebClntOrd010000({ onNavigate, onOpenRequestModal, onLogout, currentUse
                                                 order.contractMaster.rating,
                                                 ")"))),
                                     React.createElement("div", { className: "flex items-center gap-2" },
-                                        React.createElement("button", { className: "px-3 py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer", onClick: () => alert(`[안심번호 통화] ${order.contractMaster.safePhone}로 연결합니다.`), type: "button" },
+                                        React.createElement("button", { className: "px-3 py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer", onClick: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[안심번호 통화] ${order.contractMaster.safePhone}로 연결합니다.`), type: "button" },
                                             React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "call"),
                                             "\uC548\uC2EC\uBC88\uD638 \uD1B5\uD654")))),
                                 React.createElement("div", { className: "p-space-md grid grid-cols-1 md:grid-cols-2 gap-space-md" },
@@ -7350,7 +7861,7 @@ function WebClntOrd010000({ onNavigate, onOpenRequestModal, onLogout, currentUse
                                                 React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "verified"),
                                                 React.createElement("span", null, "\uD604\uC7A5 \uC2DC\uACF5 \uAC80\uC218 \uBC0F \uC9C1\uBD88 \uC2B9\uC778"),
                                                 React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "arrow_forward")),
-                                            React.createElement("button", { className: "h-[42px] px-4 rounded-lg bg-surface-container text-on-surface font-label-md text-label-md font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer", onClick: () => alert(`[계약서 확인] 발주번호 ${order.orderNo}의 표준 직불 전자계약서를 확인합니다.`), type: "button" },
+                                            React.createElement("button", { className: "h-[42px] px-4 rounded-lg bg-surface-container text-on-surface font-label-md text-label-md font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer", onClick: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[계약서 확인] 발주번호 ${order.orderNo}의 표준 직불 전자계약서를 확인합니다.`), type: "button" },
                                                 React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "description"),
                                                 React.createElement("span", null, "\uACC4\uC57D\uC11C")))),
                                         isCompleted && (React.createElement("div", { className: "flex items-center gap-2" },
@@ -7373,8 +7884,8 @@ function WebClntOrd010000({ onNavigate, onOpenRequestModal, onLogout, currentUse
                                     React.createElement("span", { className: "font-headline-sm text-headline-sm text-primary font-bold" }, "\uC4F8\uACE0\uB2E6\uACE0 3\uB300 \uC548\uC2EC \uC57D\uC18D"),
                                     React.createElement("p", { className: "font-body-sm text-body-sm text-on-surface-variant leading-relaxed" }, "\u2460 100% \uC2E0\uC6D0 \uBC0F \uBC94\uC8C4\uC774\uB825 \uBCF4\uC99D \uB9C8\uC2A4\uD130 \uBC30\uC815 \u00A0|\u00A0 \u2461 \uC2DC\uACF5 \uAC80\uC218 \uD6C4 \uC804\uC561 \uD604\uC7A5 \uC9C1\uBD88 (\uBD88\uD569\uB9AC\uD55C \uC5D0\uC2A4\uD06C\uB85C \uC218\uC218\uB8CC \uC81C\uB85C) \u00A0|\u00A0 \u2462 \uC2DC\uACF5 \uD558\uC790 \uBC1C\uC0DD \uC2DC 3\uAC1C\uC6D4 \uBB34\uC0C1 A/S \uC548\uC2EC \uCF00\uC5B4 \uBCF4\uC99D"))),
                             React.createElement("div", { className: "flex items-center gap-space-sm shrink-0" },
-                                React.createElement("button", { className: "px-4 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container transition-colors shadow-xs border border-slate-200/80 cursor-pointer", onClick: () => alert('쓸고닦고 3대 안심 보증 규정 전문이 확인되었습니다.'), type: "button" }, "\uBCF4\uC99D \uADDC\uC815 \uD655\uC778"),
-                                React.createElement("button", { className: "px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary-container transition-colors shadow-xs cursor-pointer", onClick: () => alert('고객센터 (02-429-5459) 상담 연결이 준비 중입니다.'), type: "button" }, "\uACE0\uAC1D\uC13C\uD130 \uC0C1\uB2F4\uBB38\uC758"))))))),
+                                React.createElement("button", { className: "px-4 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container transition-colors shadow-xs border border-slate-200/80 cursor-pointer", onClick: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '쓸고닦고 3대 안심 보증 규정 전문이 확인되었습니다.'), type: "button" }, "\uBCF4\uC99D \uADDC\uC815 \uD655\uC778"),
+                                React.createElement("button", { className: "px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary-container transition-colors shadow-xs cursor-pointer", onClick: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '고객센터 (02-429-5459) 상담 연결이 준비 중입니다.'), type: "button" }, "\uACE0\uAC1D\uC13C\uD130 \uC0C1\uB2F4\uBB38\uC758"))))))),
         React.createElement("footer", { className: "w-full shrink-0 z-40 bg-surface-container-low text-on-surface-variant py-space-md shadow-[0_-1px_6px_rgba(0,0,0,0.04)] border-t border-slate-200/60" },
             React.createElement("div", { className: "max-w-[1200px] mx-auto px-margin flex flex-col gap-space-lg" },
                 React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-space-md pb-space-md border-b border-slate-200/60" },
@@ -7434,7 +7945,6 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
     const [stagedMeta, setStagedMeta] = useState({ name: '선택된 파일 없음', sizeText: 'JPG, PNG, WEBP (최대 5MB)' });
     const [isDragging, setIsDragging] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [toastMsg, setToastMsg] = useState('');
     useEffect(() => {
         const uNo = userInfo?.USER_NO || userInfo?.userNo || 'S20261100002';
         fetch(`/api/srvc/myp/020101?userNo=${encodeURIComponent(uNo)}`)
@@ -7477,10 +7987,6 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
         })
             .catch(() => { });
     }, [userInfo]);
-    const showToast = (msg) => {
-        setToastMsg(msg);
-        setTimeout(() => setToastMsg(''), 3200);
-    };
     useEffect(() => {
         if (!isOpen)
             return;
@@ -7510,13 +8016,13 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
             return;
         const validTypes = ['image/png', 'image/jpeg', 'image/webp'];
         if (!validTypes.includes(file.type)) {
-            showToast('지원되지 않는 파일 형식입니다. (PNG, JPG, WEBP만 가능)');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '지원되지 않는 파일 형식입니다. (PNG, JPG, WEBP만 가능)');
             return;
         }
         if (file.size > 5 * 1024 * 1024) {
             if (fileInputRef.current)
                 fileInputRef.current.value = '';
-            showToast('파일 크기는 5MB 이하만 업로드 됩니다');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '파일 크기는 5MB 이하만 업로드 됩니다');
             return;
         }
         const objectUrl = URL.createObjectURL(file);
@@ -7526,7 +8032,7 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
             name: file.name,
             sizeText: `(${Math.round(file.size / 1024)} KB)`,
         });
-        showToast(`새 로고 파일 [${file.name}]이(가) 정상적으로 로드되었습니다.`);
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `새 로고 파일 [${file.name}]이(가) 정상적으로 로드되었습니다.`);
     };
     const handleResetDefault = async () => {
         setIsSubmitting(true);
@@ -7540,16 +8046,16 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
                 setPreviewUrl(null);
                 setCurrentLogoUrl(null);
                 setStagedMeta({ name: '공식 파트너 기본 뱃지 (시스템 표준)', sizeText: '(Default Vector)' });
-                showToast('기본 공간다원 인증 파트너 뱃지로 초기화되었습니다.');
+                window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '기본 공간다원 인증 파트너 뱃지로 초기화되었습니다.');
                 if (onSuccess)
                     onSuccess(null);
             }
             else {
-                showToast(data?.message || '초기화 처리 중 오류가 발생했습니다.');
+                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '초기화 처리 중 오류가 발생했습니다.');
             }
         }
         catch {
-            showToast('서버 통신 중 오류가 발생했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
         }
         finally {
             setIsSubmitting(false);
@@ -7557,7 +8063,7 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
     };
     const handleSubmitLogo = async () => {
         if (!selectedFile) {
-            showToast('변경할 대표 로고 이미지 파일을 먼저 선택해주세요.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '변경할 대표 로고 이미지 파일을 먼저 선택해주세요.');
             return;
         }
         setIsSubmitting(true);
@@ -7577,20 +8083,17 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
                     onClose();
             }
             else {
-                showToast(data?.message || '로고 저장 중 오류가 발생했습니다.');
+                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '로고 저장 중 오류가 발생했습니다.');
             }
         }
         catch {
-            showToast('서버 통신 중 오류가 발생했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
         }
         finally {
             setIsSubmitting(false);
         }
     };
     return (React.createElement("div", { className: "fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-slate-950/70 backdrop-blur-md" },
-        toastMsg && (React.createElement("div", { className: "fixed bottom-6 right-6 z-60 bg-white/95 border border-emerald-300 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-2 text-xs font-bold text-slate-800" },
-            React.createElement("span", { className: "material-symbols-outlined text-emerald-600 text-base" }, "check_circle"),
-            React.createElement("span", null, toastMsg))),
         React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-labelledby": "modal-title", className: "relative w-full max-w-xl bg-white rounded-3xl border border-slate-200/90 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden" },
             React.createElement("header", { className: "px-6 sm:px-7 py-5 border-b border-slate-100 bg-white flex items-start justify-between gap-4 shrink-0" },
                 React.createElement("div", { className: "flex-1 min-w-0" },
@@ -7745,11 +8248,6 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
     const [stagedMeta, setStagedMeta] = useState({ name: '선택된 파일 없음', sizeText: 'JPG, PNG, WEBP (최대 5MB)' });
     const [isDragging, setIsDragging] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [toastMsg, setToastMsg] = useState('');
-    const showToast = (msg) => {
-        setToastMsg(msg);
-        setTimeout(() => setToastMsg(''), 3200);
-    };
     useEffect(() => {
         if (!isOpen)
             return;
@@ -7779,13 +8277,13 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
             return;
         const validTypes = ['image/png', 'image/jpeg', 'image/webp'];
         if (!validTypes.includes(file.type)) {
-            showToast('지원되지 않는 파일 형식입니다. (PNG, JPG, WEBP만 가능)');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '지원되지 않는 파일 형식입니다. (PNG, JPG, WEBP만 가능)');
             return;
         }
         if (file.size > 5 * 1024 * 1024) {
             if (fileInputRef.current)
                 fileInputRef.current.value = '';
-            showToast('파일 크기는 5MB 이하만 업로드 됩니다');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '파일 크기는 5MB 이하만 업로드 됩니다');
             return;
         }
         const objectUrl = URL.createObjectURL(file);
@@ -7795,7 +8293,7 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
             name: file.name,
             sizeText: `(${Math.round(file.size / 1024)} KB)`,
         });
-        showToast(`새 로고 파일 [${file.name}]이(가) 정상적으로 로드되었습니다.`);
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `새 로고 파일 [${file.name}]이(가) 정상적으로 로드되었습니다.`);
     };
     const handleResetDefault = async () => {
         setIsSubmitting(true);
@@ -7809,16 +8307,16 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
                 setPreviewUrl(null);
                 setCurrentLogoUrl(null);
                 setStagedMeta({ name: '공식 파트너 기본 뱃지 (시스템 표준)', sizeText: '(Default Vector)' });
-                showToast('기본 공간다원 인증 파트너 뱃지로 초기화되었습니다.');
+                window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '기본 공간다원 인증 파트너 뱃지로 초기화되었습니다.');
                 if (onSuccess)
                     onSuccess(null);
             }
             else {
-                showToast(data?.message || '초기화 처리 중 오류가 발생했습니다.');
+                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '초기화 처리 중 오류가 발생했습니다.');
             }
         }
         catch {
-            showToast('서버 통신 중 오류가 발생했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
         }
         finally {
             setIsSubmitting(false);
@@ -7826,7 +8324,7 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
     };
     const handleSubmitLogo = async () => {
         if (!selectedFile) {
-            showToast('변경할 대표 로고 이미지 파일을 먼저 선택해주세요.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '변경할 대표 로고 이미지 파일을 먼저 선택해주세요.');
             return;
         }
         setIsSubmitting(true);
@@ -7846,20 +8344,17 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
                     onClose();
             }
             else {
-                showToast(data?.message || '로고 저장 중 오류가 발생했습니다.');
+                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '로고 저장 중 오류가 발생했습니다.');
             }
         }
         catch {
-            showToast('서버 통신 중 오류가 발생했습니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
         }
         finally {
             setIsSubmitting(false);
         }
     };
     return (React.createElement("div", { className: "fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-slate-950/70 backdrop-blur-md" },
-        toastMsg && (React.createElement("div", { className: "fixed bottom-6 right-6 z-60 bg-white/95 border border-emerald-300 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-2 text-xs font-bold text-slate-800" },
-            React.createElement("span", { className: "material-symbols-outlined text-emerald-600 text-base" }, "check_circle"),
-            React.createElement("span", null, toastMsg))),
         React.createElement("div", { role: "dialog", "aria-modal": "true", "aria-labelledby": "modal-title", className: "relative w-full max-w-xl bg-white rounded-3xl border border-slate-200/90 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden" },
             React.createElement("header", { className: "px-6 sm:px-7 py-5 border-b border-slate-100 bg-white flex items-start justify-between gap-4 shrink-0" },
                 React.createElement("div", { className: "flex-1 min-w-0" },
@@ -8235,7 +8730,6 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
     const [actPage, setActPage] = useState(1);
     const [activityItems, setActivityItems] = useState([]);
     const [actTotalPages, setActTotalPages] = useState(1);
-    const [toastMsg, setToastMsg] = useState('');
     const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
     const [detailOrderNo, setDetailOrderNo] = useState(null);
     const [qotOrderNo, setQotOrderNo] = useState(null);
@@ -8246,10 +8740,6 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
     const [partnerBizNo, setPartnerBizNo] = useState('');
     const [isBizRestricted, setIsBizRestricted] = useState(false);
     const [showBizNotice, setShowBizNotice] = useState(false);
-    const showToast = (msg) => {
-        setToastMsg(msg);
-        setTimeout(() => setToastMsg(''), 3200);
-    };
     const fetchDashboardData = useCallback(async ({ tabVal, tPage, aPage, cType, dFrom, dTo }) => {
         try {
             const params = new URLSearchParams({
@@ -8377,7 +8867,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
         const fromD = parseYmd(dateFrom);
         const toD = parseYmd(dateTo);
         if (!fromD || !toD) {
-            showToast('조회기간은 YYYY.MM.DD 형식으로 입력해주세요.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '조회기간은 YYYY.MM.DD 형식으로 입력해주세요.');
             return;
         }
         if (fromD > toD) {
@@ -8399,7 +8889,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
             dFrom: dateFrom,
             dTo: dateTo,
         });
-        showToast('활동 내역을 조회했습니다.');
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '활동 내역을 조회했습니다.');
     };
     const handleResetActivity = () => {
         const freshRange = getCurrentMonthRange();
@@ -8417,9 +8907,6 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
         });
     };
     return (React.createElement("main", { className: "w-full pt-[70px] bg-surface flex flex-col flex-1 overflow-y-auto overflow-x-hidden" },
-        toastMsg && (React.createElement("div", { className: "fixed top-24 right-8 z-50 flex items-center gap-2 bg-inverse-surface text-inverse-on-surface px-4 py-2.5 rounded-lg shadow-xl" },
-            React.createElement("span", { className: "material-symbols-outlined text-[20px] text-secondary-fixed" }, "check_circle"),
-            React.createElement("span", { className: "font-body-md text-body-md font-medium" }, toastMsg))),
         detailOrderNo && (React.createElement("div", { className: "fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm", onClick: () => setDetailOrderNo(null) },
             React.createElement("div", { className: "relative w-full max-w-4xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[92vh]", onClick: (e) => e.stopPropagation() },
                 React.createElement(WebSrvcCom010200Body, { orderNo: detailOrderNo, userInfo: userInfo, onClose: () => setDetailOrderNo(null), onApplyQuote: (ordNo) => { setDetailOrderNo(null); setQotOrderNo(ordNo); } })))),
@@ -8539,23 +9026,23 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                                             if (item.isScheduleConflict)
                                                 return;
                                             if (isBizRestricted) {
-                                                showToast('상단 메뉴에서 "내 정보 관리" 선택후 사업자등록 정보 입력하세요!.');
+                                                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '상단 메뉴에서 "내 정보 관리" 선택후 사업자등록 정보 입력하세요!.');
                                                 return;
                                             }
                                             const bizNo = partnerBizNo || userInfo?.BIZ_REG_NO || userInfo?.bizRegNo;
                                             const bizStat = userInfo?.BIZ_STAT_CD || userInfo?.bizStatCd || 'ACTIVE';
                                             if (!bizNo || ['CLOSED', 'SUSPENDED', '폐업', '휴업'].includes(bizStat)) {
-                                                showToast('사업자등록 정보가 미등록되었거나 휴·폐업 상태이므로 청약할 수 없습니다.');
+                                                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '사업자등록 정보가 미등록되었거나 휴·폐업 상태이므로 청약할 수 없습니다.');
                                                 return;
                                             }
                                             setQotOrderNo(item.orderNo);
                                         }, className: `font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition ${item.isScheduleConflict
                                             ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                                             : 'bg-primary hover:bg-primary-container text-on-primary cursor-pointer'}` }, "\uCCAD\uC57D\uD558\uAE30"))),
-                                activeTab === 'waiting-payment' && (React.createElement("button", { type: "button", onClick: () => showToast('[WEB-SRVC-PAY-010000] 시공사 2차 구간 데이터 이용료 결제 화면을 호출합니다.'), className: "bg-secondary hover:opacity-90 text-on-secondary font-title-md text-title-md font-bold px-space-md py-2.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer" },
+                                activeTab === 'waiting-payment' && (React.createElement("button", { type: "button", onClick: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[WEB-SRVC-PAY-010000] 시공사 2차 구간 데이터 이용료 결제 화면을 호출합니다.'), className: "bg-secondary hover:opacity-90 text-on-secondary font-title-md text-title-md font-bold px-space-md py-2.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer" },
                                     React.createElement("span", { className: "material-symbols-outlined text-[18px]" }, "credit_card"),
                                     item.btn)),
-                                activeTab === 'waiting-cleaning' && (React.createElement("button", { type: "button", onClick: () => showToast('[WEB-SRVC-JOB-020100] 현장 시공 사진 첨부 모달을 호출합니다.'), className: "bg-primary hover:bg-primary-container text-on-primary font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer" },
+                                activeTab === 'waiting-cleaning' && (React.createElement("button", { type: "button", onClick: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[WEB-SRVC-JOB-020100] 현장 시공 사진 첨부 모달을 호출합니다.'), className: "bg-primary hover:bg-primary-container text-on-primary font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer" },
                                     React.createElement("span", { className: "material-symbols-outlined text-[20px]" }, "photo_camera"),
                                     "\uCCAD\uC18C \uC0AC\uC9C4 \uB4F1\uB85D")))))))),
                         React.createElement(PaginationBar, { page: tabPage, totalPages: tabTotalPages, onPageChange: (p) => setTabPage(p) })))),
@@ -8609,7 +9096,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                                 React.createElement("div", { className: "flex flex-col md:items-end" },
                                     React.createElement("span", { className: "font-label-sm text-label-sm text-on-surface-variant" }, act.priceLabel),
                                     React.createElement("span", { className: "font-title-md text-title-md font-black text-primary" }, act.price)),
-                                React.createElement("button", { type: "button", onClick: () => showToast('[WEB-SRVC-COM-010200] 내 활동 내역 상세 조회 모달을 호출합니다.'), className: "bg-surface-container-lowest hover:bg-surface-container border border-slate-300 text-on-surface font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition cursor-pointer" }, "\uC0C1\uC138 \uC870\uD68C"))))))),
+                                React.createElement("button", { type: "button", onClick: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[WEB-SRVC-COM-010200] 내 활동 내역 상세 조회 모달을 호출합니다.'), className: "bg-surface-container-lowest hover:bg-surface-container border border-slate-300 text-on-surface font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition cursor-pointer" }, "\uC0C1\uC138 \uC870\uD68C"))))))),
                         React.createElement(PaginationBar, { page: actPage, totalPages: actTotalPages, onPageChange: (p) => setActPage(p) })))),
             React.createElement("section", { className: "bg-secondary-fixed/30 rounded-xl p-space-lg flex flex-col md:flex-row items-stretch md:items-center justify-between gap-space-lg" },
                 React.createElement("div", { className: "flex items-center gap-space-md" },
@@ -8636,7 +9123,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                         React.createElement("span", { className: "font-body-sm text-body-sm text-on-surface-variant" }, "\uAC80\uC218 \uC644\uB8CC \uD6C4 \uACE0\uAC1D \uC989\uC2DC \uC815\uC0B0"))))),
         React.createElement(WebSrvcCom010100, { isOpen: isLogoModalOpen, userInfo: userInfo, onClose: () => setIsLogoModalOpen(false), onSuccess: (newUrl) => {
                 setPartnerLogoUrl(newUrl);
-                showToast(newUrl ? '파트너 대표 로고가 변경되었습니다.' : '기본 파트너 뱃지로 초기화되었습니다.');
+                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', newUrl ? '파트너 대표 로고가 변경되었습니다.' : '기본 파트너 뱃지로 초기화되었습니다.');
             } })));
 }
 const INITIAL_CERTS = [
@@ -8674,7 +9161,6 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
             setCertPage(totalCertPages);
         }
     }, [certPage, totalCertPages]);
-    const [toastMsg, setToastMsg] = useState('');
     useEffect(() => {
         const uNo = userInfo?.USER_NO || userInfo?.userNo || 'S20261100002';
         fetch(`/api/srvc/myp/020101?userNo=${encodeURIComponent(uNo)}`)
@@ -8717,10 +9203,6 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
         })
             .catch(() => { });
     }, [userInfo]);
-    const showToast = (msg) => {
-        setToastMsg(msg);
-        setTimeout(() => setToastMsg(''), 2500);
-    };
     return (React.createElement("main", { className: "w-full pt-[72px] bg-[#f7f9fb] text-slate-800 flex-1 overflow-y-auto overflow-x-hidden" },
         React.createElement("div", { className: "max-w-5xl mx-auto p-4 sm:p-8 flex flex-col gap-6" },
             React.createElement("header", { className: "bg-white rounded-2xl p-6 sm:p-8 border-2 border-blue-500 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5 relative overflow-hidden" },
@@ -8821,7 +9303,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                             React.createElement("button", { type: "button", onClick: () => {
                                     const nm = String(keyword || '').trim();
                                     if (!nm) {
-                                        showToast('자격·수료증 명칭을 입력하거나 검색해 주세요.');
+                                        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '자격·수료증 명칭을 입력하거나 검색해 주세요.');
                                         return;
                                     }
                                     const catVal = docType === 'ALL' ? 'LICENSE' : docType;
@@ -8829,16 +9311,16 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                                         setCerts((prev) => prev.map((x) => (x.id === editingCertId ? { ...x, name: nm, cat: catVal } : x)));
                                         setEditingCertId(null);
                                         setKeyword('');
-                                        showToast('[WEB-SRVC-MYP-020103] 자격·수료증 변경이 목록에 반영되었습니다.');
+                                        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '[WEB-SRVC-MYP-020103] 자격·수료증 변경이 목록에 반영되었습니다.');
                                     }
                                     else {
                                         if (certs.some((x) => x.name === nm && x.cat === catVal)) {
-                                            showToast('이미 목록에 추가된 자격·수료 항목입니다.');
+                                            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '이미 목록에 추가된 자격·수료 항목입니다.');
                                             return;
                                         }
                                         setCerts((prev) => [...prev, { id: Date.now(), certSeq: null, name: nm, org: '', cat: catVal, serviceCat: serviceCat === 'ALL' ? 'APPLIANCE' : serviceCat, catCls: 'bg-blue-50 text-blue-700 border-blue-100', level: '1급', date: '', certNo: '', status: '심사대기', statusCls: 'bg-amber-50 text-amber-700 border-amber-200', dotCls: 'bg-amber-500', icon: 'verified', iconBg: 'bg-blue-50 text-blue-600 border-blue-100' }]);
                                         setKeyword('');
-                                        showToast('자격·수료증 목록에 추가되었습니다. 하단 [내 정보 저장]을 눌러주세요.');
+                                        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '자격·수료증 목록에 추가되었습니다. 하단 [내 정보 저장]을 눌러주세요.');
                                     }
                                 }, className: "w-full bg-[#003d9b] hover:bg-[#002e7a] text-white rounded-lg px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer" },
                                 React.createElement("span", { className: "material-symbols-outlined text-base" }, editingCertId ? 'edit' : 'add'),
@@ -8852,7 +9334,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                             setServiceCat(item.parentComCd);
                         if (item.comNm)
                             setKeyword(item.comNm);
-                        showToast(`[${item.comNm || '직접 입력'}] 항목이 자동 바인딩되었습니다.`);
+                        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[${item.comNm || '직접 입력'}] 항목이 자동 바인딩되었습니다.`);
                     } }),
                 React.createElement("div", { className: "bg-slate-50/80 rounded-xl p-4 border border-slate-200/70" },
                     React.createElement("div", { className: "flex items-center justify-between text-xs mb-3 pb-2.5 border-b border-slate-200/60" },
@@ -8887,13 +9369,13 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                                 React.createElement("span", { className: `w-1 h-1 rounded-full ${c.dotCls}` }),
                                 c.status)),
                         React.createElement("div", { className: "flex items-center gap-2 shrink-0" },
-                            React.createElement("button", { type: "button", onClick: () => showToast(`${c.name} 증빙 사진을 확인합니다.`), className: "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer" },
+                            React.createElement("button", { type: "button", onClick: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `${c.name} 증빙 사진을 확인합니다.`), className: "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer" },
                                 React.createElement("span", { className: "material-symbols-outlined text-sm text-slate-500" }, "image"),
                                 "\uC790\uACA9\uC99D\uC0AC\uC9C4"),
                             React.createElement("button", { type: "button", onClick: () => {
                                     setEditingCert(c);
                                     setIsCertEditModalOpen(true);
-                                    showToast('[WEB-SRVC-MYP-020103] 자격·수료증 변경 모드입니다.');
+                                    window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '[WEB-SRVC-MYP-020103] 자격·수료증 변경 모드입니다.');
                                 }, className: "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-semibold text-blue-700 cursor-pointer" },
                                 React.createElement("span", { className: "material-symbols-outlined text-sm" }, "edit"),
                                 "\uBCC0\uACBD"),
@@ -8910,7 +9392,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                         setEditingCert(null);
                     }, cert: editingCert, onSave: (updatedCert) => {
                         setCerts((prev) => prev.map((x) => (x.id === updatedCert.id ? { ...x, ...updatedCert } : x)));
-                        showToast('[WEB-SRVC-MYP-020103] 자격·수료증 변경 내용이 목록에 반영되었습니다.');
+                        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '[WEB-SRVC-MYP-020103] 자격·수료증 변경 내용이 목록에 반영되었습니다.');
                     }, onOpenSearchModal: () => setIsCertSearchOpen(true) }),
                 React.createElement(WebSrvcMyp020104Modal, { isOpen: isCertDeleteModalOpen, onClose: () => {
                         setIsCertDeleteModalOpen(false);
@@ -8923,7 +9405,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                             setDeletedCertSeqs((prev) => [...prev, targetCert.certSeq]);
                         if (editingCertId === targetCert.id)
                             setEditingCertId(null);
-                        showToast("[WEB-SRVC-MYP-020104] 자격·수료증이 목록에서 제거되었습니다. '내 정보 저장' 시 최종 삭제 반영됩니다.");
+                        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', "[WEB-SRVC-MYP-020104] 자격·수료증이 목록에서 제거되었습니다. '내 정보 저장' 시 최종 삭제 반영됩니다.");
                     } }),
                 React.createElement("div", { className: "flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100" },
                     React.createElement("p", { className: "text-xs text-slate-400 flex items-center gap-1" },
@@ -8932,9 +9414,6 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                     React.createElement("div", { className: "flex items-center gap-2.5 w-full sm:w-auto" },
                         React.createElement("button", { type: "button", onClick: onBack, className: "flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer" }, "\uCDE8\uC18C \uBC0F \uB3CC\uC544\uAC00\uAE30"),
                         React.createElement("div", { className: "relative flex-1 sm:flex-none" },
-                            toastMsg && (React.createElement("div", { className: "absolute bottom-full right-0 mb-2.5 whitespace-nowrap z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 text-xs font-bold border border-slate-700" },
-                                React.createElement("span", { className: "material-symbols-outlined text-emerald-400 text-base" }, "check_circle"),
-                                toastMsg)),
                             React.createElement("button", { type: "button", onClick: async () => {
                                     try {
                                         const res = await fetch('/api/srvc/myp/020100', {
@@ -8951,17 +9430,14 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                                             }),
                                         });
                                         const json = await res.json();
-                                        showToast(json?.message || '사업자 및 자격·수료 정보가 저장되었습니다.');
+                                        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json?.message || '사업자 및 자격·수료 정보가 저장되었습니다.');
                                     }
                                     catch {
-                                        showToast('저장 요청 중 오류가 발생했습니다.');
+                                        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '저장 요청 중 오류가 발생했습니다.');
                                     }
                                 }, className: "w-full px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 cursor-pointer" },
                                 React.createElement("span", { className: "material-symbols-outlined text-base" }, "save"),
                                 "\uB0B4 \uC815\uBCF4 \uC800\uC7A5")))))),
-        toastMsg && (React.createElement("div", { className: "fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 text-xs font-medium" },
-            React.createElement("span", { className: "material-symbols-outlined text-emerald-400 text-base" }, "check_circle"),
-            React.createElement("span", null, toastMsg))),
         React.createElement(WebSrvcMyp020101, { isOpen: isOcrModalOpen, userInfo: userInfo, initialBizData: { bizName, ceoName, bizNo }, onClose: () => setIsOcrModalOpen(false), onApplyData: (data) => {
                 if (data?.bizName)
                     setBizName(data.bizName);
@@ -8969,7 +9445,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                     setCeoName(data.ceoName);
                 if (data?.bizNo)
                     setBizNo(data.bizNo);
-                showToast('OCR 추출 정보가 사업자등록 폼에 반영되었습니다.');
+                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', 'OCR 추출 정보가 사업자등록 폼에 반영되었습니다.');
             } }),
         showEmptyBizModal && (React.createElement("div", { className: "fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" },
             React.createElement("div", { className: "w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 flex flex-col items-center text-center gap-4" },
@@ -9016,11 +9492,11 @@ function WebSrvcMyp020101({ isOpen, onClose, onApplyData, userInfo, initialBizDa
         if (!file)
             return;
         if (!file.name.toLowerCase().endsWith('.pdf')) {
-            alert('PDF 원본 파일만 업로드 가능합니다.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', 'PDF 원본 파일만 업로드 가능합니다.');
             return;
         }
         if (file.size > 10 * 1024 * 1024) {
-            alert('파일 용량은 최대 10MB까지 업로드 가능합니다.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '파일 용량은 최대 10MB까지 업로드 가능합니다.');
             return;
         }
         setFileInfo({
@@ -9174,14 +9650,14 @@ function WebSrvcMyp020101({ isOpen, onClose, onApplyData, userInfo, initialBizDa
                                 });
                                 const json = await res.json();
                                 if (!res.ok || !json?.success) {
-                                    alert(json?.message || '국세청 사업자등록정보 진위확인에 실패했습니다.');
+                                    window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '국세청 사업자등록정보 진위확인에 실패했습니다.');
                                     return;
                                 }
                                 onApplyData?.(ocrData);
                                 onClose?.();
                             }
                             catch {
-                                alert('국세청 진위확인 서버 통신 중 오류가 발생했습니다.');
+                                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '국세청 진위확인 서버 통신 중 오류가 발생했습니다.');
                             }
                         }, className: "w-full sm:w-auto px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 cursor-pointer" },
                         React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "task_alt"),
@@ -9460,7 +9936,7 @@ function HeaderMemberBox({ userInfo, partnerHeaderProfile, onLogout, unreadNotiC
             React.createElement("span", { className: "font-caption text-caption text-outline font-mono", "data-field": "USER_NO" }, subText)),
         React.createElement("div", { className: "rounded-lg border border-blue-400 px-2.5 py-1 flex items-center" },
             React.createElement("span", { className: "font-caption text-caption px-1.5 py-0.2 bg-secondary-fixed text-on-secondary-fixed-variant rounded font-semibold" }, "\uC778\uC99D\uD68C\uC6D0")),
-        React.createElement("button", { className: "font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg border border-blue-400 px-2.5 py-1 transition-colors cursor-pointer", onClick: onLogout || (() => alert('로그아웃되었습니다.')), type: "button" }, "\uB85C\uADF8\uC544\uC6C3")));
+        React.createElement("button", { className: "font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg border border-blue-400 px-2.5 py-1 transition-colors cursor-pointer", onClick: onLogout || (() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '로그아웃되었습니다.')), type: "button" }, "\uB85C\uADF8\uC544\uC6C3")));
 }
 function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUserInfoChange }) {
     const [isClientLogoModalOpen, setIsClientLogoModalOpen] = useState(false);
@@ -9477,7 +9953,6 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
     const [page, setPage] = useState(1);
     const [upcomingPage, setUpcomingPage] = useState(1);
     const [dashboardData, setDashboardData] = useState(null);
-    const [toastMsg, setToastMsg] = useState('');
     const showToast = useCallback((msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(''), 3500); }, []);
     const fetchDashboard = useCallback(async (targetPage = page, targetFrom = dateFrom, targetTo = dateTo, targetStatus = orderStatus, targetMonth = baseMonth, targetUpcomingPage = upcomingPage) => {
         try {
@@ -9511,7 +9986,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
         fetchDashboard(newPage, dateFrom, dateTo, orderStatus);
     };
     return (React.createElement("div", { className: "flex flex-col min-h-screen bg-slate-50 text-slate-900" },
-        React.createElement(WebClntCom010201Header, { profile: profile, onNavigate: onNavigate, onOpenReqModal: onOpenReqModal, onOpenOrderList: () => showToast('내 청소 발주 관리 (WEB-CLNT-ORD-010000)'), onOpenInspection: () => showToast('시공 검수 (WEB-CLNT-JOB-010000)'), onOpenNotification: () => showToast(`알림 센터: 읽지 않은 ${profile.unreadNotiCnt}건`), onLogout: onLogout }),
+        React.createElement(WebClntCom010201Header, { profile: profile, onNavigate: onNavigate, onOpenReqModal: onOpenReqModal, onOpenOrderList: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '내 청소 발주 관리 (WEB-CLNT-ORD-010000)'), onOpenInspection: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '시공 검수 (WEB-CLNT-JOB-010000)'), onOpenNotification: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `알림 센터: 읽지 않은 ${profile.unreadNotiCnt}건`), onLogout: onLogout }),
         React.createElement("main", { className: "flex-1 overflow-y-auto bg-slate-50" },
             React.createElement("div", { className: "w-full max-w-[1440px] mx-auto px-6 py-6 flex flex-col gap-6" },
                 React.createElement("section", { className: "bg-white rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden border-2 border-blue-800" },
@@ -9561,7 +10036,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
                             React.createElement("div", { className: "flex items-center gap-1.5 ml-2 bg-slate-100 px-3 py-1 rounded-lg" },
                                 React.createElement("span", { className: "text-base text-slate-700 font-bold" }, "\uAE30\uC900\uB144\uC6D4 :"),
                                 React.createElement("input", { type: "text", value: baseMonth, onChange: (e) => setBaseMonth(e.target.value), placeholder: "YYYY/MM", "aria-label": "\uAE30\uC900\uB144\uC6D4", className: "w-20 bg-transparent font-mono text-base text-slate-900 font-bold focus:outline-none" })),
-                            React.createElement("button", { type: "button", onClick: () => { fetchDashboard(1, dateFrom, dateTo, orderStatus, baseMonth); showToast(`${baseMonth} 기준 운영 지표를 조회했습니다.`); }, className: "px-4 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-base font-bold cursor-pointer" }, "\uC870\uD68C"))),
+                            React.createElement("button", { type: "button", onClick: () => { fetchDashboard(1, dateFrom, dateTo, orderStatus, baseMonth); window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `${baseMonth} 기준 운영 지표를 조회했습니다.`); }, className: "px-4 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-base font-bold cursor-pointer" }, "\uC870\uD68C"))),
                     React.createElement("div", { className: "border-2 border-blue-800 rounded-2xl p-4" },
                         React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-6" },
                             React.createElement("div", { className: "bg-white rounded-2xl p-5 shadow-sm border-2 border-[#003d9b] flex flex-col justify-between hover:shadow-md transition-shadow" },
@@ -9593,7 +10068,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
                                     React.createElement("div", { className: "flex items-baseline" },
                                         React.createElement("span", { className: "text-[30px] text-amber-800 font-black tabular-nums" }, dashboardData?.summary?.payWaitCnt ?? 0),
                                         React.createElement("span", { className: "text-sm font-semibold text-amber-700 ml-1" }, "\uAC74")),
-                                    React.createElement("button", { type: "button", onClick: () => { setOrderStatus('CNTR_WAIT_FEE'); showToast('결제 대기 목록으로 이동합니다.'); }, className: "text-xs text-amber-900 hover:text-amber-950 flex items-center gap-0.5 mt-2 font-bold cursor-pointer text-left" },
+                                    React.createElement("button", { type: "button", onClick: () => { setOrderStatus('CNTR_WAIT_FEE'); window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '결제 대기 목록으로 이동합니다.'); }, className: "text-xs text-amber-900 hover:text-amber-950 flex items-center gap-0.5 mt-2 font-bold cursor-pointer text-left" },
                                         React.createElement("span", null, "\uBC14\uB85C \uACB0\uC81C\uD558\uAE30"),
                                         React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "arrow_forward")),
                                     React.createElement("span", { className: "text-xs text-slate-500 mt-1" }, "1\uCC28 \uC774\uC6A9\uB8CC \uACB0\uC81C \uB300\uAE30"))),
@@ -9665,7 +10140,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
                             React.createElement("span", { className: "text-sm text-slate-900 truncate" }, up.roadAddr)),
                         React.createElement("div", { className: "flex items-center justify-end gap-2" },
                             React.createElement("span", { className: "bg-rose-600 text-white text-xs font-black px-3 py-1 rounded-full shadow-sm" }, up.dDay),
-                            React.createElement("button", { type: "button", onClick: () => showToast(`발주 상세 조회(${up.orderNo}) 화면을 호출합니다.`), className: "px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold transition-colors cursor-pointer" }, "\uC0C1\uC138\uC870\uD68C"))))))),
+                            React.createElement("button", { type: "button", onClick: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `발주 상세 조회(${up.orderNo}) 화면을 호출합니다.`), className: "px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold transition-colors cursor-pointer" }, "\uC0C1\uC138\uC870\uD68C"))))))),
                     React.createElement("div", { className: "flex items-center justify-between pt-1" },
                         React.createElement("div", { className: "flex items-center gap-2 text-slate-500 text-xs" },
                             React.createElement("span", { className: "material-symbols-outlined text-[16px] text-blue-700" }, "info"),
@@ -9700,7 +10175,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
                                     setDateFrom(newFrom);
                                     setDateTo(newTo);
                                     fetchDashboard(1, newFrom, newTo, orderStatus);
-                                    showToast(`${p.label} 기준 발주 데이터를 조회했습니다.`);
+                                    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `${p.label} 기준 발주 데이터를 조회했습니다.`);
                                 }, className: "px-3 py-1.5 rounded-lg text-lg font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer" }, p.label))),
                             React.createElement("button", { type: "button", onClick: handleApplyFilter, className: "px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-lg font-bold cursor-pointer" }, "\uC870\uD68C"))),
                     React.createElement("div", { className: "flex flex-col gap-3 min-h-[1100px]" }, orders.length === 0 ? (React.createElement("div", { className: "bg-white rounded-2xl p-10 text-center text-sm text-slate-500 border border-slate-100" }, "\uC870\uD68C\uB41C \uCCAD\uC18C \uBC1C\uC8FC \uB0B4\uC5ED\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.")) : (orders.map((ord) => (React.createElement("article", { key: ord.orderNo, className: "bg-white rounded-2xl p-6 shadow-sm border-2 border-blue-800 flex flex-col lg:flex-row lg:items-center justify-between gap-5" },
@@ -9715,7 +10190,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
                                 React.createElement("span", { className: "text-lg text-slate-900 font-black tabular-nums" },
                                     Number(ord.proposedPrice || 0).toLocaleString(),
                                     "\uC6D0"))),
-                        React.createElement("button", { type: "button", onClick: () => showToast(`발주 상세 조회(${ord.orderNo}) 페이지로 이동합니다.`), className: "h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer" },
+                        React.createElement("button", { type: "button", onClick: () => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `발주 상세 조회(${ord.orderNo}) 페이지로 이동합니다.`), className: "h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer" },
                             React.createElement("span", null, "\uBC1C\uC8FC \uC0C1\uC138 \uC870\uD68C"),
                             React.createElement("span", { className: "material-symbols-outlined text-[16px]" }, "chevron_right"))))))),
                     React.createElement("div", { className: "flex items-center justify-end bg-white rounded-xl px-5 py-2 shadow-sm border border-slate-100" },
@@ -9723,8 +10198,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
         React.createElement("footer", { className: "h-[56px] flex-shrink-0 z-50 bg-white border-t border-slate-200 px-6 flex items-center justify-between text-xs text-slate-500" },
             React.createElement("div", { className: "flex items-center gap-3" },
                 React.createElement("img", { alt: "\uC4F8\uACE0\uB2E6\uACE0 \uD478\uD130 \uB85C\uACE0", className: "h-6 w-auto object-contain rounded", src: "/storage/sseuldakgo/logo/Logo_\uC4F8\uACE0\uB531\uACE0.jpg" }),
-                React.createElement("span", { className: "font-medium text-slate-700" }, "\uC6B4\uC601\uC0AC (\uC8FC)\uACF5\uAC04\uB2E4\uC6D0"))),
-        toastMsg && (React.createElement("div", { className: "fixed bottom-16 right-6 z-50 bg-slate-900/90 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg border border-slate-700" }, toastMsg))));
+                React.createElement("span", { className: "font-medium text-slate-700" }, "\uC6B4\uC601\uC0AC (\uC8FC)\uACF5\uAC04\uB2E4\uC6D0")))));
 }
 function WebSrvcMyp020200({ userInfo }) {
     const serviceUserNo = userInfo?.USER_NO || '';
@@ -9735,7 +10209,6 @@ function WebSrvcMyp020200({ userInfo }) {
     const [expandedStaffNo, setExpandedStaffNo] = useState(null);
     const [staffSpecs, setStaffSpecs] = useState([]);
     const [staffCerts, setStaffCerts] = useState([]);
-    const [toastMsg, setToastMsg] = useState('');
     const [searchKw, setSearchKw] = useState('');
     const [roleFilter, setRoleFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
@@ -9754,52 +10227,10 @@ function WebSrvcMyp020200({ userInfo }) {
     const [specCd, setSpecCd] = useState('정기청소');
     const [certForm, setCertForm] = useState({ DOC_TYPE_CD: 'LICENSE', CUSTOM_CERT_NM: '', ISSUER_NM: '', ISSUED_YM: '' });
     const SPECIALTY_OPTIONS = ['정기청소', '입주/이사', '단기임대 숙소', '계절가전청소'];
-    const showToast = (msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(''), 3000); };
-    const loadAll = useCallback(async () => {
-        if (!serviceUserNo)
-            return;
-        try {
-            const res = await fetch(`/api/srvc/myp/020200?serviceUserNo=${encodeURIComponent(serviceUserNo)}`);
-            const json = await res.json();
-            if (res.ok && json?.success) {
-                setStaffList(json.data?.staffList || []);
-                setTeamList(json.data?.teamList || []);
-                if (json.data?.kpi)
-                    setKpi(json.data.kpi);
-            }
-        }
-        catch (e) {
-            console.error(e);
-        }
-    }, [serviceUserNo]);
-    const loadStaffDetail = useCallback(async (staffNo) => {
-        if (!staffNo)
-            return;
-        try {
-            const res = await fetch(`/api/srvc/myp/020200/staff-detail?staffNo=${encodeURIComponent(staffNo)}`);
-            const json = await res.json();
-            if (res.ok && json?.success) {
-                setStaffSpecs(json.data?.specialties || []);
-                setStaffCerts(json.data?.certs || []);
-            }
-        }
-        catch (e) {
-            console.error(e);
-        }
-    }, []);
-    useEffect(() => { loadAll(); }, [loadAll]);
-    useEffect(() => { if (expandedStaffNo)
-        loadStaffDetail(expandedStaffNo); }, [expandedStaffNo, loadStaffDetail]);
-    const toggleFormSpec = (sp) => {
-        setStaffForm((prev) => ({
-            ...prev,
-            specialties: prev.specialties.includes(sp) ? prev.specialties.filter((x) => x !== sp) : [...prev.specialties, sp],
-        }));
-    };
     const handleCreateStaff = async (e) => {
         e.preventDefault();
         if (!staffForm.STAFF_NM || !staffForm.PHONE_NO) {
-            showToast('직원명과 연락처를 입력하세요.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '직원명과 연락처를 입력하세요.');
             return;
         }
         const res = await fetch('/api/srvc/myp/020200/staff', {
@@ -9809,17 +10240,17 @@ function WebSrvcMyp020200({ userInfo }) {
         });
         const json = await res.json();
         if (res.ok && json?.success) {
-            showToast(`신규 직원 [${staffForm.STAFF_NM} / ${json.data?.STAFF_NO}]님이 등록되었습니다.`);
+            window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', `신규 직원 [${staffForm.STAFF_NM} / ${json.data?.STAFF_NO}]님이 등록되었습니다.`);
             setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', specialties: ['입주청소'], certs: [] });
             loadAll();
         }
         else
-            showToast(json?.message || '직원 등록 실패');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '직원 등록 실패');
     };
     const handleDeleteStaff = async (staffNo) => {
         const res = await fetch(`/api/srvc/myp/020200/staff/${encodeURIComponent(staffNo)}`, { method: 'DELETE' });
         if (res.ok) {
-            showToast('직원이 논리 삭제(DEL_YN=Y) 되었습니다.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '직원이 논리 삭제(DEL_YN=Y) 되었습니다.');
             if (expandedStaffNo === staffNo)
                 setExpandedStaffNo(null);
             loadAll();
@@ -9835,24 +10266,24 @@ function WebSrvcMyp020200({ userInfo }) {
         });
         const json = await res.json();
         if (res.ok && json?.success) {
-            showToast('전문 분야가 추가되었습니다.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '전문 분야가 추가되었습니다.');
             loadStaffDetail(expandedStaffNo);
             loadAll();
         }
         else
-            showToast(json?.message || '이미 등록된 전문분야입니다.');
+            window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json?.message || '이미 등록된 전문분야입니다.');
     };
     const handleDeleteSpec = async (specSeq) => {
         const res = await fetch(`/api/srvc/myp/020200/specialty/${specSeq}`, { method: 'DELETE' });
         if (res.ok) {
-            showToast('전문분야가 삭제(DEL_YN=Y) 되었습니다.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '전문분야가 삭제(DEL_YN=Y) 되었습니다.');
             loadStaffDetail(expandedStaffNo);
             loadAll();
         }
     };
     const handleAddCert = async () => {
         if (!expandedStaffNo || !certForm.CUSTOM_CERT_NM) {
-            showToast('자격증/수료증/경력명을 입력하세요.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '자격증/수료증/경력명을 입력하세요.');
             return;
         }
         const res = await fetch('/api/srvc/myp/020200/cert', {
@@ -9862,18 +10293,18 @@ function WebSrvcMyp020200({ userInfo }) {
         });
         const json = await res.json();
         if (res.ok && json?.success) {
-            showToast('자격·수료·경력이 등록되었습니다.');
+            window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '자격·수료·경력이 등록되었습니다.');
             setCertForm({ DOC_TYPE_CD: 'LICENSE', CUSTOM_CERT_NM: '', ISSUER_NM: '', ISSUED_YM: '' });
             loadStaffDetail(expandedStaffNo);
             loadAll();
         }
         else
-            showToast(json?.message || '중복된 내역입니다.');
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '중복된 내역입니다.');
     };
     const handleDeleteCert = async (certSeq) => {
         const res = await fetch(`/api/srvc/myp/020200/cert/${certSeq}`, { method: 'DELETE' });
         if (res.ok) {
-            showToast('자격·수료·경력이 삭제(DEL_YN=Y) 되었습니다.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '자격·수료·경력이 삭제(DEL_YN=Y) 되었습니다.');
             loadStaffDetail(expandedStaffNo);
             loadAll();
         }
@@ -9887,7 +10318,7 @@ function WebSrvcMyp020200({ userInfo }) {
     const handleCreateTeam = async (e) => {
         e.preventDefault();
         if (!teamForm.TEAM_NM) {
-            showToast('팀명을 입력하세요.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '팀명을 입력하세요.');
             return;
         }
         const isEdit = Boolean(editingTeamNo);
@@ -9907,12 +10338,12 @@ function WebSrvcMyp020200({ userInfo }) {
             loadAll();
         }
         else
-            showToast(json?.message || (isEdit ? '팀 수정 실패' : '팀 등록 실패'));
+            window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || (isEdit ? '팀 수정 실패' : '팀 등록 실패'));
     };
     const handleDeleteTeam = async (teamNo) => {
         const res = await fetch(`/api/srvc/myp/020200/team/${encodeURIComponent(teamNo)}`, { method: 'DELETE' });
         if (res.ok) {
-            showToast('팀이 삭제(DEL_YN=Y) 되었습니다.');
+            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '팀이 삭제(DEL_YN=Y) 되었습니다.');
             loadAll();
         }
     };
@@ -9926,9 +10357,6 @@ function WebSrvcMyp020200({ userInfo }) {
         return true;
     });
     return (React.createElement("main", { className: "flex-1 min-h-0 overflow-y-auto w-full max-w-[1440px] mx-auto px-8 py-8 pt-[96px] flex flex-col gap-8" },
-        toastMsg && (React.createElement("div", { className: "fixed top-20 right-8 z-[100] flex items-center gap-3 bg-white px-5 py-3.5 rounded-xl shadow-xl border border-slate-200 border-l-4 border-l-primary" },
-            React.createElement("span", { className: "material-symbols-outlined text-primary text-[22px]" }, "check_circle"),
-            React.createElement("span", { className: "text-sm font-semibold text-slate-900" }, toastMsg))),
         React.createElement("div", { className: "flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-slate-200" },
             React.createElement("div", { className: "flex flex-col gap-1.5" },
                 React.createElement("div", { className: "flex items-center gap-2" },
@@ -10042,7 +10470,7 @@ function WebSrvcMyp020200({ userInfo }) {
                             React.createElement("button", { type: "button", onClick: () => setIsStaffCertSearchOpen(true), className: "px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-semibold cursor-pointer" }, "\uC790\uACA9\uC99D \uC870\uD68C"),
                             React.createElement("button", { type: "button", onClick: () => {
                                     if (!stdCertKw.trim()) {
-                                        showToast('자격·수료명을 입력하세요.');
+                                        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '자격·수료명을 입력하세요.');
                                         return;
                                     }
                                     setStaffForm((prev) => ({
@@ -10059,7 +10487,7 @@ function WebSrvcMyp020200({ userInfo }) {
                                     setStdCertType(item.attrVal1);
                                 if (item.comNm)
                                     setStdCertKw(item.comNm);
-                                showToast(`[${item.comNm || '직접 입력'}] 항목이 자동 바인딩되었습니다.`);
+                                window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[${item.comNm || '직접 입력'}] 항목이 자동 바인딩되었습니다.`);
                             } }),
                         staffForm.certs.length > 0 && (React.createElement("div", { className: "flex flex-wrap gap-2 pt-1" }, staffForm.certs.map((c, idx) => (React.createElement("span", { key: idx, className: "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700" },
                             "[",
@@ -10184,7 +10612,7 @@ function WebSrvcMyp020200({ userInfo }) {
                                                 DOC_TYPE_CD: item.attrVal1 || prev.DOC_TYPE_CD,
                                                 CUSTOM_CERT_NM: item.comNm || prev.CUSTOM_CERT_NM,
                                             }));
-                                            showToast(`[${item.comNm || '선택'}] 항목이 조립되었습니다.`);
+                                            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[${item.comNm || '선택'}] 항목이 조립되었습니다.`);
                                         } }),
                                     React.createElement(WebSrvcMyp020202Modal, { isOpen: !!deleteTargetCert, certItem: deleteTargetCert, userNo: serviceUserNo, onCancel: () => {
                                             setDeleteTargetCert(null);
@@ -10193,7 +10621,7 @@ function WebSrvcMyp020200({ userInfo }) {
                                         }, onDeleted: () => {
                                             setDeleteTargetCert(null);
                                             loadAll();
-                                            showToast('선택한 자격증/수료증이 삭제 처리되었습니다.');
+                                            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '선택한 자격증/수료증이 삭제 처리되었습니다.');
                                         } })))))))))),
                 (() => {
                     const totalStaffPages = Math.max(1, Math.ceil(filteredStaff.length / 10));
@@ -10443,11 +10871,15 @@ function WebClntCom010000({ onNavigate }) {
     };
     // 이용자 내 정보 관리 모달 (WEB-CLNT-MYP-010101)
     if (activeNavPath === 'WEB-CLNT-MYP-010100') {
-        return (React.createElement(WebClntMyp010101Modal, { isOpen: true, onClose: () => setActiveNavPath('home'), userInfo: userInfo, onOpenWithdraw: () => setActiveNavPath('WEB-CLNT-MYP-010200') }));
+        return (React.createElement(React.Fragment, null,
+            React.createElement(WebClntMyp010101Modal, { isOpen: true, onClose: () => setActiveNavPath('home'), userInfo: userInfo, onOpenWithdraw: () => setActiveNavPath('WEB-CLNT-MYP-010200') }),
+            React.createElement(WebClntCom010300Modal, { isOpen: commonMsgModal.isOpen, msgCd: commonMsgModal.msgCd, msgTypeCd: commonMsgModal.msgTypeCd, msgText: commonMsgModal.msgText, onClose: () => setCommonMsgModal((prev) => ({ ...prev, isOpen: false })) })));
     }
     // 이용자 건물 및 객실 관리 모달 (WEB-CLNT-MYP-010102)
     if (activeNavPath === 'WEB-CLNT-MYP-010102') {
-        return (React.createElement(WebClntMyp010102Modal, { isOpen: true, onClose: () => setActiveNavPath('home'), userNo: userInfo?.USER_NO || 'C20261100001' }));
+        return (React.createElement(React.Fragment, null,
+            React.createElement(WebClntMyp010102Modal, { isOpen: true, onClose: () => setActiveNavPath('home'), userNo: userInfo?.USER_NO || 'C20261100001' }),
+            React.createElement(WebClntCom010300Modal, { isOpen: commonMsgModal.isOpen, msgCd: commonMsgModal.msgCd, msgTypeCd: commonMsgModal.msgTypeCd, msgText: commonMsgModal.msgText, onClose: () => setCommonMsgModal((prev) => ({ ...prev, isOpen: false })) })));
     }
     // 시공사 내정보 및 서비스 지역 관리 (WEB-SRVC-MYP-010100) 화면 전환
     if (activeNavPath === 'WEB-SRVC-MYP-010100') {
@@ -11121,7 +11553,7 @@ function WebClntPay010100({ isOpen = false, orderData = null, applyData = null, 
                                             setSelectedCats(selectedCats.filter((c) => c !== catKey));
                                         }
                                         else {
-                                            alert('최소 1개 이상의 청소 유형이 선택되어야 합니다.');
+                                            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '최소 1개 이상의 청소 유형이 선택되어야 합니다.');
                                         }
                                     }
                                     else {
@@ -11758,7 +12190,7 @@ function WebClntJob010100({ contractNo: propContractNo, currentUser = { USER_NO:
     // 5. 최종 시공 완료 승인 요청 (action: 'CONFIRM_COMPLETE')
     const handleApproveInspection = async () => {
         if (!isAgreedInspect) {
-            alert('현장 시공 상태 확인 및 최종 승인 체크박스에 동의해 주세요.');
+            window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '현장 시공 상태 확인 및 최종 승인 체크박스에 동의해 주세요.');
             return;
         }
         const confirmMsg = `[현장 검수 최종 승인]\n` +
@@ -11785,7 +12217,7 @@ function WebClntJob010100({ contractNo: propContractNo, currentUser = { USER_NO:
                 setIsSuccessModalOpen(true);
             }
             else {
-                alert(resData.message || '승인 처리 중 오류가 발생했습니다.');
+                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', resData.message || '승인 처리 중 오류가 발생했습니다.');
             }
         }
         catch (err) {

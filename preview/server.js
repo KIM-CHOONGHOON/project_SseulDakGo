@@ -18,6 +18,7 @@ import {
   handleDeleteAdmnSys020000,
 } from '../SseulDakGo_Web/Admin/backend/api_WEB_ADMN_SYS_020000/route.js';
 import { processWebClntCom010300Get } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010300/route.js';
+import { processWebClntCom010400Post } from '../SseulDakGo_Web/Client/backend/api_WEB_CLNT_COM_010400/route.js';
 import {
   processWebClntMyp010102Get,
   processWebClntMyp010102Post,
@@ -681,6 +682,16 @@ app.get('/api/clnt/com/010300', async (req, res) => {
   } catch (error) {
     console.error('❌ API Error (GET /api/clnt/com/010300):', error);
     return res.status(500).json({ success: false, message: '공통 메시지 조회 중 오류가 발생했습니다.' });
+  }
+});
+
+app.post('/api/clnt/com/010400', async (req, res) => {
+  try {
+    const { status, body } = await processWebClntCom010400Post(req.body || {});
+    return res.status(status).json(body);
+  } catch (error) {
+    console.error('❌ API Error (POST /api/clnt/com/010400):', error);
+    return res.status(500).json({ success: false, msgCd: 'MSG_ERR_COM_00002', msgTypeCd: 'ERR', message: '본인인증 처리 중 오류가 발생했습니다.' });
   }
 });
 

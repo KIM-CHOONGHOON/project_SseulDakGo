@@ -29,11 +29,11 @@ export default function WebSrvcMyp020101({ isOpen, onClose, onApplyData, userInf
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-      alert('PDF 원본 파일만 업로드 가능합니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', 'PDF 원본 파일만 업로드 가능합니다.');
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      alert('파일 용량은 최대 10MB까지 업로드 가능합니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '파일 용량은 최대 10MB까지 업로드 가능합니다.');
       return;
     }
     setFileInfo({
@@ -269,7 +269,7 @@ export default function WebSrvcMyp020101({ isOpen, onClose, onApplyData, userInf
               type="button"
               onClick={async () => {
                 if (ocrData.industryCode && ocrData.industryCode.trim().length !== 6) {
-                  alert('주업종 코드는 입력 시 6자리를 반드시 입력해야 합니다.');
+                  window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '주업종 코드는 입력 시 6자리를 반드시 입력해야 합니다.');
                   return;
                 }
                 try {
@@ -280,13 +280,13 @@ export default function WebSrvcMyp020101({ isOpen, onClose, onApplyData, userInf
                   });
                   const json = await res.json();
                   if (!res.ok || !json?.success) {
-                    alert(json?.message || '국세청 사업자등록정보 진위확인에 실패했습니다.');
+                    window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '국세청 사업자등록정보 진위확인에 실패했습니다.');
                     return;
                   }
                   onApplyData?.(ocrData);
                   onClose?.();
                 } catch {
-                  alert('국세청 진위확인 서버 통신 중 오류가 발생했습니다.');
+                  window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '국세청 진위확인 서버 통신 중 오류가 발생했습니다.');
                 }
               }}
               className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"

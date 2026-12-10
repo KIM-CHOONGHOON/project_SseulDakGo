@@ -15,12 +15,6 @@ export default function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess 
   const [stagedMeta, setStagedMeta] = useState({ name: '선택된 파일 없음', sizeText: 'JPG, PNG, WEBP (최대 5MB)' });
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [toastMsg, setToastMsg] = useState('');
-
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3200);
-  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -49,12 +43,12 @@ export default function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess 
     if (!file) return;
     const validTypes = ['image/png', 'image/jpeg', 'image/webp'];
     if (!validTypes.includes(file.type)) {
-      showToast('지원되지 않는 파일 형식입니다. (PNG, JPG, WEBP만 가능)');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '지원되지 않는 파일 형식입니다. (PNG, JPG, WEBP만 가능)');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       if (fileInputRef.current) fileInputRef.current.value = '';
-      showToast('파일 크기는 5MB 이하만 업로드 됩니다');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '파일 크기는 5MB 이하만 업로드 됩니다');
       return;
     }
     const objectUrl = URL.createObjectURL(file);
@@ -64,7 +58,7 @@ export default function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess 
       name: file.name,
       sizeText: `(${Math.round(file.size / 1024)} KB)`,
     });
-    showToast(`새 로고 파일 [${file.name}]이(가) 정상적으로 로드되었습니다.`);
+    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `새 로고 파일 [${file.name}]이(가) 정상적으로 로드되었습니다.`);
   };
 
   const handleResetDefault = async () => {
@@ -79,13 +73,13 @@ export default function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess 
         setPreviewUrl(null);
         setCurrentLogoUrl(null);
         setStagedMeta({ name: '공식 파트너 기본 뱃지 (시스템 표준)', sizeText: '(Default Vector)' });
-        showToast('기본 공간다원 인증 파트너 뱃지로 초기화되었습니다.');
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '기본 공간다원 인증 파트너 뱃지로 초기화되었습니다.');
         if (onSuccess) onSuccess(null);
       } else {
-        showToast(data?.message || '초기화 처리 중 오류가 발생했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '초기화 처리 중 오류가 발생했습니다.');
       }
     } catch {
-      showToast('서버 통신 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
     } finally {
       setIsSubmitting(false);
     }
@@ -93,7 +87,7 @@ export default function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess 
 
   const handleSubmitLogo = async () => {
     if (!selectedFile) {
-      showToast('변경할 대표 로고 이미지 파일을 먼저 선택해주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '변경할 대표 로고 이미지 파일을 먼저 선택해주세요.');
       return;
     }
     setIsSubmitting(true);
@@ -111,10 +105,10 @@ export default function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess 
         if (onSuccess) onSuccess(data.data?.logoImgUrl || previewUrl);
         if (onClose) onClose();
       } else {
-        showToast(data?.message || '로고 저장 중 오류가 발생했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '로고 저장 중 오류가 발생했습니다.');
       }
     } catch {
-      showToast('서버 통신 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
     } finally {
       setIsSubmitting(false);
     }
@@ -122,12 +116,6 @@ export default function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-slate-950/70 backdrop-blur-md">
-      {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-60 bg-white/95 border border-emerald-300 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-2 text-xs font-bold text-slate-800">
-          <span className="material-symbols-outlined text-emerald-600 text-base">check_circle</span>
-          <span>{toastMsg}</span>
-        </div>
-      )}
 
       <div
         role="dialog"

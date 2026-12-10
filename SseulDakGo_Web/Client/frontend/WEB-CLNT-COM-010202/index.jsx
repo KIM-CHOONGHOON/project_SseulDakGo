@@ -242,12 +242,6 @@ export default function WebClntCom010202Modal({ isOpen, onClose, userNo, current
             >
               {saving ? '저장 중...' : '로고 저장'}
             </button>
-            {toastMsg && (
-              <div className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">
-                <span className="material-symbols-outlined text-emerald-600 text-sm">check_circle</span>
-                <span>{toastMsg}</span>
-              </div>
-            )}
           </div>
         </footer>
       </div>

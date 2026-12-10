@@ -82,8 +82,6 @@ export default function WebSrvcCom010000({ userInfo }) {
   const [actPage, setActPage] = useState(1);
   const [activityItems, setActivityItems] = useState([]);
   const [actTotalPages, setActTotalPages] = useState(1);
-
-  const [toastMsg, setToastMsg] = useState('');
   const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
   const [partnerLogoUrl, setPartnerLogoUrl] = useState(userInfo?.PROFILE_IMG_URL || null);
   const [partnerCerts, setPartnerCerts] = useState([]);
@@ -91,11 +89,6 @@ export default function WebSrvcCom010000({ userInfo }) {
   const [partnerCompNm, setPartnerCompNm] = useState('');
   const [isBizRestricted, setIsBizRestricted] = useState(false);
   const [showBizNotice, setShowBizNotice] = useState(false);
-
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3200);
-  };
 
   const fetchDashboardData = useCallback(
     async ({ tabVal, tPage, aPage, cType, dFrom, dTo }) => {
@@ -174,17 +167,17 @@ export default function WebSrvcCom010000({ userInfo }) {
     const fromD = parseYmd(dateFrom);
     const toD = parseYmd(dateTo);
     if (!fromD || !toD) {
-      showToast('조회기간은 YYYY.MM.DD 형식으로 입력해주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '조회기간은 YYYY.MM.DD 형식으로 입력해주세요.');
       return;
     }
     if (fromD > toD) {
-      showToast('조회 시작일은 종료일보다 클 수 없습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '조회 시작일은 종료일보다 클 수 없습니다.');
       return;
     }
     const maxToD = new Date(fromD);
     maxToD.setFullYear(maxToD.getFullYear() + 1);
     if (toD > maxToD) {
-      showToast('조회기간은 최대 1년까지만 입력 가능합니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '조회기간은 최대 1년까지만 입력 가능합니다.');
       return;
     }
     setActPage(1);
@@ -196,7 +189,7 @@ export default function WebSrvcCom010000({ userInfo }) {
       dFrom: dateFrom,
       dTo: dateTo,
     });
-    showToast('활동 내역을 조회했습니다.');
+    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '활동 내역을 조회했습니다.');
   };
 
   const handleResetActivity = () => {
@@ -217,12 +210,6 @@ export default function WebSrvcCom010000({ userInfo }) {
 
   return (
     <main className="w-full pt-[70px] bg-surface flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
-      {toastMsg && (
-        <div className="fixed top-24 right-8 z-50 flex items-center gap-2 bg-inverse-surface text-inverse-on-surface px-4 py-2.5 rounded-lg shadow-xl">
-          <span className="material-symbols-outlined text-[20px] text-secondary-fixed">check_circle</span>
-          <span className="font-body-md text-body-md font-medium">{toastMsg}</span>
-        </div>
-      )}
 
       {showBizNotice && (
         <div
@@ -425,7 +412,7 @@ export default function WebSrvcCom010000({ userInfo }) {
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => showToast(`[WEB-SRVC-QOT-010000] 발주(${item.orderNo}) 상세조회 모달을 호출합니다.`)}
+                            onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[WEB-SRVC-QOT-010000] 발주(${item.orderNo}) 상세조회 모달을 호출합니다.`)}
                             className="bg-surface-container-lowest hover:bg-surface-container border border-slate-300 text-on-surface font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition cursor-pointer"
                           >
                             상세조회
@@ -434,16 +421,16 @@ export default function WebSrvcCom010000({ userInfo }) {
                             type="button"
                             onClick={() => {
                               if (isBizRestricted) {
-                                showToast('상단 메뉴에서 "내 정보 관리" 선택후 사업자등록 정보 입력하세요!.');
+                                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '상단 메뉴에서 "내 정보 관리" 선택후 사업자등록 정보 입력하세요!.');
                                 return;
                               }
                               const bizNo = userInfo?.BIZ_REG_NO || userInfo?.bizRegNo;
                               const bizStat = userInfo?.BIZ_STAT_CD || userInfo?.bizStatCd || 'ACTIVE';
                               if (!bizNo || ['CLOSED', 'SUSPENDED', '폐업', '휴업'].includes(bizStat)) {
-                                showToast('사업자등록 정보가 미등록되었거나 휴·폐업 상태이므로 청약할 수 없습니다.');
+                                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '사업자등록 정보가 미등록되었거나 휴·폐업 상태이므로 청약할 수 없습니다.');
                                 return;
                               }
-                              showToast('[WEB-SRVC-QOT-010100] 확정가 청소용역 단독 청약 신청 모달을 호출합니다.');
+                              window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[WEB-SRVC-QOT-010100] 확정가 청소용역 단독 청약 신청 모달을 호출합니다.');
                             }}
                             className="bg-primary hover:bg-primary-container text-on-primary font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition cursor-pointer"
                           >
@@ -454,7 +441,7 @@ export default function WebSrvcCom010000({ userInfo }) {
                       {activeTab === 'waiting-payment' && (
                         <button
                           type="button"
-                          onClick={() => showToast('[WEB-SRVC-PAY-010000] 시공사 2차 구간 데이터 이용료 결제 화면을 호출합니다.')}
+                          onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[WEB-SRVC-PAY-010000] 시공사 2차 구간 데이터 이용료 결제 화면을 호출합니다.')}
                           className="bg-secondary hover:opacity-90 text-on-secondary font-title-md text-title-md font-bold px-space-md py-2.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-[18px]">credit_card</span>
@@ -464,7 +451,7 @@ export default function WebSrvcCom010000({ userInfo }) {
                       {activeTab === 'waiting-cleaning' && (
                         <button
                           type="button"
-                          onClick={() => showToast('[WEB-SRVC-JOB-020100] 현장 시공 사진 첨부 모달을 호출합니다.')}
+                          onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[WEB-SRVC-JOB-020100] 현장 시공 사진 첨부 모달을 호출합니다.')}
                           className="bg-primary hover:bg-primary-container text-on-primary font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-[20px]">photo_camera</span>
@@ -591,7 +578,7 @@ export default function WebSrvcCom010000({ userInfo }) {
                       </div>
                       <button
                         type="button"
-                        onClick={() => showToast('[WEB-SRVC-COM-010200] 내 활동 내역 상세 조회 모달을 호출합니다.')}
+                        onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[WEB-SRVC-COM-010200] 내 활동 내역 상세 조회 모달을 호출합니다.')}
                         className="bg-surface-container-lowest hover:bg-surface-container border border-slate-300 text-on-surface font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition cursor-pointer"
                       >
                         상세 조회
@@ -601,7 +588,7 @@ export default function WebSrvcCom010000({ userInfo }) {
                         disabled={!act.hasReview}
                         onClick={() => {
                           if (!act.hasReview) return;
-                          showToast('[WEB-SRVC-COM-010300] 이용후기 답글쓰기 모달을 호출합니다.');
+                          window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[WEB-SRVC-COM-010300] 이용후기 답글쓰기 모달을 호출합니다.');
                         }}
                         className={`font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg border transition ${
                           act.hasReview
@@ -660,7 +647,7 @@ export default function WebSrvcCom010000({ userInfo }) {
         onClose={() => setIsLogoModalOpen(false)}
         onSuccess={(newUrl) => {
           setPartnerLogoUrl(newUrl);
-          showToast(newUrl ? '파트너 대표 로고가 변경되었습니다.' : '기본 파트너 뱃지로 초기화되었습니다.');
+          window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', newUrl ? '파트너 대표 로고가 변경되었습니다.' : '기본 파트너 뱃지로 초기화되었습니다.');
         }}
       />
     </main>

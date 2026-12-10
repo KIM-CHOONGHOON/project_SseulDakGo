@@ -35,7 +35,7 @@ export default function WebSrvcJob020200Modal({
 
   const handleSubmit = async () => {
     if (!isAllChecked) {
-      alert('모든 필수 시공 완료 체크리스트를 확인해 주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '모든 필수 시공 완료 체크리스트를 확인해 주세요.');
       return;
     }
 
@@ -54,15 +54,15 @@ export default function WebSrvcJob020200Modal({
       });
       const data = await res.json();
       if (data.success) {
-        alert(data.message || '시공 완료 등록이 정상 처리되었습니다.');
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', data.message || '시공 완료 등록이 정상 처리되었습니다.');
         if (onSuccess) onSuccess(data.data);
         onClose();
       } else {
-        alert(data.message || '완료 등록에 실패했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data.message || '완료 등록에 실패했습니다.');
       }
     } catch (err) {
       console.error(err);
-      alert('서버 통신 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
     } finally {
       setIsSubmitting(false);
     }

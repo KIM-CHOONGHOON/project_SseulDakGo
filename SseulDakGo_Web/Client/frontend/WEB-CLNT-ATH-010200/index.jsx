@@ -382,7 +382,7 @@ export default function WebClntAth010200({
   // 이메일 중복 확인
   const handleCheckEmail = async () => {
     if (!email || !email.includes('@')) {
-      alert('올바른 형식의 이메일 주소를 입력해주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '올바른 형식의 이메일 주소를 입력해주세요.');
       return;
     }
     try {

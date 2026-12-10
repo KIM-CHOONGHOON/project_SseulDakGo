@@ -43,13 +43,7 @@ export default function WebAdmnSys020000({ userInfo }) {
     MOD_ID: '-',
     MOD_DT_FMT: '-',
   });
-  const [toastMsg, setToastMsg] = useState('');
   const textAreaRef = useRef(null);
-
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3000);
-  };
 
   const fetchList = useCallback(async () => {
     setLoading(true);
@@ -128,7 +122,7 @@ export default function WebAdmnSys020000({ userInfo }) {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!form.MSG_CD.trim() || !form.MSG_TEXT.trim()) {
-      showToast('메시지 코드와 출력 메시지 본문은 필수입니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '메시지 코드와 출력 메시지 본문은 필수입니다.');
       return;
     }
     try {
@@ -139,14 +133,14 @@ export default function WebAdmnSys020000({ userInfo }) {
       });
       const data = await res.json();
       if (data?.success) {
-        showToast(data.message || '저장되었습니다.');
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', data.message || '저장되었습니다.');
         fetchList();
         if (isNewMode) setIsNewMode(false);
       } else {
-        showToast(data?.message || '저장에 실패했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '저장에 실패했습니다.');
       }
     } catch {
-      showToast('서버 통신 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
     }
   };
 
@@ -158,14 +152,14 @@ export default function WebAdmnSys020000({ userInfo }) {
       });
       const data = await res.json();
       if (data?.success) {
-        showToast('삭제되었습니다.');
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '삭제되었습니다.');
         handleResetToNew();
         fetchList();
       } else {
-        showToast(data?.message || '삭제에 실패했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '삭제에 실패했습니다.');
       }
     } catch {
-      showToast('삭제 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '삭제 중 오류가 발생했습니다.');
     }
   };
 
@@ -173,11 +167,6 @@ export default function WebAdmnSys020000({ userInfo }) {
 
   return (
     <div className="flex flex-col gap-6 w-full">
-      {toastMsg && (
-        <div className="fixed top-24 right-8 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl">
-          {toastMsg}
-        </div>
-      )}
 
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

@@ -142,7 +142,7 @@ export default function WebClntAth010200201({
   const handleSaveNewSignature = async () => {
     const canvas = canvasRef.current;
     if (!canvas || !hasNewSignature) {
-      alert('서명을 입력해 주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '서명을 입력해 주세요.');
       return;
     }
 
@@ -162,13 +162,13 @@ export default function WebClntAth010200201({
       if (res.ok && result.success && result.data) {
         setProfile(prev => ({ ...prev, signImgUrl: result.data.signImgUrl }));
         setShowSignModal(false);
-        alert('자필 전자서명이 성공적으로 갱신되었습니다.');
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '자필 전자서명이 성공적으로 갱신되었습니다.');
       } else {
-        alert(result.message || '서명 저장에 실패했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', result.message || '서명 저장에 실패했습니다.');
       }
     } catch (e) {
       console.error(e);
-      alert('서버 통신 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
     } finally {
       setIsUpdatingSign(false);
     }

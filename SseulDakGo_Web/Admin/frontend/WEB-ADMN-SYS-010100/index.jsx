@@ -21,11 +21,6 @@ export default function WebAdmnSys010100() {
   const [cascadeConfirm, setCascadeConfirm] = useState(null); // { targetType, grpId, codeId, childCount, message }
   const [toast, setToast] = useState('');
 
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3000);
-  };
-
   const fetchCodes = useCallback(async (overrideGrpId) => {
     setLoading(true);
     try {
@@ -48,7 +43,7 @@ export default function WebAdmnSys010100() {
         }
       }
     } catch {
-      showToast('공통 코드 조회 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '공통 코드 조회 중 오류가 발생했습니다.');
     } finally {
       setLoading(false);
     }
@@ -69,13 +64,13 @@ export default function WebAdmnSys010100() {
     });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast(json.message || '저장되었습니다.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json.message || '저장되었습니다.');
       const nextGrp = groupModal.form.GRP_CD?.toUpperCase();
       setGroupModal(null);
       if (isCreate && nextGrp) setSelectedGrpId(nextGrp);
       fetchCodes(isCreate && nextGrp ? nextGrp : selectedGrpId);
     } else {
-      showToast(json?.message || '저장에 실패했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '저장에 실패했습니다.');
     }
   };
 
@@ -90,11 +85,11 @@ export default function WebAdmnSys010100() {
     });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast(json.message || '저장되었습니다.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json.message || '저장되었습니다.');
       setDetailModal(null);
       fetchCodes();
     } else {
-      showToast(json?.message || '저장에 실패했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '저장에 실패했습니다.');
     }
   };
 
@@ -116,7 +111,7 @@ export default function WebAdmnSys010100() {
       return;
     }
     if (res.ok && json?.success) {
-      showToast(json.message || '삭제되었습니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', json.message || '삭제되었습니다.');
       setCascadeConfirm(null);
       if (targetType === 'GROUP' && grpId === selectedGrpId) {
         setSelectedGrpId('');
@@ -125,7 +120,7 @@ export default function WebAdmnSys010100() {
         fetchCodes();
       }
     } else {
-      showToast(json?.message || '삭제에 실패했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '삭제에 실패했습니다.');
     }
   };
 

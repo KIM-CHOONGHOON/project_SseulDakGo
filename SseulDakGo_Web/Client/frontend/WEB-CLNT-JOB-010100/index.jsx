@@ -98,7 +98,7 @@ export default function WebClntJob010100({
   // 5. 최종 시공 완료 승인 요청 (action: 'CONFIRM_COMPLETE')
   const handleApproveInspection = async () => {
     if (!isAgreedInspect) {
-      alert('현장 시공 상태 확인 및 최종 승인 체크박스에 동의해 주세요.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '현장 시공 상태 확인 및 최종 승인 체크박스에 동의해 주세요.');
       return;
     }
 
@@ -128,7 +128,7 @@ export default function WebClntJob010100({
         setIsCompleted(true);
         setIsSuccessModalOpen(true);
       } else {
-        alert(resData.message || '승인 처리 중 오류가 발생했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', resData.message || '승인 처리 중 오류가 발생했습니다.');
       }
     } catch (err) {
       console.warn('[CONFIRM_COMPLETE_FALLBACK]', err);
@@ -744,7 +744,7 @@ export default function WebClntJob010100({
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         className="h-[44px] rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                        onClick={() => alert(`[현장 A/S 재요청 접수]\n파트너(${contract.partner?.companyNm})에게 보완 작업 요청 알림이 전송됩니다.`)}
+                        onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[현장 A/S 재요청 접수]\n파트너(${contract.partner?.companyNm})에게 보완 작업 요청 알림이 전송됩니다.`)}
                         type="button"
                       >
                         <span className="material-symbols-outlined text-[16px] text-error">build</span>
@@ -752,7 +752,7 @@ export default function WebClntJob010100({
                       </button>
                       <button
                         className="h-[44px] rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                        onClick={() => alert('[고객센터 접수]\n고객센터(02-429-5459)로 연결합니다.')}
+                        onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[고객센터 접수]\n고객센터(02-429-5459)로 연결합니다.')}
                         type="button"
                       >
                         <span className="material-symbols-outlined text-[16px] text-primary">support_agent</span>

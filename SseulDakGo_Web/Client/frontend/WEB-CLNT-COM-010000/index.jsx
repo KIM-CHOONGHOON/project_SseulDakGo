@@ -13,6 +13,8 @@ import WebSrvcMyp020201Modal from '../../../Service/frontend/WEB-SRVC-MYP-020201
 import WebSrvcMyp020202Modal from '../../../Service/frontend/WEB-SRVC-MYP-020202/index.jsx';
 import WebAdmnSys020000 from '../../../Admin/frontend/WEB-ADMN-SYS-020000/index.jsx';
 import WebClntCom010300Modal from '../WEB-CLNT-COM-010300/index.jsx';
+import WebClntCom010400Modal from '../WEB-CLNT-COM-010400/index.jsx';
+import WebClntMyp010102Modal from '../WEB-CLNT-MYP-010102/index.jsx';
 
 /**
  * ============================================================================
@@ -1207,13 +1209,13 @@ export default function WebClntReq010100Modal({
 
       const remainingSlots = 10 - photoFiles.length;
       if (remainingSlots <= 0) {
-        alert('현장 사진은 최대 10장까지 등록할 수 있습니다.');
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '현장 사진은 최대 10장까지 등록할 수 있습니다.');
         try { inputEl.value = ''; } catch { }
         return;
       }
       const selectedFiles = Array.from(inputEl.files).slice(0, remainingSlots);
       if (inputEl.files.length > remainingSlots) {
-        alert(`현장 사진은 최대 10장까지 등록 가능하여 선택하신 파일 중 ${remainingSlots}장만 추가되었습니다.`);
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', `현장 사진은 최대 10장까지 등록 가능하여 선택하신 파일 중 ${remainingSlots}장만 추가되었습니다.`);
       }
 
       // 각 파일별로 안전하게 경량 썸네일 생성
@@ -1260,7 +1262,7 @@ export default function WebClntReq010100Modal({
 
     // 4-1. 시공 주소 필수 검증
     if (!currentTabAddr.addrText || !currentTabAddr.addrText.trim()) {
-      alert(`[${TAB_NAME_MAP[activeTab]}] 시공 현장 주소를 입력해 주세요.`);
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', `[${TAB_NAME_MAP[activeTab]}] 시공 현장 주소를 입력해 주세요.`);
       return;
     }
 
@@ -1316,7 +1318,7 @@ export default function WebClntReq010100Modal({
     // 4-3. 청소 희망 금액 양수 검증
     const cleanPrice = parseInt(String(formData.proposedPrice).replace(/[^0-9]/g, ''), 10) || 0;
     if (cleanPrice <= 0) {
-      alert('희망 발주 금액을 1원 이상의 양수로 입력해 주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '희망 발주 금액을 1원 이상의 양수로 입력해 주세요.');
       return;
     }
 
@@ -1333,7 +1335,7 @@ export default function WebClntReq010100Modal({
       const end = new Date(formData.serviceEndDt);
       const diffDays = Math.round((end - start) / (1000 * 60 * 60 * 24));
       if (diffDays < 89) {
-        alert('정기청소는 최소 3개월(90일) 이상 선택해야 합니다.');
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '정기청소는 최소 3개월(90일) 이상 선택해야 합니다.');
         return;
       }
     }
@@ -1451,7 +1453,7 @@ export default function WebClntReq010100Modal({
         });
       } catch (err) {
         console.warn('Failed to save to localStorage', err);
-        alert('로컬 저장소 용량 초과로 사진 일부를 저장할 수 없습니다. 사진 수를 줄여 다시 시도해 주세요.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '로컬 저장소 용량 초과로 사진 일부를 저장할 수 없습니다. 사진 수를 줄여 다시 시도해 주세요.');
       }
       return;
     }
@@ -1584,11 +1586,11 @@ export default function WebClntReq010100Modal({
           orderData: result.data || result,
         });
       } else {
-        alert(result.message || '발주 등록 중 오류가 발생했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', result.message || '발주 등록 중 오류가 발생했습니다.');
       }
     } catch (err) {
       console.error('Request submission failed', err);
-      alert('서버 통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       setIsSubmitting(false);
     }
@@ -3500,7 +3502,7 @@ export function WebClntAth010100({
           <button
             className="hover:text-on-surface transition-colors"
             data-action="CALL_FIND_PWD"
-            onClick={onOpenFindPwd || (() => alert('비밀번호 찾기 페이지 준비 중입니다.'))}
+            onClick={onOpenFindPwd || (() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '비밀번호 찾기 페이지 준비 중입니다.'))}
             type="button"
           >
             비밀번호 찾기
@@ -3509,7 +3511,7 @@ export function WebClntAth010100({
           <button
             className="text-primary font-bold hover:underline transition-colors"
             data-action="CALL_SIGNUP"
-            onClick={onOpenRegister || (() => alert('회원가입 페이지 준비 중입니다.'))}
+            onClick={onOpenRegister || (() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '회원가입 페이지 준비 중입니다.'))}
             type="button"
           >
             회원가입
@@ -3902,7 +3904,7 @@ export function WebClntAth010200({
   // 이메일 중복 확인
   const handleCheckEmail = async () => {
     if (!email || !email.includes('@')) {
-      alert('올바른 형식의 이메일 주소를 입력해주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '올바른 형식의 이메일 주소를 입력해주세요.');
       return;
     }
     try {
@@ -5718,7 +5720,7 @@ export function WebClntAth010200201({
   const handleSaveNewSignature = async () => {
     const canvas = canvasRef.current;
     if (!canvas || !hasNewSignature) {
-      alert('서명을 입력해 주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '서명을 입력해 주세요.');
       return;
     }
 
@@ -5738,13 +5740,13 @@ export function WebClntAth010200201({
       if (res.ok && result.success && result.data) {
         setProfile(prev => ({ ...prev, signImgUrl: result.data.signImgUrl }));
         setShowSignModal(false);
-        alert('자필 전자서명이 성공적으로 갱신되었습니다.');
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '자필 전자서명이 성공적으로 갱신되었습니다.');
       } else {
-        alert(result.message || '서명 저장에 실패했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', result.message || '서명 저장에 실패했습니다.');
       }
     } catch (e) {
       console.error(e);
-      alert('서버 통신 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
     } finally {
       setIsUpdatingSign(false);
     }
@@ -6269,7 +6271,7 @@ export function WebClntOrd010000({
       onNavigate(targetUrl);
     } else if (typeof window !== 'undefined') {
       window.location.hash = `#${targetUrl}`;
-      alert(`[WEB-CLNT-ORD-010100 상세 이동]\n발주번호 ${orderNo}의 파트너 청약서 비교 화면으로 이동합니다.`);
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[WEB-CLNT-ORD-010100 상세 이동]\n발주번호 ${orderNo}의 파트너 청약서 비교 화면으로 이동합니다.`);
     }
   };
 
@@ -6767,7 +6769,7 @@ export function WebClntOrd010000({
                             <div className="flex items-center gap-2">
                               <button
                                 className="px-3 py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer"
-                                onClick={() => alert(`[안심번호 통화] ${order.contractMaster.safePhone}로 연결합니다.`)}
+                                onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[안심번호 통화] ${order.contractMaster.safePhone}로 연결합니다.`)}
                                 type="button"
                               >
                                 <span className="material-symbols-outlined text-[16px]">call</span>
@@ -6944,7 +6946,7 @@ export function WebClntOrd010000({
                                 </button>
                                 <button
                                   className="h-[42px] px-4 rounded-lg bg-surface-container text-on-surface font-label-md text-label-md font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer"
-                                  onClick={() => alert(`[계약서 확인] 발주번호 ${order.orderNo}의 표준 직불 전자계약서를 확인합니다.`)}
+                                  onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[계약서 확인] 발주번호 ${order.orderNo}의 표준 직불 전자계약서를 확인합니다.`)}
                                   type="button"
                                 >
                                   <span className="material-symbols-outlined text-[18px]">description</span>
@@ -7006,14 +7008,14 @@ export function WebClntOrd010000({
                 <div className="flex items-center gap-space-sm shrink-0">
                   <button
                     className="px-4 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container transition-colors shadow-xs border border-slate-200/80 cursor-pointer"
-                    onClick={() => alert('쓸고닦고 3대 안심 보증 규정 전문이 확인되었습니다.')}
+                    onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '쓸고닦고 3대 안심 보증 규정 전문이 확인되었습니다.')}
                     type="button"
                   >
                     보증 규정 확인
                   </button>
                   <button
                     className="px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary-container transition-colors shadow-xs cursor-pointer"
-                    onClick={() => alert('고객센터 (02-429-5459) 상담 연결이 준비 중입니다.')}
+                    onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '고객센터 (02-429-5459) 상담 연결이 준비 중입니다.')}
                     type="button"
                   >
                     고객센터 상담문의
@@ -7127,7 +7129,6 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
   const [stagedMeta, setStagedMeta] = useState({ name: '선택된 파일 없음', sizeText: 'JPG, PNG, WEBP (최대 5MB)' });
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [toastMsg, setToastMsg] = useState('');
 
   useEffect(() => {
     const uNo = userInfo?.USER_NO || userInfo?.userNo || 'S20261100002';
@@ -7171,11 +7172,6 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
       .catch(() => { });
   }, [userInfo]);
 
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3200);
-  };
-
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
@@ -7203,12 +7199,12 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
     if (!file) return;
     const validTypes = ['image/png', 'image/jpeg', 'image/webp'];
     if (!validTypes.includes(file.type)) {
-      showToast('지원되지 않는 파일 형식입니다. (PNG, JPG, WEBP만 가능)');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '지원되지 않는 파일 형식입니다. (PNG, JPG, WEBP만 가능)');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       if (fileInputRef.current) fileInputRef.current.value = '';
-      showToast('파일 크기는 5MB 이하만 업로드 됩니다');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '파일 크기는 5MB 이하만 업로드 됩니다');
       return;
     }
     const objectUrl = URL.createObjectURL(file);
@@ -7218,7 +7214,7 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
       name: file.name,
       sizeText: `(${Math.round(file.size / 1024)} KB)`,
     });
-    showToast(`새 로고 파일 [${file.name}]이(가) 정상적으로 로드되었습니다.`);
+    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `새 로고 파일 [${file.name}]이(가) 정상적으로 로드되었습니다.`);
   };
 
   const handleResetDefault = async () => {
@@ -7233,13 +7229,13 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
         setPreviewUrl(null);
         setCurrentLogoUrl(null);
         setStagedMeta({ name: '공식 파트너 기본 뱃지 (시스템 표준)', sizeText: '(Default Vector)' });
-        showToast('기본 공간다원 인증 파트너 뱃지로 초기화되었습니다.');
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '기본 공간다원 인증 파트너 뱃지로 초기화되었습니다.');
         if (onSuccess) onSuccess(null);
       } else {
-        showToast(data?.message || '초기화 처리 중 오류가 발생했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '초기화 처리 중 오류가 발생했습니다.');
       }
     } catch {
-      showToast('서버 통신 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
     } finally {
       setIsSubmitting(false);
     }
@@ -7247,7 +7243,7 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
 
   const handleSubmitLogo = async () => {
     if (!selectedFile) {
-      showToast('변경할 대표 로고 이미지 파일을 먼저 선택해주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '변경할 대표 로고 이미지 파일을 먼저 선택해주세요.');
       return;
     }
     setIsSubmitting(true);
@@ -7265,10 +7261,10 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
         if (onSuccess) onSuccess(data.data?.logoImgUrl || previewUrl);
         if (onClose) onClose();
       } else {
-        showToast(data?.message || '로고 저장 중 오류가 발생했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '로고 저장 중 오류가 발생했습니다.');
       }
     } catch {
-      showToast('서버 통신 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
     } finally {
       setIsSubmitting(false);
     }
@@ -7276,12 +7272,6 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-slate-950/70 backdrop-blur-md">
-      {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-60 bg-white/95 border border-emerald-300 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-2 text-xs font-bold text-slate-800">
-          <span className="material-symbols-outlined text-emerald-600 text-base">check_circle</span>
-          <span>{toastMsg}</span>
-        </div>
-      )}
 
       <div
         role="dialog"
@@ -7593,12 +7583,6 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
   const [stagedMeta, setStagedMeta] = useState({ name: '선택된 파일 없음', sizeText: 'JPG, PNG, WEBP (최대 5MB)' });
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [toastMsg, setToastMsg] = useState('');
-
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3200);
-  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -7627,12 +7611,12 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
     if (!file) return;
     const validTypes = ['image/png', 'image/jpeg', 'image/webp'];
     if (!validTypes.includes(file.type)) {
-      showToast('지원되지 않는 파일 형식입니다. (PNG, JPG, WEBP만 가능)');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '지원되지 않는 파일 형식입니다. (PNG, JPG, WEBP만 가능)');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       if (fileInputRef.current) fileInputRef.current.value = '';
-      showToast('파일 크기는 5MB 이하만 업로드 됩니다');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '파일 크기는 5MB 이하만 업로드 됩니다');
       return;
     }
     const objectUrl = URL.createObjectURL(file);
@@ -7642,7 +7626,7 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
       name: file.name,
       sizeText: `(${Math.round(file.size / 1024)} KB)`,
     });
-    showToast(`새 로고 파일 [${file.name}]이(가) 정상적으로 로드되었습니다.`);
+    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `새 로고 파일 [${file.name}]이(가) 정상적으로 로드되었습니다.`);
   };
 
   const handleResetDefault = async () => {
@@ -7657,13 +7641,13 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
         setPreviewUrl(null);
         setCurrentLogoUrl(null);
         setStagedMeta({ name: '공식 파트너 기본 뱃지 (시스템 표준)', sizeText: '(Default Vector)' });
-        showToast('기본 공간다원 인증 파트너 뱃지로 초기화되었습니다.');
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '기본 공간다원 인증 파트너 뱃지로 초기화되었습니다.');
         if (onSuccess) onSuccess(null);
       } else {
-        showToast(data?.message || '초기화 처리 중 오류가 발생했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '초기화 처리 중 오류가 발생했습니다.');
       }
     } catch {
-      showToast('서버 통신 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
     } finally {
       setIsSubmitting(false);
     }
@@ -7671,7 +7655,7 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
 
   const handleSubmitLogo = async () => {
     if (!selectedFile) {
-      showToast('변경할 대표 로고 이미지 파일을 먼저 선택해주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '변경할 대표 로고 이미지 파일을 먼저 선택해주세요.');
       return;
     }
     setIsSubmitting(true);
@@ -7689,10 +7673,10 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
         if (onSuccess) onSuccess(data.data?.logoImgUrl || previewUrl);
         if (onClose) onClose();
       } else {
-        showToast(data?.message || '로고 저장 중 오류가 발생했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data?.message || '로고 저장 중 오류가 발생했습니다.');
       }
     } catch {
-      showToast('서버 통신 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
     } finally {
       setIsSubmitting(false);
     }
@@ -7700,12 +7684,6 @@ function WebSrvcCom010100({ isOpen, userInfo, onClose, onSuccess }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-slate-950/70 backdrop-blur-md">
-      {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-60 bg-white/95 border border-emerald-300 shadow-xl rounded-2xl px-4 py-3 flex items-center gap-2 text-xs font-bold text-slate-800">
-          <span className="material-symbols-outlined text-emerald-600 text-base">check_circle</span>
-          <span>{toastMsg}</span>
-        </div>
-      )}
 
       <div
         role="dialog"
@@ -8306,8 +8284,6 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
   const [actPage, setActPage] = useState(1);
   const [activityItems, setActivityItems] = useState([]);
   const [actTotalPages, setActTotalPages] = useState(1);
-
-  const [toastMsg, setToastMsg] = useState('');
   const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
   const [detailOrderNo, setDetailOrderNo] = useState(null);
   const [qotOrderNo, setQotOrderNo] = useState(null);
@@ -8318,11 +8294,6 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
   const [partnerBizNo, setPartnerBizNo] = useState('');
   const [isBizRestricted, setIsBizRestricted] = useState(false);
   const [showBizNotice, setShowBizNotice] = useState(false);
-
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3200);
-  };
 
   const fetchDashboardData = useCallback(
     async ({ tabVal, tPage, aPage, cType, dFrom, dTo }) => {
@@ -8448,7 +8419,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
     const fromD = parseYmd(dateFrom);
     const toD = parseYmd(dateTo);
     if (!fromD || !toD) {
-      showToast('조회기간은 YYYY.MM.DD 형식으로 입력해주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '조회기간은 YYYY.MM.DD 형식으로 입력해주세요.');
       return;
     }
     if (fromD > toD) {
@@ -8470,7 +8441,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
       dFrom: dateFrom,
       dTo: dateTo,
     });
-    showToast('활동 내역을 조회했습니다.');
+    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '활동 내역을 조회했습니다.');
   };
 
   const handleResetActivity = () => {
@@ -8491,12 +8462,6 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
 
   return (
     <main className="w-full pt-[70px] bg-surface flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
-      {toastMsg && (
-        <div className="fixed top-24 right-8 z-50 flex items-center gap-2 bg-inverse-surface text-inverse-on-surface px-4 py-2.5 rounded-lg shadow-xl">
-          <span className="material-symbols-outlined text-[20px] text-secondary-fixed">check_circle</span>
-          <span className="font-body-md text-body-md font-medium">{toastMsg}</span>
-        </div>
-      )}
 
       {detailOrderNo && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm" onClick={() => setDetailOrderNo(null)}>
@@ -8738,13 +8703,13 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                             onClick={() => {
                               if (item.isScheduleConflict) return;
                               if (isBizRestricted) {
-                                showToast('상단 메뉴에서 "내 정보 관리" 선택후 사업자등록 정보 입력하세요!.');
+                                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '상단 메뉴에서 "내 정보 관리" 선택후 사업자등록 정보 입력하세요!.');
                                 return;
                               }
                               const bizNo = partnerBizNo || userInfo?.BIZ_REG_NO || userInfo?.bizRegNo;
                               const bizStat = userInfo?.BIZ_STAT_CD || userInfo?.bizStatCd || 'ACTIVE';
                               if (!bizNo || ['CLOSED', 'SUSPENDED', '폐업', '휴업'].includes(bizStat)) {
-                                showToast('사업자등록 정보가 미등록되었거나 휴·폐업 상태이므로 청약할 수 없습니다.');
+                                window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '사업자등록 정보가 미등록되었거나 휴·폐업 상태이므로 청약할 수 없습니다.');
                                 return;
                               }
                               setQotOrderNo(item.orderNo);
@@ -8762,7 +8727,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                       {activeTab === 'waiting-payment' && (
                         <button
                           type="button"
-                          onClick={() => showToast('[WEB-SRVC-PAY-010000] 시공사 2차 구간 데이터 이용료 결제 화면을 호출합니다.')}
+                          onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[WEB-SRVC-PAY-010000] 시공사 2차 구간 데이터 이용료 결제 화면을 호출합니다.')}
                           className="bg-secondary hover:opacity-90 text-on-secondary font-title-md text-title-md font-bold px-space-md py-2.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-[18px]">credit_card</span>
@@ -8772,7 +8737,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                       {activeTab === 'waiting-cleaning' && (
                         <button
                           type="button"
-                          onClick={() => showToast('[WEB-SRVC-JOB-020100] 현장 시공 사진 첨부 모달을 호출합니다.')}
+                          onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[WEB-SRVC-JOB-020100] 현장 시공 사진 첨부 모달을 호출합니다.')}
                           className="bg-primary hover:bg-primary-container text-on-primary font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-[20px]">photo_camera</span>
@@ -8901,7 +8866,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                       </div>
                       <button
                         type="button"
-                        onClick={() => showToast('[WEB-SRVC-COM-010200] 내 활동 내역 상세 조회 모달을 호출합니다.')}
+                        onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '[WEB-SRVC-COM-010200] 내 활동 내역 상세 조회 모달을 호출합니다.')}
                         className="bg-surface-container-lowest hover:bg-surface-container border border-slate-300 text-on-surface font-title-md text-title-md font-bold px-space-lg py-2.5 rounded-lg shadow-sm transition cursor-pointer"
                       >
                         상세 조회
@@ -8956,7 +8921,7 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
         onClose={() => setIsLogoModalOpen(false)}
         onSuccess={(newUrl) => {
           setPartnerLogoUrl(newUrl);
-          showToast(newUrl ? '파트너 대표 로고가 변경되었습니다.' : '기본 파트너 뱃지로 초기화되었습니다.');
+          window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', newUrl ? '파트너 대표 로고가 변경되었습니다.' : '기본 파트너 뱃지로 초기화되었습니다.');
         }}
       />
     </main>
@@ -9002,7 +8967,6 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
       setCertPage(totalCertPages);
     }
   }, [certPage, totalCertPages]);
-  const [toastMsg, setToastMsg] = useState('');
 
   useEffect(() => {
     const uNo = userInfo?.USER_NO || userInfo?.userNo || 'S20261100002';
@@ -9045,11 +9009,6 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
       })
       .catch(() => { });
   }, [userInfo]);
-
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 2500);
-  };
 
   return (
     <main className="w-full pt-[72px] bg-[#f7f9fb] text-slate-800 flex-1 overflow-y-auto overflow-x-hidden">
@@ -9211,18 +9170,18 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                     type="button"
                     onClick={() => {
                       const nm = String(keyword || '').trim();
-                      if (!nm) { showToast('자격·수료증 명칭을 입력하거나 검색해 주세요.'); return; }
+                      if (!nm) { window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '자격·수료증 명칭을 입력하거나 검색해 주세요.'); return; }
                       const catVal = docType === 'ALL' ? 'LICENSE' : docType;
                       if (editingCertId) {
                         setCerts((prev) => prev.map((x) => (x.id === editingCertId ? { ...x, name: nm, cat: catVal } : x)));
                         setEditingCertId(null);
                         setKeyword('');
-                        showToast('[WEB-SRVC-MYP-020103] 자격·수료증 변경이 목록에 반영되었습니다.');
+                        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '[WEB-SRVC-MYP-020103] 자격·수료증 변경이 목록에 반영되었습니다.');
                       } else {
-                        if (certs.some((x) => x.name === nm && x.cat === catVal)) { showToast('이미 목록에 추가된 자격·수료 항목입니다.'); return; }
+                        if (certs.some((x) => x.name === nm && x.cat === catVal)) { window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '이미 목록에 추가된 자격·수료 항목입니다.'); return; }
                         setCerts((prev) => [...prev, { id: Date.now(), certSeq: null, name: nm, org: '', cat: catVal, serviceCat: serviceCat === 'ALL' ? 'APPLIANCE' : serviceCat, catCls: 'bg-blue-50 text-blue-700 border-blue-100', level: '1급', date: '', certNo: '', status: '심사대기', statusCls: 'bg-amber-50 text-amber-700 border-amber-200', dotCls: 'bg-amber-500', icon: 'verified', iconBg: 'bg-blue-50 text-blue-600 border-blue-100' }]);
                         setKeyword('');
-                        showToast('자격·수료증 목록에 추가되었습니다. 하단 [내 정보 저장]을 눌러주세요.');
+                        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '자격·수료증 목록에 추가되었습니다. 하단 [내 정보 저장]을 눌러주세요.');
                       }
                     }}
                     className="w-full bg-[#003d9b] hover:bg-[#002e7a] text-white rounded-lg px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
@@ -9242,7 +9201,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                 if (item.attrVal1) setDocType(item.attrVal1);
                 if (item.parentComCd) setServiceCat(item.parentComCd);
                 if (item.comNm) setKeyword(item.comNm);
-                showToast(`[${item.comNm || '직접 입력'}] 항목이 자동 바인딩되었습니다.`);
+                window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[${item.comNm || '직접 입력'}] 항목이 자동 바인딩되었습니다.`);
               }}
             />
 
@@ -9276,7 +9235,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                       </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <button type="button" onClick={() => showToast(`${c.name} 증빙 사진을 확인합니다.`)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+                      <button type="button" onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `${c.name} 증빙 사진을 확인합니다.`)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
                         <span className="material-symbols-outlined text-sm text-slate-500">image</span>자격증사진
                       </button>
                       <button
@@ -9284,7 +9243,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                         onClick={() => {
                           setEditingCert(c);
                           setIsCertEditModalOpen(true);
-                          showToast('[WEB-SRVC-MYP-020103] 자격·수료증 변경 모드입니다.');
+                          window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '[WEB-SRVC-MYP-020103] 자격·수료증 변경 모드입니다.');
                         }}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-semibold text-blue-700 cursor-pointer"
                       >
@@ -9320,7 +9279,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
               cert={editingCert}
               onSave={(updatedCert) => {
                 setCerts((prev) => prev.map((x) => (x.id === updatedCert.id ? { ...x, ...updatedCert } : x)));
-                showToast('[WEB-SRVC-MYP-020103] 자격·수료증 변경 내용이 목록에 반영되었습니다.');
+                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '[WEB-SRVC-MYP-020103] 자격·수료증 변경 내용이 목록에 반영되었습니다.');
               }}
               onOpenSearchModal={() => setIsCertSearchOpen(true)}
             />
@@ -9337,7 +9296,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                 setCerts((prev) => prev.filter((x) => x.id !== targetCert.id));
                 if (targetCert.certSeq) setDeletedCertSeqs((prev) => [...prev, targetCert.certSeq]);
                 if (editingCertId === targetCert.id) setEditingCertId(null);
-                showToast("[WEB-SRVC-MYP-020104] 자격·수료증이 목록에서 제거되었습니다. '내 정보 저장' 시 최종 삭제 반영됩니다.");
+                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', "[WEB-SRVC-MYP-020104] 자격·수료증이 목록에서 제거되었습니다. '내 정보 저장' 시 최종 삭제 반영됩니다.");
               }}
             />
 
@@ -9352,12 +9311,6 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                   취소 및 돌아가기
                 </button>
                 <div className="relative flex-1 sm:flex-none">
-                  {toastMsg && (
-                    <div className="absolute bottom-full right-0 mb-2.5 whitespace-nowrap z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 text-xs font-bold border border-slate-700">
-                      <span className="material-symbols-outlined text-emerald-400 text-base">check_circle</span>
-                      {toastMsg}
-                    </div>
-                  )}
                   <button
                     type="button"
                     onClick={async () => {
@@ -9376,9 +9329,9 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
                           }),
                         });
                         const json = await res.json();
-                        showToast(json?.message || '사업자 및 자격·수료 정보가 저장되었습니다.');
+                        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json?.message || '사업자 및 자격·수료 정보가 저장되었습니다.');
                       } catch {
-                        showToast('저장 요청 중 오류가 발생했습니다.');
+                        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '저장 요청 중 오류가 발생했습니다.');
                       }
                     }}
                     className="w-full px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
@@ -9392,13 +9345,6 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
           </section>
       </div>
 
-      {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 text-xs font-medium">
-          <span className="material-symbols-outlined text-emerald-400 text-base">check_circle</span>
-          <span>{toastMsg}</span>
-        </div>
-      )}
-
       <WebSrvcMyp020101
         isOpen={isOcrModalOpen}
         userInfo={userInfo}
@@ -9408,7 +9354,7 @@ function WebSrvcMyp020100({ userInfo, onBack }) {
           if (data?.bizName) setBizName(data.bizName);
           if (data?.ceoName) setCeoName(data.ceoName);
           if (data?.bizNo) setBizNo(data.bizNo);
-          showToast('OCR 추출 정보가 사업자등록 폼에 반영되었습니다.');
+          window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', 'OCR 추출 정보가 사업자등록 폼에 반영되었습니다.');
         }}
       />
 
@@ -9477,11 +9423,11 @@ function WebSrvcMyp020101({ isOpen, onClose, onApplyData, userInfo, initialBizDa
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-      alert('PDF 원본 파일만 업로드 가능합니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', 'PDF 원본 파일만 업로드 가능합니다.');
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      alert('파일 용량은 최대 10MB까지 업로드 가능합니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '파일 용량은 최대 10MB까지 업로드 가능합니다.');
       return;
     }
     setFileInfo({
@@ -9732,13 +9678,13 @@ function WebSrvcMyp020101({ isOpen, onClose, onApplyData, userInfo, initialBizDa
                   });
                   const json = await res.json();
                   if (!res.ok || !json?.success) {
-                    alert(json?.message || '국세청 사업자등록정보 진위확인에 실패했습니다.');
+                    window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '국세청 사업자등록정보 진위확인에 실패했습니다.');
                     return;
                   }
                   onApplyData?.(ocrData);
                   onClose?.();
                 } catch {
-                  alert('국세청 진위확인 서버 통신 중 오류가 발생했습니다.');
+                  window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '국세청 진위확인 서버 통신 중 오류가 발생했습니다.');
                 }
               }}
               className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
@@ -10168,7 +10114,7 @@ function HeaderMemberBox({ userInfo, partnerHeaderProfile, onLogout, unreadNotiC
       </div>
       <button
         className="font-label-sm text-label-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-lg border border-blue-400 px-2.5 py-1 transition-colors cursor-pointer"
-        onClick={onLogout || (() => alert('로그아웃되었습니다.'))}
+        onClick={onLogout || (() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '로그아웃되었습니다.'))}
         type="button"
       >
         로그아웃
@@ -10192,7 +10138,6 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
   const [page, setPage] = useState(1);
   const [upcomingPage, setUpcomingPage] = useState(1);
   const [dashboardData, setDashboardData] = useState(null);
-  const [toastMsg, setToastMsg] = useState('');
   const showToast = useCallback((msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(''), 3500); }, []);
   const fetchDashboard = useCallback(async (targetPage = page, targetFrom = dateFrom, targetTo = dateTo, targetStatus = orderStatus, targetMonth = baseMonth, targetUpcomingPage = upcomingPage) => {
     try {
@@ -10229,9 +10174,9 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
         profile={profile}
         onNavigate={onNavigate}
         onOpenReqModal={onOpenReqModal}
-        onOpenOrderList={() => showToast('내 청소 발주 관리 (WEB-CLNT-ORD-010000)')}
-        onOpenInspection={() => showToast('시공 검수 (WEB-CLNT-JOB-010000)')}
-        onOpenNotification={() => showToast(`알림 센터: 읽지 않은 ${profile.unreadNotiCnt}건`)}
+        onOpenOrderList={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '내 청소 발주 관리 (WEB-CLNT-ORD-010000)')}
+        onOpenInspection={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '시공 검수 (WEB-CLNT-JOB-010000)')}
+        onOpenNotification={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `알림 센터: 읽지 않은 ${profile.unreadNotiCnt}건`)}
         onLogout={onLogout}
       />
 
@@ -10332,7 +10277,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
                 </div>
                 <button
                   type="button"
-                  onClick={() => { fetchDashboard(1, dateFrom, dateTo, orderStatus, baseMonth); showToast(`${baseMonth} 기준 운영 지표를 조회했습니다.`); }}
+                  onClick={() => { fetchDashboard(1, dateFrom, dateTo, orderStatus, baseMonth); window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `${baseMonth} 기준 운영 지표를 조회했습니다.`); }}
                   className="px-4 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-base font-bold cursor-pointer"
                 >
                   조회
@@ -10387,7 +10332,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
                   </div>
                   <button
                     type="button"
-                    onClick={() => { setOrderStatus('CNTR_WAIT_FEE'); showToast('결제 대기 목록으로 이동합니다.'); }}
+                    onClick={() => { setOrderStatus('CNTR_WAIT_FEE'); window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '결제 대기 목록으로 이동합니다.'); }}
                     className="text-xs text-amber-900 hover:text-amber-950 flex items-center gap-0.5 mt-2 font-bold cursor-pointer text-left"
                   >
                     <span>바로 결제하기</span>
@@ -10505,7 +10450,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
                       </span>
                       <button
                         type="button"
-                        onClick={() => showToast(`발주 상세 조회(${up.orderNo}) 화면을 호출합니다.`)}
+                        onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `발주 상세 조회(${up.orderNo}) 화면을 호출합니다.`)}
                         className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold transition-colors cursor-pointer"
                       >
                         상세조회
@@ -10577,7 +10522,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
                       setDateFrom(newFrom);
                       setDateTo(newTo);
                       fetchDashboard(1, newFrom, newTo, orderStatus);
-                      showToast(`${p.label} 기준 발주 데이터를 조회했습니다.`);
+                      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `${p.label} 기준 발주 데이터를 조회했습니다.`);
                     }}
                     className="px-3 py-1.5 rounded-lg text-lg font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
                   >
@@ -10616,7 +10561,7 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
                     </div>
                     <button
                       type="button"
-                      onClick={() => showToast(`발주 상세 조회(${ord.orderNo}) 페이지로 이동합니다.`)}
+                      onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `발주 상세 조회(${ord.orderNo}) 페이지로 이동합니다.`)}
                       className="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <span>발주 상세 조회</span>
@@ -10644,11 +10589,6 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
           <span className="font-medium text-slate-700">운영사 (주)공간다원</span>
         </div>
       </footer>
-      {toastMsg && (
-        <div className="fixed bottom-16 right-6 z-50 bg-slate-900/90 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg border border-slate-700">
-          {toastMsg}
-        </div>
-      )}
     </div>
   );
 }
@@ -10662,7 +10602,6 @@ function WebSrvcMyp020200({ userInfo }) {
   const [expandedStaffNo, setExpandedStaffNo] = useState(null);
   const [staffSpecs, setStaffSpecs] = useState([]);
   const [staffCerts, setStaffCerts] = useState([]);
-  const [toastMsg, setToastMsg] = useState('');
   const [searchKw, setSearchKw] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -10683,45 +10622,9 @@ function WebSrvcMyp020200({ userInfo }) {
 
   const SPECIALTY_OPTIONS = ['정기청소', '입주/이사', '단기임대 숙소', '계절가전청소'];
 
-  const showToast = (msg) => { setToastMsg(msg); setTimeout(() => setToastMsg(''), 3000); };
-  const loadAll = useCallback(async () => {
-    if (!serviceUserNo) return;
-    try {
-      const res = await fetch(`/api/srvc/myp/020200?serviceUserNo=${encodeURIComponent(serviceUserNo)}`);
-      const json = await res.json();
-      if (res.ok && json?.success) {
-        setStaffList(json.data?.staffList || []);
-        setTeamList(json.data?.teamList || []);
-        if (json.data?.kpi) setKpi(json.data.kpi);
-      }
-    } catch (e) { console.error(e); }
-  }, [serviceUserNo]);
-
-  const loadStaffDetail = useCallback(async (staffNo) => {
-    if (!staffNo) return;
-    try {
-      const res = await fetch(`/api/srvc/myp/020200/staff-detail?staffNo=${encodeURIComponent(staffNo)}`);
-      const json = await res.json();
-      if (res.ok && json?.success) {
-        setStaffSpecs(json.data?.specialties || []);
-        setStaffCerts(json.data?.certs || []);
-      }
-    } catch (e) { console.error(e); }
-  }, []);
-
-  useEffect(() => { loadAll(); }, [loadAll]);
-  useEffect(() => { if (expandedStaffNo) loadStaffDetail(expandedStaffNo); }, [expandedStaffNo, loadStaffDetail]);
-
-  const toggleFormSpec = (sp) => {
-    setStaffForm((prev) => ({
-      ...prev,
-      specialties: prev.specialties.includes(sp) ? prev.specialties.filter((x) => x !== sp) : [...prev.specialties, sp],
-    }));
-  };
-
   const handleCreateStaff = async (e) => {
     e.preventDefault();
-    if (!staffForm.STAFF_NM || !staffForm.PHONE_NO) { showToast('직원명과 연락처를 입력하세요.'); return; }
+    if (!staffForm.STAFF_NM || !staffForm.PHONE_NO) { window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '직원명과 연락처를 입력하세요.'); return; }
     const res = await fetch('/api/srvc/myp/020200/staff', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -10729,16 +10632,16 @@ function WebSrvcMyp020200({ userInfo }) {
     });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast(`신규 직원 [${staffForm.STAFF_NM} / ${json.data?.STAFF_NO}]님이 등록되었습니다.`);
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', `신규 직원 [${staffForm.STAFF_NM} / ${json.data?.STAFF_NO}]님이 등록되었습니다.`);
       setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', specialties: ['입주청소'], certs: [] });
       loadAll();
-    } else showToast(json?.message || '직원 등록 실패');
+    } else window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '직원 등록 실패');
   };
 
   const handleDeleteStaff = async (staffNo) => {
     const res = await fetch(`/api/srvc/myp/020200/staff/${encodeURIComponent(staffNo)}`, { method: 'DELETE' });
     if (res.ok) {
-      showToast('직원이 논리 삭제(DEL_YN=Y) 되었습니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '직원이 논리 삭제(DEL_YN=Y) 되었습니다.');
       if (expandedStaffNo === staffNo) setExpandedStaffNo(null);
       loadAll();
     }
@@ -10752,17 +10655,17 @@ function WebSrvcMyp020200({ userInfo }) {
       body: JSON.stringify({ ownerType: 'STAFF', ownerNo: expandedStaffNo, specialtyCd: specCd }),
     });
     const json = await res.json();
-    if (res.ok && json?.success) { showToast('전문 분야가 추가되었습니다.'); loadStaffDetail(expandedStaffNo); loadAll(); }
-    else showToast(json?.message || '이미 등록된 전문분야입니다.');
+    if (res.ok && json?.success) { window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '전문 분야가 추가되었습니다.'); loadStaffDetail(expandedStaffNo); loadAll(); }
+    else window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json?.message || '이미 등록된 전문분야입니다.');
   };
 
   const handleDeleteSpec = async (specSeq) => {
     const res = await fetch(`/api/srvc/myp/020200/specialty/${specSeq}`, { method: 'DELETE' });
-    if (res.ok) { showToast('전문분야가 삭제(DEL_YN=Y) 되었습니다.'); loadStaffDetail(expandedStaffNo); loadAll(); }
+    if (res.ok) { window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '전문분야가 삭제(DEL_YN=Y) 되었습니다.'); loadStaffDetail(expandedStaffNo); loadAll(); }
   };
 
   const handleAddCert = async () => {
-    if (!expandedStaffNo || !certForm.CUSTOM_CERT_NM) { showToast('자격증/수료증/경력명을 입력하세요.'); return; }
+    if (!expandedStaffNo || !certForm.CUSTOM_CERT_NM) { window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '자격증/수료증/경력명을 입력하세요.'); return; }
     const res = await fetch('/api/srvc/myp/020200/cert', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -10770,16 +10673,16 @@ function WebSrvcMyp020200({ userInfo }) {
     });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast('자격·수료·경력이 등록되었습니다.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '자격·수료·경력이 등록되었습니다.');
       setCertForm({ DOC_TYPE_CD: 'LICENSE', CUSTOM_CERT_NM: '', ISSUER_NM: '', ISSUED_YM: '' });
       loadStaffDetail(expandedStaffNo);
       loadAll();
-    } else showToast(json?.message || '중복된 내역입니다.');
+    } else window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '중복된 내역입니다.');
   };
 
   const handleDeleteCert = async (certSeq) => {
     const res = await fetch(`/api/srvc/myp/020200/cert/${certSeq}`, { method: 'DELETE' });
-    if (res.ok) { showToast('자격·수료·경력이 삭제(DEL_YN=Y) 되었습니다.'); loadStaffDetail(expandedStaffNo); loadAll(); }
+    if (res.ok) { window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '자격·수료·경력이 삭제(DEL_YN=Y) 되었습니다.'); loadStaffDetail(expandedStaffNo); loadAll(); }
   };
 
   const toggleTeamMember = (staffNo) => {
@@ -10791,7 +10694,7 @@ function WebSrvcMyp020200({ userInfo }) {
 
   const handleCreateTeam = async (e) => {
     e.preventDefault();
-    if (!teamForm.TEAM_NM) { showToast('팀명을 입력하세요.'); return; }
+    if (!teamForm.TEAM_NM) { window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '팀명을 입력하세요.'); return; }
     const isEdit = Boolean(editingTeamNo);
     const url = isEdit ? `/api/srvc/myp/020200/team/${encodeURIComponent(editingTeamNo)}` : '/api/srvc/myp/020200/team';
     const res = await fetch(url, {
@@ -10807,12 +10710,12 @@ function WebSrvcMyp020200({ userInfo }) {
       setEditingTeamNo(null);
       setTeamForm({ TEAM_NM: '', TEAM_DESC: '', LEADER_STAFF_NO: '', memberStaffNos: [] });
       loadAll();
-    } else showToast(json?.message || (isEdit ? '팀 수정 실패' : '팀 등록 실패'));
+    } else window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || (isEdit ? '팀 수정 실패' : '팀 등록 실패'));
   };
 
   const handleDeleteTeam = async (teamNo) => {
     const res = await fetch(`/api/srvc/myp/020200/team/${encodeURIComponent(teamNo)}`, { method: 'DELETE' });
-    if (res.ok) { showToast('팀이 삭제(DEL_YN=Y) 되었습니다.'); loadAll(); }
+    if (res.ok) { window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '팀이 삭제(DEL_YN=Y) 되었습니다.'); loadAll(); }
   };
 
   const filteredStaff = staffList.filter((st) => {
@@ -10824,12 +10727,6 @@ function WebSrvcMyp020200({ userInfo }) {
 
   return (
     <main className="flex-1 min-h-0 overflow-y-auto w-full max-w-[1440px] mx-auto px-8 py-8 pt-[96px] flex flex-col gap-8">
-      {toastMsg && (
-        <div className="fixed top-20 right-8 z-[100] flex items-center gap-3 bg-white px-5 py-3.5 rounded-xl shadow-xl border border-slate-200 border-l-4 border-l-primary">
-          <span className="material-symbols-outlined text-primary text-[22px]">check_circle</span>
-          <span className="text-sm font-semibold text-slate-900">{toastMsg}</span>
-        </div>
-      )}
 
       {/* 페이지 헤더 & 탭 네비게이션 */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-slate-200">
@@ -10944,7 +10841,7 @@ function WebSrvcMyp020200({ userInfo }) {
                   <button
                     type="button"
                     onClick={() => {
-                      if (!stdCertKw.trim()) { showToast('자격·수료명을 입력하세요.'); return; }
+                      if (!stdCertKw.trim()) { window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '자격·수료명을 입력하세요.'); return; }
                       setStaffForm((prev) => ({
                         ...prev,
                         certs: [...prev.certs, { DOC_TYPE_CD: stdCertType, CUSTOM_CERT_NM: stdCertKw.trim(), ISSUER_NM: stdCertIssuer.trim() }],
@@ -10965,7 +10862,7 @@ function WebSrvcMyp020200({ userInfo }) {
                     if (!item) return;
                     if (item.attrVal1) setStdCertType(item.attrVal1);
                     if (item.comNm) setStdCertKw(item.comNm);
-                    showToast(`[${item.comNm || '직접 입력'}] 항목이 자동 바인딩되었습니다.`);
+                    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[${item.comNm || '직접 입력'}] 항목이 자동 바인딩되었습니다.`);
                   }}
                 />
                 {staffForm.certs.length > 0 && (
@@ -11089,7 +10986,7 @@ function WebSrvcMyp020200({ userInfo }) {
                                   DOC_TYPE_CD: item.attrVal1 || prev.DOC_TYPE_CD,
                                   CUSTOM_CERT_NM: item.comNm || prev.CUSTOM_CERT_NM,
                                 }));
-                                showToast(`[${item.comNm || '선택'}] 항목이 조립되었습니다.`);
+                                window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[${item.comNm || '선택'}] 항목이 조립되었습니다.`);
                               }}
                             />
                             <WebSrvcMyp020202Modal
@@ -11104,7 +11001,7 @@ function WebSrvcMyp020200({ userInfo }) {
                               onDeleted={() => {
                                 setDeleteTargetCert(null);
                                 loadAll();
-                                showToast('선택한 자격증/수료증이 삭제 처리되었습니다.');
+                                window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '선택한 자격증/수료증이 삭제 처리되었습니다.');
                               }}
                             />
                           </td>
@@ -11397,23 +11294,41 @@ export default function WebClntCom010000({ onNavigate }) {
   // 이용자 내 정보 관리 모달 (WEB-CLNT-MYP-010101)
   if (activeNavPath === 'WEB-CLNT-MYP-010100') {
     return (
-      <WebClntMyp010101Modal
-        isOpen={true}
-        onClose={() => setActiveNavPath('home')}
-        userInfo={userInfo}
-        onOpenWithdraw={() => setActiveNavPath('WEB-CLNT-MYP-010200')}
-      />
+      <>
+        <WebClntMyp010101Modal
+          isOpen={true}
+          onClose={() => setActiveNavPath('home')}
+          userInfo={userInfo}
+          onOpenWithdraw={() => setActiveNavPath('WEB-CLNT-MYP-010200')}
+        />
+        <WebClntCom010300Modal
+          isOpen={commonMsgModal.isOpen}
+          msgCd={commonMsgModal.msgCd}
+          msgTypeCd={commonMsgModal.msgTypeCd}
+          msgText={commonMsgModal.msgText}
+          onClose={() => setCommonMsgModal((prev) => ({ ...prev, isOpen: false }))}
+        />
+      </>
     );
   }
 
   // 이용자 건물 및 객실 관리 모달 (WEB-CLNT-MYP-010102)
   if (activeNavPath === 'WEB-CLNT-MYP-010102') {
     return (
-      <WebClntMyp010102Modal
-        isOpen={true}
-        onClose={() => setActiveNavPath('home')}
-        userNo={userInfo?.USER_NO || 'C20261100001'}
-      />
+      <>
+        <WebClntMyp010102Modal
+          isOpen={true}
+          onClose={() => setActiveNavPath('home')}
+          userNo={userInfo?.USER_NO || 'C20261100001'}
+        />
+        <WebClntCom010300Modal
+          isOpen={commonMsgModal.isOpen}
+          msgCd={commonMsgModal.msgCd}
+          msgTypeCd={commonMsgModal.msgTypeCd}
+          msgText={commonMsgModal.msgText}
+          onClose={() => setCommonMsgModal((prev) => ({ ...prev, isOpen: false }))}
+        />
+      </>
     );
   }
 
@@ -12641,7 +12556,7 @@ export function WebClntPay010100({
                           if (selectedCats.length > 1) {
                             setSelectedCats(selectedCats.filter((c) => c !== catKey));
                           } else {
-                            alert('최소 1개 이상의 청소 유형이 선택되어야 합니다.');
+                            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '최소 1개 이상의 청소 유형이 선택되어야 합니다.');
                           }
                         } else {
                           setSelectedCats([...selectedCats, catKey]);
@@ -13752,7 +13667,7 @@ export function WebClntJob010100({
   // 5. 최종 시공 완료 승인 요청 (action: 'CONFIRM_COMPLETE')
   const handleApproveInspection = async () => {
     if (!isAgreedInspect) {
-      alert('현장 시공 상태 확인 및 최종 승인 체크박스에 동의해 주세요.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '현장 시공 상태 확인 및 최종 승인 체크박스에 동의해 주세요.');
       return;
     }
 
@@ -13782,7 +13697,7 @@ export function WebClntJob010100({
         setIsCompleted(true);
         setIsSuccessModalOpen(true);
       } else {
-        alert(resData.message || '승인 처리 중 오류가 발생했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', resData.message || '승인 처리 중 오류가 발생했습니다.');
       }
     } catch (err) {
       console.warn('[CONFIRM_COMPLETE_FALLBACK]', err);

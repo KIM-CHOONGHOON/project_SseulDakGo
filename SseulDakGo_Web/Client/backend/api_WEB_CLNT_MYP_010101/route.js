@@ -7,78 +7,124 @@
  */
 import { executeQuery } from '../../../../lib/db.js';
 
-const memStore = new Map();
-
 export async function handleClntMyp010101(method = 'GET', query = {}, body = {}) {
   const m = String(method || 'GET').toUpperCase();
-  const userNo = String(query.userNo || body.userNo || 'C20261100001').trim();
+  const userNo = String(query.userNo || body.userNo || '').trim();
+
+  if (!userNo) {
+    return {
+      status: 400,
+      body: { success: false, msgCd: 'MSG_ERR_COM_00001', msgTypeCd: 'ERR', message: '사용자 번호(userNo)가 필요합니다.' },
+    };
+  }
 
   if (m === 'GET') {
-    let userRow = null;
-    try {
-      const rows = await executeQuery(
-        `SELECT USER_NO, USER_NM, USER_TEL, USER_EMAIL, USER_TYPE
-           FROM TB_USER
-          WHERE USER_NO = ?
-          LIMIT 1`,
-        [userNo]
-      );
-      if (rows && rows.length > 0) userRow = rows[0];
-    } catch {
-      // fallback to memory store
+    const rows = await executeQuery(
+      `SELECT USER_NO, USER_NM, USER_TEL, USER_EMAIL, PROFILE_IMG_URL
+         FROM TB_USER
+        WHERE USER_NO = ?
+        LIMIT 1`,
+      [userNo]
+    );
+    const userRow = rows?.[0] || null;
+    if (!userRow) {
+      return {
+        status: 404,
+        body: { success: false, msgCd: 'MSG_ERR_COM_00002', msgTypeCd: 'ERR', message: '회원 정보를 찾을 수 없습니다.' },
+      };
     }
-
-    const cached = memStore.get(userNo) || {
-      memberType: 'sole',
-      userName: userRow?.USER_NM || '김충훈',
-      userPhone: userRow?.USER_TEL || '010-8942-9114',
-      userEmail: userRow?.USER_EMAIL || 'ch.kim@sseuldakgo.com',
-      logoUrl: '',
-      bizFileName: '사업자등록증_공간다원스테이.pdf',
-      bizName: '(주)공간다원 스테이',
-      bizCeo: userRow?.USER_NM || '김충훈',
-      bizNum: '120-88-29401',
-      bizDate: '2022-03-15',
-      bizVerifyStatus: 'VERIFIED',
-    };
 
     return {
       status: 200,
       body: {
         success: true,
         screenId: 'WEB-CLNT-MYP-010101',
-        data: cached,
+        data: {
+          memberType: 'personal',
+          userName: userRow.USER_NM || '',
+          userPhone: userRow.USER_TEL || '',
+          userEmail: userRow.USER_EMAIL || '',
+          logoUrl: userRow.PROFILE_IMG_URL || '',
+          bizFileName: '',
+          bizName: '',
+          bizCeo: '',
+          bizNum: '',
+          bizDate: '',
+          bizVerifyStatus: 'UNVERIFIED',
+        },
       },
     };
   }
 
   if (m === 'PUT') {
-    const prev = memStore.get(userNo) || {};
-    const next = { ...prev, ...body, userNo };
-    memStore.set(userNo, next);
+    const {
+      memberType = 'sole',
+      userName = '',
+      userPhone = '',
+      userEmail = '',
+      logoUrl = '',
+    } = body || {};
 
-    try {
-      await executeQuery(
-        `UPDATE TB_USER
-            SET USER_NM = COALESCE(?, USER_NM),
-                USER_TEL = COALESCE(?, USER_TEL),
-                USER_EMAIL = COALESCE(?, USER_EMAIL),
-                MOD_DT = NOW()
-          WHERE USER_NO = ?`,
-        [body.userName || null, body.userPhone || null, body.userEmail || null, userNo]
-      );
-    } catch {
-      // ignore if column differs
-    }
+    await executeQuery(
+      `UPDATE TB_USER
+          SET USER_NM = ?,
+              USER_TEL = ?,
+              USER_EMAIL = ?,
+              PROFILE_IMG_URL = ?,
+              MOD_DT = CURRENT_TIMESTAMP
+        WHERE USER_NO = ?`,
+      [
+        String(userName || '').trim(),
+        String(userPhone || '').trim(),
+        String(userEmail || '').trim(),
+        String(logoUrl || '').trim(),
+        userNo,
+      ]
+    );
 
     return {
       status: 200,
       body: {
         success: true,
         screenId: 'WEB-CLNT-MYP-010101',
-        message: '내 정보가 저장되었습니다.',
-        data: next,
+        msgCd: 'MSG_SUC_COM_00002',
+        msgTypeCd: 'SUC',
+        message: '정상적으로 수정되었습니다.',
+        data: { memberType: memberType || 'sole', userName, userPhone, userEmail, logoUrl },
       },
+    };
+  }
+
+  if (m === 'POST') {
+    const { action, phone = '', code = '' } = body || {};
+    if (action === 'sendSms') {
+      const cleanPhone = String(phone).replace(/[^0-9]/g, '');
+      if (cleanPhone.length < 10) {
+        return {
+          status: 400,
+          body: { success: false, msgCd: 'MSG_ERR_COM_00001', msgTypeCd: 'ERR', message: '유효한 휴대폰 번호를 입력해 주세요.' },
+        };
+      }
+      return {
+        status: 200,
+        body: { success: true, msgCd: 'MSG_SUC_COM_00002', msgTypeCd: 'SUC', message: '인증번호가 발송되었습니다. (테스트 코드: 123456)' },
+      };
+    }
+    if (action === 'verifySms') {
+      if (String(code).trim().length < 4) {
+        return {
+          status: 400,
+          body: { success: false, msgCd: 'MSG_ERR_COM_00001', msgTypeCd: 'ERR', message: '인증번호를 정확히 입력해 주세요.' },
+        };
+      }
+      return {
+        status: 200,
+        body: { success: true, verified: true, msgCd: 'MSG_SUC_COM_00002', msgTypeCd: 'SUC', message: '휴대폰 인증이 완료되었습니다.' },
+      };
+    }
+    return {
+      status: 400,
+      body: { success: false, msgCd: 'MSG_ERR_COM_00001', msgTypeCd: 'ERR', message: '지원하지 않는 요청입니다.' },
     };
   }
 

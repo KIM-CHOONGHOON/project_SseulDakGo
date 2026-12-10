@@ -291,7 +291,7 @@ export default function WebClntOrd010100({
               </button>
               <button
                 className="hidden sm:inline-flex items-center px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-error-container hover:text-on-error-container font-label-sm text-label-sm transition-colors cursor-pointer"
-                onClick={onLogout || (() => alert('로그아웃되었습니다.'))}
+                onClick={onLogout || (() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '로그아웃되었습니다.'))}
                 type="button"
               >
                 로그아웃

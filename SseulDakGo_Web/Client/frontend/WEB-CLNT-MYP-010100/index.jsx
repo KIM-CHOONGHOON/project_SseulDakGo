@@ -139,7 +139,7 @@ export default function WebClntMyp010100({
     }
     if (noti.targetUrl) {
       setIsNotiOpen(false);
-      showToast(`'${noti.title}' 상세 화면으로 이동합니다.`);
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `'${noti.title}' 상세 화면으로 이동합니다.`);
       setTimeout(() => {
         window.location.href = noti.targetUrl;
       }, 400);
@@ -159,7 +159,7 @@ export default function WebClntMyp010100({
     }
     setNotiList(prev => prev.map(item => ({ ...item, isRead: 'Y' })));
     setUnreadCount(0);
-    showToast('모든 알림을 확인 처리하였습니다.');
+    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '모든 알림을 확인 처리하였습니다.');
   };
 
   // 역할 뷰 전환 핸들러
@@ -176,7 +176,7 @@ export default function WebClntMyp010100({
         bizName: '공간다원',
         bizVerifiedDt: '2026-11-15'
       }));
-      showToast('인증 시공사(공간다원) 모드로 전환되었습니다. 사업자등록증 메뉴가 활성화됩니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '인증 시공사(공간다원) 모드로 전환되었습니다. 사업자등록증 메뉴가 활성화됩니다.');
     } else {
       setProfileData((prev) => ({
         ...prev,
@@ -188,7 +188,7 @@ export default function WebClntMyp010100({
         bizName: null,
         bizVerifiedDt: null
       }));
-      showToast('일반 고객 모드로 전환되었습니다. 사업자등록증 메뉴가 숨김 처리됩니다.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '일반 고객 모드로 전환되었습니다. 사업자등록증 메뉴가 숨김 처리됩니다.');
     }
   };
 
@@ -197,19 +197,19 @@ export default function WebClntMyp010100({
     const textToCopy = profileData.userNo;
     if (navigator?.clipboard?.writeText) {
       navigator.clipboard.writeText(textToCopy).then(() => {
-        showToast(`회원번호 ${textToCopy}가 클립보드에 복사되었습니다.`);
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', `회원번호 ${textToCopy}가 클립보드에 복사되었습니다.`);
       }).catch(() => {
-        showToast(`회원번호 ${textToCopy}가 복사되었습니다.`);
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', `회원번호 ${textToCopy}가 복사되었습니다.`);
       });
     } else {
-      showToast(`회원번호 ${textToCopy}가 복사되었습니다.`);
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', `회원번호 ${textToCopy}가 복사되었습니다.`);
     }
   };
 
   // 로그아웃 확인
   const handleConfirmLogout = () => {
     if (window.confirm('안전하게 로그아웃 하시겠습니까?')) {
-      showToast('로그아웃 처리 중입니다...');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '로그아웃 처리 중입니다...');
       if (onLogout) {
         setTimeout(onLogout, 500);
       }
@@ -218,13 +218,13 @@ export default function WebClntMyp010100({
 
   // 회원탈퇴 안내 팝업
   const handleOpenDeleteModal = () => {
-    window.alert('회원 탈퇴 시 진행 중인 공간 케어 보증 서비스 및 잔여 포인트(15,000P)가 즉시 소멸됩니다. 고객센터(1588-7824)를 통해 정산 후 진행 가능합니다.');
+    window.window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '회원 탈퇴 시 진행 중인 공간 케어 보증 서비스 및 잔여 포인트(15,000P)가 즉시 소멸됩니다. 고객센터(1588-7824)를 통해 정산 후 진행 가능합니다.');
   };
 
   // 회원탈회 모달 열기 (placeholder implementation)
   const handleOpenLeaveModal = () => {
     // TODO: replace with actual modal implementation
-    window.alert('회원 탈회 모달을 열 예정입니다.');
+    window.window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '회원 탈회 모달을 열 예정입니다.');
   };
 
   // 백엔드 API 연동
@@ -300,7 +300,7 @@ export default function WebClntMyp010100({
                 </div>
                 <button
                   aria-label="프로필 사진 수정"
-                  onClick={() => showToast('프로필 사진 변경 창이 호출됩니다.')}
+                  onClick={() => window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '프로필 사진 변경 창이 호출됩니다.')}
                   className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#003d9b] text-white shadow-md flex items-center justify-center hover:bg-[#002b6e] transition-transform active:scale-95 cursor-pointer"
                   type="button"
                 >
@@ -371,7 +371,7 @@ export default function WebClntMyp010100({
             {/* Quick Action Buttons */}
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full xl:w-auto shrink-0 pt-2 xl:pt-0">
               <button
-                onClick={() => showToast('프로필 사진 변경 팝업이 호출됩니다.')}
+                onClick={() => window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '프로필 사진 변경 팝업이 호출됩니다.')}
                 className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 border border-slate-200 shadow-xs cursor-pointer"
                 type="button"
               >
@@ -379,7 +379,7 @@ export default function WebClntMyp010100({
                 프로필 사진 변경
               </button>
               <button
-                onClick={() => onOpenPhoneModal ? onOpenPhoneModal() : showToast('기본 정보 수정 모달이 호출됩니다.')}
+                onClick={() => onOpenPhoneModal ? onOpenPhoneModal() : window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '기본 정보 수정 모달이 호출됩니다.')}
                 className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#003d9b] hover:bg-[#002b6e] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
                 type="button"
               >
@@ -510,7 +510,7 @@ export default function WebClntMyp010100({
                 <div className="mt-4 pt-3 border-t border-emerald-100/90 flex items-center justify-between text-xs font-bold">
                   <button
                     type="button"
-                    onClick={() => onOpenBizModal ? onOpenBizModal() : showToast('사업자등록증 원본 모달을 호출합니다.')}
+                    onClick={() => onOpenBizModal ? onOpenBizModal() : window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '사업자등록증 원본 모달을 호출합니다.')}
                     className="text-[#006a61] hover:text-[#004f48] flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[15px]">visibility</span>
@@ -519,7 +519,7 @@ export default function WebClntMyp010100({
                   <span className="text-slate-300">|</span>
                   <button
                     type="button"
-                    onClick={() => showToast('인증 갱신 가이드 안내문이 발송되었습니다.')}
+                    onClick={() => window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '인증 갱신 가이드 안내문이 발송되었습니다.')}
                     className="text-slate-500 hover:text-slate-800 transition-colors cursor-pointer text-[11px]"
                   >
                     인증 갱신 안내
@@ -552,7 +552,7 @@ export default function WebClntMyp010100({
                   <button
                     className="text-amber-600 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
                     type="button"
-                    onClick={() => showToast('포인트 내역 페이지로 이동합니다.')}
+                    onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '포인트 내역 페이지로 이동합니다.')}
                   >
                     <span>포인트 충전/내역</span>
                     <span className="material-symbols-outlined text-[16px]">chevron_right</span>
@@ -675,7 +675,7 @@ export default function WebClntMyp010100({
                 </div>
                 <div className="flex flex-col gap-2 mt-1">
                   <button
-                    onClick={() => isContractor ? onNavigate?.('WEB-SRVC-JOB-020000') : showToast('실시간 시공 갤러리(사진 8장)를 불러옵니다.')}
+                    onClick={() => isContractor ? onNavigate?.('WEB-SRVC-JOB-020000') : window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '실시간 시공 갤러리(사진 8장)를 불러옵니다.')}
                     className="w-full py-2.5 px-4 rounded-xl bg-[#003d9b] hover:bg-[#002b6e] text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
                     type="button"
                   >
@@ -683,7 +683,7 @@ export default function WebClntMyp010100({
                     실시간 시공 사진 확인 (8장 등록)
                   </button>
                   <button
-                    onClick={() => showToast('고객 안심 1:1 채팅창을 엽니다.')}
+                    onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '고객 안심 1:1 채팅창을 엽니다.')}
                     className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors flex items-center justify-center gap-2 border border-slate-200/90 shadow-xs cursor-pointer"
                     type="button"
                   >
@@ -724,7 +724,7 @@ export default function WebClntMyp010100({
                       </div>
                     </div>
                     <button
-                      onClick={() => onOpenPhoneModal ? onOpenPhoneModal() : showToast('전화번호 변경 모달(WEB-CLNT-MYP-010200) 호출')}
+                      onClick={() => onOpenPhoneModal ? onOpenPhoneModal() : window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '전화번호 변경 모달(WEB-CLNT-MYP-010200) 호출')}
                       className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition-colors border border-slate-200/60 cursor-pointer"
                       type="button"
                     >
@@ -742,7 +742,7 @@ export default function WebClntMyp010100({
                       </div>
                     </div>
                     <button
-                      onClick={() => onOpenPasswordModal ? onOpenPasswordModal() : showToast('비밀번호 변경 모달(WEB-CLNT-MYP-010300) 호출')}
+                      onClick={() => onOpenPasswordModal ? onOpenPasswordModal() : window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '비밀번호 변경 모달(WEB-CLNT-MYP-010300) 호출')}
                       className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition-colors border border-slate-200/60 cursor-pointer"
                       type="button"
                     >
@@ -801,7 +801,7 @@ export default function WebClntMyp010100({
                   {/* Notification Settings */}
                   <a
                     className="py-3 flex items-center justify-between hover:bg-slate-50 px-2 rounded-xl transition-colors group cursor-pointer"
-                    onClick={() => showToast('알림 수신 설정 페이지로 이동합니다.')}
+                    onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '알림 수신 설정 페이지로 이동합니다.')}
                   >
                     <div className="flex items-center gap-3">
                       <span className="material-symbols-outlined text-[20px] text-slate-400">notifications_active</span>
@@ -818,7 +818,7 @@ export default function WebClntMyp010100({
                   {/* Refund Account */}
                   <a
                     className="py-3 flex items-center justify-between hover:bg-slate-50 px-2 rounded-xl transition-colors group cursor-pointer"
-                    onClick={() => showToast('환불/정산 계좌 관리 팝업을 호출합니다.')}
+                    onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '환불/정산 계좌 관리 팝업을 호출합니다.')}
                   >
                     <div className="flex items-center gap-3">
                       <span className="material-symbols-outlined text-[20px] text-slate-400">account_balance</span>
@@ -837,7 +837,7 @@ export default function WebClntMyp010100({
                   {/* Terms & Consent Records */}
                   <a
                     className="py-3 flex items-center justify-between hover:bg-slate-50 px-2 rounded-xl transition-colors group cursor-pointer"
-                    onClick={() => showToast('개인정보 수집 및 이용 약관 내역을 확인합니다.')}
+                    onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '개인정보 수집 및 이용 약관 내역을 확인합니다.')}
                   >
                     <div className="flex items-center gap-3">
                       <span className="material-symbols-outlined text-[20px] text-slate-400">policy</span>

@@ -997,13 +997,13 @@ export default function WebClntReq010100Modal({
 
       const remainingSlots = 10 - photoFiles.length;
       if (remainingSlots <= 0) {
-        alert('현장 사진은 최대 10장까지 등록할 수 있습니다.');
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '현장 사진은 최대 10장까지 등록할 수 있습니다.');
         try { inputEl.value = ''; } catch { }
         return;
       }
       const selectedFiles = Array.from(inputEl.files).slice(0, remainingSlots);
       if (inputEl.files.length > remainingSlots) {
-        alert(`현장 사진은 최대 10장까지 등록 가능하여 선택하신 파일 중 ${remainingSlots}장만 추가되었습니다.`);
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', `현장 사진은 최대 10장까지 등록 가능하여 선택하신 파일 중 ${remainingSlots}장만 추가되었습니다.`);
       }
 
       // 각 파일별로 안전하게 경량 썸네일 생성
@@ -1050,7 +1050,7 @@ export default function WebClntReq010100Modal({
 
     // 4-1. 시공 주소 필수 검증
     if (!currentTabAddr.addrText || !currentTabAddr.addrText.trim()) {
-      alert(`[${TAB_NAME_MAP[activeTab]}] 시공 현장 주소를 입력해 주세요.`);
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', `[${TAB_NAME_MAP[activeTab]}] 시공 현장 주소를 입력해 주세요.`);
       return;
     }
 
@@ -1106,7 +1106,7 @@ export default function WebClntReq010100Modal({
     // 4-3. 청소 희망 금액 양수 검증
     const cleanPrice = parseInt(String(formData.proposedPrice).replace(/[^0-9]/g, ''), 10) || 0;
     if (cleanPrice <= 0) {
-      alert('희망 발주 금액을 1원 이상의 양수로 입력해 주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '희망 발주 금액을 1원 이상의 양수로 입력해 주세요.');
       return;
     }
 
@@ -1123,7 +1123,7 @@ export default function WebClntReq010100Modal({
       const end = new Date(formData.serviceEndDt);
       const diffDays = Math.round((end - start) / (1000 * 60 * 60 * 24));
       if (diffDays < 89) {
-        alert('정기청소는 최소 3개월(90일) 이상 선택해야 합니다.');
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '정기청소는 최소 3개월(90일) 이상 선택해야 합니다.');
         return;
       }
     }
@@ -1230,7 +1230,7 @@ export default function WebClntReq010100Modal({
 
         localStorage.setItem('SSEULDAKGO_GUEST_TEMP_REQ', JSON.stringify(guestDraft));
 
-        // 브라우저 alert() 대신 도메인명(localhost:3000 내용:) 없는 커스텀 안심 안내 모달 표시
+        // 브라우저 window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', ) 대신 도메인명(localhost:3000 내용:) 없는 커스텀 안심 안내 모달 표시
         const currentTabName = TAB_NAME_MAP[activeTab] || '청소';
         setGuestNoticeModal({
           isOpen: true,
@@ -1239,7 +1239,7 @@ export default function WebClntReq010100Modal({
         });
       } catch (err) {
         console.warn('Failed to save to localStorage', err);
-        alert('로컬 저장소 용량 초과로 사진 일부를 저장할 수 없습니다. 사진 수를 줄여 다시 시도해 주세요.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '로컬 저장소 용량 초과로 사진 일부를 저장할 수 없습니다. 사진 수를 줄여 다시 시도해 주세요.');
       }
       return;
     }
@@ -1357,11 +1357,11 @@ export default function WebClntReq010100Modal({
           orderData: result.data || result,
         });
       } else {
-        alert(result.message || '발주 등록 중 오류가 발생했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', result.message || '발주 등록 중 오류가 발생했습니다.');
       }
     } catch (err) {
       console.error('Request submission failed', err);
-      alert('서버 통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       setIsSubmitting(false);
     }

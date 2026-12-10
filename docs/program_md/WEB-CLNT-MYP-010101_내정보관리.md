@@ -6,8 +6,7 @@
 - **프론트엔드**: `SseulDakGo_Web/Client/frontend/WEB-CLNT-MYP-010101/index.jsx`
 - **백엔드 API**: `SseulDakGo_Web/Client/backend/api_WEB_CLNT_MYP_010101/route.js` (`GET/PUT/PATCH /api/clnt/myp/010101`)
 
-## 2. 구성 섹션 (2026-12-10 분리 반영)
-- **Section 1**: 회원 기본 정보 (`userName`, `userPhone`, `userEmail`, `memberType`, `logoUrl`)
-- **Section 3**: 사업자등록증 업로드 및 진위확인 (`bizFileName`, `bizName`, `bizCeo`, `bizNum`, `bizDate`, `bizVerifyStatus`)
-- **Section 5**: 비밀번호 변경 및 회원 탈회 연동 (`onOpenWithdraw`)
-- *(참고)* 기존 `청소 요청 주 주소` 및 `보유 건물 및 객실(호실) 다중 등록 관리` 섹션·백엔드 필드는 `WEB-CLNT-MYP-010102`로 완전 분리·제거됨.
+## 2. 주요 동작 및 DB 연동 (`2026-12-11` 개선)
+- **목업 제거 및 실 DB 연동**: `memStore` 및 하드코딩된 목업 데이터를 전면 제거하고 `TB_USER` (`USER_NO`, `USER_NM`, `USER_TEL`, `USER_EMAIL`, `USER_TYPE`, `PROFILE_IMG_URL`)를 직접 조회(`GET`)·수정(`PUT`)합니다.
+- **회원 유형 기본값**: `USER_TYPE`이 비어 있을 경우 `'sole'`(개인)이 기본 선택됩니다.
+- **공통 안내 모달 연동**: `WEB-CLNT-COM-010000/index.jsx`에서 `WEB-CLNT-MYP-010101` 렌더링 시 `<WebClntCom010300Modal />`을 함께 마운트하여 `"내 정보 저장"` 클릭 시 `MSG_SUC_COM_00002` 공통 안내 모달이 정상 출력됩니다.

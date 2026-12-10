@@ -534,7 +534,7 @@ export default function WebClntAth010100({
           <button
             className="hover:text-on-surface transition-colors"
             data-action="CALL_FIND_PWD"
-            onClick={onOpenFindPwd || (() => alert('비밀번호 찾기 페이지 준비 중입니다.'))}
+            onClick={onOpenFindPwd || (() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '비밀번호 찾기 페이지 준비 중입니다.'))}
             type="button"
           >
             비밀번호 찾기
@@ -543,7 +543,7 @@ export default function WebClntAth010100({
           <button
             className="text-primary font-bold hover:underline transition-colors"
             data-action="CALL_SIGNUP"
-            onClick={onOpenRegister || (() => alert('회원가입 페이지 준비 중입니다.'))}
+            onClick={onOpenRegister || (() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '회원가입 페이지 준비 중입니다.'))}
             type="button"
           >
             회원가입

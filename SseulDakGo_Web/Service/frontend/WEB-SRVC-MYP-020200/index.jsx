@@ -8,7 +8,6 @@ export default function WebSrvcMyp020200({ userInfo, onNavigate }) {
   const [selectedStaff, setSelectedStaff] = useState(null);
   const [staffSpecs, setStaffSpecs] = useState([]);
   const [staffCerts, setStaffCerts] = useState([]);
-  const [toastMsg, setToastMsg] = useState('');
 
   const [staffForm, setStaffForm] = useState({
     STAFF_NM: '',
@@ -33,11 +32,6 @@ export default function WebSrvcMyp020200({ userInfo, onNavigate }) {
     ISSUED_YM: '',
     SERVICE_CAT: 'REGULAR',
   });
-
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3000);
-  };
 
   const loadAll = useCallback(async () => {
     if (!serviceUserNo) return;
@@ -78,7 +72,7 @@ export default function WebSrvcMyp020200({ userInfo, onNavigate }) {
   const handleCreateStaff = async (e) => {
     e.preventDefault();
     if (!staffForm.STAFF_NM || !staffForm.PHONE_NO) {
-      showToast('직원명과 연락처를 입력하세요.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '직원명과 연락처를 입력하세요.');
       return;
     }
     const res = await fetch('/api/srvc/myp/020200/staff', {
@@ -88,11 +82,11 @@ export default function WebSrvcMyp020200({ userInfo, onNavigate }) {
     });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast(`직원이 등록되었습니다. (${json.data?.STAFF_NO})`);
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', `직원이 등록되었습니다. (${json.data?.STAFF_NO})`);
       setStaffForm({ STAFF_NM: '', PHONE_NO: '', EMAIL: '', ROLE_CD: 'WORKER', WORK_STATUS: 'ACTIVE', JOIN_DT: '', MEMO: '' });
       loadAll();
     } else {
-      showToast(json?.message || '직원 등록 실패');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '직원 등록 실패');
     }
   };
 
@@ -100,7 +94,7 @@ export default function WebSrvcMyp020200({ userInfo, onNavigate }) {
     const res = await fetch(`/api/srvc/myp/020200/staff/${encodeURIComponent(staffNo)}`, { method: 'DELETE' });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast('직원이 논리 삭제(DEL_YN=Y) 되었습니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '직원이 논리 삭제(DEL_YN=Y) 되었습니다.');
       if (selectedStaff?.STAFF_NO === staffNo) setSelectedStaff(null);
       loadAll();
     }
@@ -115,24 +109,24 @@ export default function WebSrvcMyp020200({ userInfo, onNavigate }) {
     });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast('전문분야가 등록되었습니다.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '전문분야가 등록되었습니다.');
       loadStaffDetail(selectedStaff.STAFF_NO);
     } else {
-      showToast(json?.message || '이미 등록된 전문분야입니다.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json?.message || '이미 등록된 전문분야입니다.');
     }
   };
 
   const handleDeleteSpec = async (specSeq) => {
     const res = await fetch(`/api/srvc/myp/020200/specialty/${specSeq}`, { method: 'DELETE' });
     if (res.ok) {
-      showToast('전문분야가 삭제(DEL_YN=Y) 되었습니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '전문분야가 삭제(DEL_YN=Y) 되었습니다.');
       loadStaffDetail(selectedStaff.STAFF_NO);
     }
   };
 
   const handleAddCert = async () => {
     if (!selectedStaff?.STAFF_NO || !certForm.CUSTOM_CERT_NM) {
-      showToast('자격증/수료증/경력명을 입력하세요.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '자격증/수료증/경력명을 입력하세요.');
       return;
     }
     const res = await fetch('/api/srvc/myp/020200/cert', {
@@ -142,18 +136,18 @@ export default function WebSrvcMyp020200({ userInfo, onNavigate }) {
     });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast('자격·수료·경력이 등록되었습니다.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '자격·수료·경력이 등록되었습니다.');
       setCertForm({ DOC_TYPE_CD: 'LICENSE', CUSTOM_CERT_NM: '', ISSUER_NM: '', ISSUED_YM: '', SERVICE_CAT: 'REGULAR' });
       loadStaffDetail(selectedStaff.STAFF_NO);
     } else {
-      showToast(json?.message || '중복된 내역입니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '중복된 내역입니다.');
     }
   };
 
   const handleDeleteCert = async (certSeq) => {
     const res = await fetch(`/api/srvc/myp/020200/cert/${certSeq}`, { method: 'DELETE' });
     if (res.ok) {
-      showToast('자격·수료·경력이 삭제(DEL_YN=Y) 되었습니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '자격·수료·경력이 삭제(DEL_YN=Y) 되었습니다.');
       loadStaffDetail(selectedStaff.STAFF_NO);
     }
   };
@@ -161,7 +155,7 @@ export default function WebSrvcMyp020200({ userInfo, onNavigate }) {
   const handleCreateTeam = async (e) => {
     e.preventDefault();
     if (!teamForm.TEAM_NM) {
-      showToast('팀명을 입력하세요.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '팀명을 입력하세요.');
       return;
     }
     const res = await fetch('/api/srvc/myp/020200/team', {
@@ -171,21 +165,16 @@ export default function WebSrvcMyp020200({ userInfo, onNavigate }) {
     });
     const json = await res.json();
     if (res.ok && json?.success) {
-      showToast(`팀이 등록되었습니다. (${json.data?.TEAM_NO})`);
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', `팀이 등록되었습니다. (${json.data?.TEAM_NO})`);
       setTeamForm({ TEAM_NM: '', TEAM_DESC: '', LEADER_STAFF_NO: '', MEMBER_STAFF_NOS: [] });
       loadAll();
     } else {
-      showToast(json?.message || '팀 등록 실패');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '팀 등록 실패');
     }
   };
 
   return (
     <div className="max-w-[1440px] mx-auto px-6 py-8 pt-[96px] flex flex-col gap-6">
-      {toastMsg && (
-        <div className="fixed top-20 right-6 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-semibold">
-          {toastMsg}
-        </div>
-      )}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">시공사 직원/팀 관리 (WEB-SRVC-MYP-020200)</h1>

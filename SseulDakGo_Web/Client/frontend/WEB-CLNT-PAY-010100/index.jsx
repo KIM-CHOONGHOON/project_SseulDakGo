@@ -382,7 +382,7 @@ export default function WebClntPay010100({
                           if (selectedCats.length > 1) {
                             setSelectedCats(selectedCats.filter((c) => c !== catKey));
                           } else {
-                            alert('최소 1개 이상의 청소 유형이 선택되어야 합니다.');
+                            window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '최소 1개 이상의 청소 유형이 선택되어야 합니다.');
                           }
                         } else {
                           setSelectedCats([...selectedCats, catKey]);

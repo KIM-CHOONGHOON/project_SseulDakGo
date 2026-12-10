@@ -63,6 +63,10 @@ const clntCom010300Path = path.join(tempBuildDir, 'Client', 'frontend', 'WEB-CLN
 if (fs.existsSync(clntCom010300Path)) {
   code += fs.readFileSync(clntCom010300Path, 'utf8') + '\n';
 }
+const clntCom010400Path = path.join(tempBuildDir, 'Client', 'frontend', 'WEB-CLNT-COM-010400', 'index.js');
+if (fs.existsSync(clntCom010400Path)) {
+  code += fs.readFileSync(clntCom010400Path, 'utf8') + '\n';
+}
 const srvcMyp020102Path = path.join(tempBuildDir, 'Service', 'frontend', 'WEB-SRVC-MYP-020102', 'index.js');
 if (fs.existsSync(srvcMyp020102Path)) {
   code += fs.readFileSync(srvcMyp020102Path, 'utf8') + '\n';
@@ -90,6 +94,8 @@ if (fs.existsSync(clntCom010202Path)) {
 code += fs.readFileSync(mainJsPath, 'utf8');
 
 code = code.replace(/import\s+WebClntReq010101Modal\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebClntCom010400Modal\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebClntMyp010102Modal\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebSrvcMyp010100\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebSrvcQot020200Modal\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebAdmnSys010100\s+from\s+['"][^'"]+['"];?/g, '');

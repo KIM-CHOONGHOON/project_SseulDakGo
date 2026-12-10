@@ -30,7 +30,7 @@ export default function WebSrvcJob020100Modal({
 
   const handleAddSamplePhoto = () => {
     if (photos.length >= 20) {
-      alert('최대 20장까지만 첨부할 수 있습니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '최대 20장까지만 첨부할 수 있습니다.');
       return;
     }
     const sampleUrls = [
@@ -75,15 +75,15 @@ export default function WebSrvcJob020100Modal({
       });
       const data = await res.json();
       if (data.success) {
-        alert(data.message || '시공 사진이 안전하게 등록되었습니다.');
+        window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', data.message || '시공 사진이 안전하게 등록되었습니다.');
         if (onSuccess) onSuccess(photos.length);
         onClose();
       } else {
-        alert(data.message || '사진 등록에 실패했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', data.message || '사진 등록에 실패했습니다.');
       }
     } catch (err) {
       console.error(err);
-      alert('서버 통신 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '서버 통신 중 오류가 발생했습니다.');
     } finally {
       setIsSubmitting(false);
     }

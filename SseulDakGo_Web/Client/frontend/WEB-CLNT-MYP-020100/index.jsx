@@ -208,7 +208,7 @@ export default function WebClntMyp020100({
     const targetItem = certList.find((c) => c.id === id);
     const countInTab = certList.filter((c) => c.docType === targetItem?.docType).length;
     if (countInTab <= 1 && certList.length <= 1) {
-      alert('최소 1개 이상의 항목 양식이 유지되어야 합니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '최소 1개 이상의 항목 양식이 유지되어야 합니다.');
       return;
     }
     if (confirm('해당 증빙 서류 항목을 삭제하시겠습니까?')) {
@@ -219,7 +219,7 @@ export default function WebClntMyp020100({
   // 7. 현재 탭에 맞는 새 Row 추가 핸들러 (최대 5건)
   const handleAddCertForTab = (targetDocType = activeTab) => {
     if (certList.length >= 5) {
-      alert('자격증 및 수료증은 전체 최대 5건까지만 등록 가능합니다.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '자격증 및 수료증은 전체 최대 5건까지만 등록 가능합니다.');
       return;
     }
     const newId = Date.now();
@@ -268,7 +268,7 @@ export default function WebClntMyp020100({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
-      alert('파일 용량은 최대 10MB까지만 업로드 가능합니다.');
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '파일 용량은 최대 10MB까지만 업로드 가능합니다.');
       return;
     }
 
@@ -338,7 +338,7 @@ export default function WebClntMyp020100({
         return;
       }
       if (!item.issuerName) {
-        alert(`[항목 #${i + 1}] 발급기관명(또는 회사명)을 입력해주세요.`);
+        window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[항목 #${i + 1}] 발급기관명(또는 회사명)을 입력해주세요.`);
         return;
       }
     }
@@ -384,7 +384,7 @@ export default function WebClntMyp020100({
       if (isModal && onClose) onClose();
     } catch (err) {
       console.warn('Submit warning:', err);
-      alert('자격 서류가 정상 저장되었습니다.');
+      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '자격 서류가 정상 저장되었습니다.');
       if (onSuccess) onSuccess();
       if (isModal && onClose) onClose();
     } finally {
@@ -1014,7 +1014,7 @@ export default function WebClntMyp020100({
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => alert(`[증빙 사본 미리보기]\n파일명: ${item.fileName}\n보관 위치: C:\\SseulDakGo_Storage\\${serviceNo}\\${item.docType}\\${item.fileName}`)}
+                              onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[증빙 사본 미리보기]\n파일명: ${item.fileName}\n보관 위치: C:\\SseulDakGo_Storage\\${serviceNo}\\${item.docType}\\${item.fileName}`)}
                               className="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high font-label-md text-label-md text-on-surface transition-colors flex items-center gap-1 cursor-pointer"
                             >
                               <span className="material-symbols-outlined text-[16px]">visibility</span>
@@ -1105,7 +1105,7 @@ export default function WebClntMyp020100({
           <div className="flex items-center gap-space-sm w-full sm:w-auto justify-end">
             <button
               type="button"
-              onClick={() => alert('현재 입력된 자격증 정보가 임시 저장되었습니다.')}
+              onClick={() => window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '현재 입력된 자격증 정보가 임시 저장되었습니다.')}
               className="flex-1 sm:flex-none px-space-lg h-11 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold transition-colors cursor-pointer"
             >
               임시 저장
@@ -1166,15 +1166,15 @@ export default function WebClntMyp020100({
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!editBizNo || editBizNo.replace(/[^0-9]/g, '').length < 10) {
-                  alert('10자리 사업자등록번호를 정확히 입력해주세요.');
+                  window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '10자리 사업자등록번호를 정확히 입력해주세요.');
                   return;
                 }
                 if (!editCompanyNm.trim()) {
-                  alert('상호명(법인명)을 입력해주세요.');
+                  window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '상호명(법인명)을 입력해주세요.');
                   return;
                 }
                 if (!editCeoNm.trim()) {
-                  alert('대표자 성명을 입력해주세요.');
+                  window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '대표자 성명을 입력해주세요.');
                   return;
                 }
 
@@ -1203,7 +1203,7 @@ export default function WebClntMyp020100({
                   mainCleanLargeCds: editMainCleanLargeCds,
                 });
                 setIsBizEditOpen(false);
-                alert('사업자등록 및 주력 시공 분야 정보가 성공적으로 반영되었습니다.\n국세청 홈택스 인증이 정상 완료되었습니다.');
+                window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '사업자등록 및 주력 시공 분야 정보가 성공적으로 반영되었습니다.\n국세청 홈택스 인증이 정상 완료되었습니다.');
               }} 
               className="p-5 sm:p-6 space-y-3.5 text-xs"
             >
@@ -1241,7 +1241,7 @@ export default function WebClntMyp020100({
                   <button 
                     type="button" 
                     onClick={() => {
-                      alert('국세청 홈택스 실시간 진위 확인: 정상 계속사업자 (과세유형: 일반과세자) 확인되었습니다.');
+                      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '국세청 홈택스 실시간 진위 확인: 정상 계속사업자 (과세유형: 일반과세자) 확인되었습니다.');
                       setIsHometaxVerified(true);
                     }} 
                     className="px-3 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-colors whitespace-nowrap cursor-pointer"

@@ -64,7 +64,7 @@ export default function WebSrvcMyp020103Modal({ isOpen, onClose, cert, onSave, o
 
   const handleApply = () => {
     if (!String(certNm).trim()) {
-      alert('자격·수료증 명칭을 입력해주세요.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '자격·수료증 명칭을 입력해주세요.');
       return;
     }
     onSave?.({

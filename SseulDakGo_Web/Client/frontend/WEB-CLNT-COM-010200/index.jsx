@@ -10,7 +10,6 @@ export default function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate,
   const [orderStatus, setOrderStatus] = useState('REQ_APPLY');
   const [page, setPage] = useState(1);
   const [dashboardData, setDashboardData] = useState(null);
-  const [toastMsg, setToastMsg] = useState('');
   const [reqModalOpen, setReqModalOpen] = useState(false);
   const [reqType, setReqType] = useState('REGULAR');
   const [reqAddress, setReqAddress] = useState('경기 고양시 덕양구 화정동');
@@ -35,7 +34,7 @@ export default function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate,
       const res = await fetch(`/api/clnt/com/010200?${qs.toString()}`);
       const json = await res.json();
       if (!res.ok || !json?.success) {
-        showToast(json?.message || '조회 중 오류가 발생했습니다.');
+        window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', json?.message || '조회 중 오류가 발생했습니다.');
         return;
       }
       setDashboardData(json.data);
@@ -43,7 +42,7 @@ export default function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate,
         setReqAddress(json.data.clientProfile.defaultAddress);
       }
     } catch {
-      showToast('대시보드 데이터를 불러오는 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '대시보드 데이터를 불러오는 중 오류가 발생했습니다.');
     }
   }, [userInfo?.USER_NO, page, dateFrom, dateTo, orderStatus, showToast]);
 
@@ -86,7 +85,7 @@ export default function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate,
     const t = fmt(toD);
     setDateFrom(f);
     setDateTo(t);
-    showToast(`조회기간이 최근 ${days === 30 ? '1개월' : days === 90 ? '3개월' : days === 180 ? '6개월' : '1년'}으로 설정되었습니다.`);
+    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `조회기간이 최근 ${days === 30 ? '1개월' : days === 90 ? '3개월' : days === 180 ? '6개월' : '1년'}으로 설정되었습니다.`);
   };
 
   const handleResetFilter = () => {
@@ -100,7 +99,7 @@ export default function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate,
     setOrderStatus('REQ_APPLY');
     setPage(1);
     fetchDashboard(1, f, t, 'REQ_APPLY');
-    showToast('검색 필터 조건이 초기화되었습니다.');
+    window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '검색 필터 조건이 초기화되었습니다.');
   };
 
   const handleApplyFilter = () => {
@@ -128,12 +127,12 @@ export default function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate,
               청소 용역 발주
               <span className="text-[10px] bg-sky-100 text-sky-700 font-bold px-1.5 py-0.5 rounded">지정가</span>
             </button>
-            <button type="button" onClick={() => showToast('내 청소 발주 관리 (WEB-CLNT-ORD-010000) 화면으로 이동합니다.')} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
+            <button type="button" onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '내 청소 발주 관리 (WEB-CLNT-ORD-010000) 화면으로 이동합니다.')} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
               <span className="material-symbols-outlined text-[18px]">assignment</span>
               청소 발주
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
             </button>
-            <button type="button" onClick={() => showToast('시공 전·후 사진 검수 (WEB-CLNT-JOB-010000) 화면을 호출합니다.')} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
+            <button type="button" onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '시공 전·후 사진 검수 (WEB-CLNT-JOB-010000) 화면을 호출합니다.')} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
               <span className="material-symbols-outlined text-[18px]">fact_check</span>
               시공 검수
             </button>
@@ -141,14 +140,14 @@ export default function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate,
               <span className="material-symbols-outlined text-[18px]">person</span>
               내 정보
             </button>
-            <button type="button" onClick={() => showToast('고객센터 및 FAQ 센터 이동')} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
+            <button type="button" onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '고객센터 및 FAQ 센터 이동')} className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-sky-600 hover:bg-slate-100 transition-all flex items-center gap-1.5 cursor-pointer">
               <span className="material-symbols-outlined text-[18px]">support_agent</span>
               고객센터
             </button>
           </nav>
         </div>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => showToast(`알림 센터 (WEB-CLNT-COM-010100): 읽지 않은 ${profile.unreadNotiCnt}건의 알림이 있습니다.`)} className="relative p-2 text-slate-500 hover:text-sky-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer" title="알림 센터 (WEB-CLNT-COM-010100)">
+          <button type="button" onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `알림 센터 (WEB-CLNT-COM-010100): 읽지 않은 ${profile.unreadNotiCnt}건의 알림이 있습니다.`)} className="relative p-2 text-slate-500 hover:text-sky-600 hover:bg-slate-100 rounded-xl transition-all cursor-pointer" title="알림 센터 (WEB-CLNT-COM-010100)">
             <span className="material-symbols-outlined text-[24px]">notifications</span>
             {profile.unreadNotiCnt > 0 && (
               <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white">
@@ -168,7 +167,7 @@ export default function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate,
               </div>
               <span className="text-[10px] text-slate-400">{profile.roleLabel}</span>
             </div>
-            <button type="button" onClick={() => (onLogout ? onLogout() : showToast('로그아웃 되었습니다.'))} className="text-xs font-medium text-slate-400 hover:text-rose-600 px-2 py-1.5 rounded-lg hover:bg-rose-50 transition-all cursor-pointer">
+            <button type="button" onClick={() => (onLogout ? onLogout() : window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '로그아웃 되었습니다.'))} className="text-xs font-medium text-slate-400 hover:text-rose-600 px-2 py-1.5 rounded-lg hover:bg-rose-50 transition-all cursor-pointer">
               로그아웃
             </button>
           </div>
@@ -219,7 +218,7 @@ export default function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate,
                   총 {pagination.totalItems}건 (페이지 {pagination.currentPage}/{pagination.totalPages})
                 </span>
               </div>
-              <button type="button" onClick={() => showToast('전체 발주 목록 (WEB-CLNT-ORD-010000) 이동')} className="text-xs sm:text-sm font-semibold text-sky-600 hover:text-sky-800 flex items-center gap-1 group cursor-pointer">
+              <button type="button" onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '전체 발주 목록 (WEB-CLNT-ORD-010000) 이동')} className="text-xs sm:text-sm font-semibold text-sky-600 hover:text-sky-800 flex items-center gap-1 group cursor-pointer">
                 전체 발주 목록 보기
                 <span className="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
                 <span className="text-[10px] text-slate-400 font-mono">(WEB-CLNT-ORD-010000)</span>
@@ -310,7 +309,7 @@ export default function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate,
                         )}
                       </div>
                     )}
-                    <button type="button" onClick={() => showToast(`[${ord.orderNo}] ${ord.ctaAction?.label || '상세 조회'} (${ord.ctaAction?.targetScreenId || 'WEB-CLNT-ORD-010100'})`)} className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+                    <button type="button" onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[${ord.orderNo}] ${ord.ctaAction?.label || '상세 조회'} (${ord.ctaAction?.targetScreenId || 'WEB-CLNT-ORD-010100'})`)} className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-[#0284C7] hover:bg-[#0369A1] text-white shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer">
                       <span>{ord.ctaAction?.label || '발주 상세 조회'}</span>
                     </button>
                   </div>
@@ -354,13 +353,6 @@ export default function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate,
           <span className="hidden lg:inline text-slate-400">· 대표번호 1588-7824 (평일 09:00~18:00)</span>
         </div>
       </footer>
-
-      {toastMsg && (
-        <div className="fixed bottom-16 right-6 z-50 bg-slate-900/90 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2">
-          <span className="material-symbols-outlined text-[18px] text-sky-400">info</span>
-          <span>{toastMsg}</span>
-        </div>
-      )}
     </div>
   );
 }

@@ -101,7 +101,7 @@ export default function WebSrvcJob020000({
               </a>
               <a
                 className="px-3.5 py-1.5 rounded-full font-medium text-slate-700 hover:text-slate-900 hover:bg-white transition-all cursor-pointer"
-                onClick={() => alert('시공 완료 건에 대한 고객 만족도 및 후기 답글 작성 화면으로 이동합니다.')}
+                onClick={() => window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '시공 완료 건에 대한 고객 만족도 및 후기 답글 작성 화면으로 이동합니다.')}
               >
                 이용후기 답글 쓰기
               </a>
@@ -113,7 +113,7 @@ export default function WebSrvcJob020000({
               </a>
               <a
                 className="px-3.5 py-1.5 rounded-full font-medium text-slate-700 hover:text-slate-900 hover:bg-white transition-all cursor-pointer"
-                onClick={() => alert('쓸고닦고 고객만족센터: 1588-7824')}
+                onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '쓸고닦고 고객만족센터: 1588-7824')}
               >
                 고객센터
               </a>
@@ -325,7 +325,7 @@ export default function WebSrvcJob020000({
               </div>
 
               <div
-                onClick={() => alert(`발주고객님(${jobData.clientName} 님)과의 1:1 안심 채팅창을 연결합니다.`)}
+                onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `발주고객님(${jobData.clientName} 님)과의 1:1 안심 채팅창을 연결합니다.`)}
                 className="p-4 rounded-xl border border-slate-200 hover:border-[#003d9b] bg-white transition-all cursor-pointer flex items-center justify-between group"
               >
                 <div className="flex items-center gap-3">
@@ -373,7 +373,7 @@ export default function WebSrvcJob020000({
             progressStep: 4,
             progressRate: 100
           }));
-          alert('현장 시공 완료 등록이 반영되었습니다.');
+          window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '현장 시공 완료 등록이 반영되었습니다.');
         }}
       />
     </div>

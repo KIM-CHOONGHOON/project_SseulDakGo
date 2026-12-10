@@ -150,7 +150,7 @@ export default function WebClntOrd010000({
       onNavigate(targetUrl);
     } else if (typeof window !== 'undefined') {
       window.location.hash = `#${targetUrl}`;
-      alert(`[WEB-CLNT-ORD-010100 상세 이동]\n발주번호 ${orderNo}의 파트너 청약서 비교 화면으로 이동합니다.`);
+      window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[WEB-CLNT-ORD-010100 상세 이동]\n발주번호 ${orderNo}의 파트너 청약서 비교 화면으로 이동합니다.`);
     }
   };
 
@@ -275,7 +275,7 @@ export default function WebClntOrd010000({
               </button>
               <button
                 className="hidden sm:inline-flex items-center px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-error-container hover:text-on-error-container font-label-sm text-label-sm transition-colors cursor-pointer"
-                onClick={onLogout || (() => alert('로그아웃되었습니다.'))}
+                onClick={onLogout || (() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '로그아웃되었습니다.'))}
                 type="button"
               >
                 로그아웃
@@ -687,7 +687,7 @@ export default function WebClntOrd010000({
                             <div className="flex items-center gap-2">
                               <button
                                 className="px-3 py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm font-medium hover:bg-surface-container-high transition-colors flex items-center gap-1 cursor-pointer"
-                                onClick={() => alert(`[안심번호 통화] ${order.contractMaster.safePhone}로 연결합니다.`)}
+                                onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[안심번호 통화] ${order.contractMaster.safePhone}로 연결합니다.`)}
                                 type="button"
                               >
                                 <span className="material-symbols-outlined text-[16px]">call</span>
@@ -850,7 +850,7 @@ export default function WebClntOrd010000({
                             {isConfirmed && (
                               <button
                                 className="h-[42px] px-5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold flex items-center gap-1.5 shadow-sm hover:shadow-md hover:bg-primary-container active:scale-[0.98] transition-all cursor-pointer"
-                                onClick={() => alert(`[계약서 확인] 발주번호 ${order.orderNo}의 표준 직불 전자계약서를 확인합니다.`)}
+                                onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[계약서 확인] 발주번호 ${order.orderNo}의 표준 직불 전자계약서를 확인합니다.`)}
                                 type="button"
                               >
                                 <span className="material-symbols-outlined text-[18px]">description</span>
@@ -860,7 +860,7 @@ export default function WebClntOrd010000({
                             {isCompleted && (
                               <button
                                 className="h-[42px] px-5 rounded-lg bg-surface-container-lowest text-primary font-label-md text-label-md font-semibold flex items-center gap-1.5 shadow-sm hover:shadow-md hover:bg-surface-container transition-all cursor-pointer border border-slate-200/80"
-                                onClick={() => alert(`[보고서 다운로드] 발주번호 ${order.orderNo}의 시공 사진 보고서 PDF 다운로드를 시작합니다.`)}
+                                onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `[보고서 다운로드] 발주번호 ${order.orderNo}의 시공 사진 보고서 PDF 다운로드를 시작합니다.`)}
                                 type="button"
                               >
                                 <span className="material-symbols-outlined text-[18px]">download</span>
@@ -905,14 +905,14 @@ export default function WebClntOrd010000({
                 <div className="flex items-center gap-space-sm shrink-0">
                   <button
                     className="px-4 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container transition-colors shadow-xs border border-slate-200/80 cursor-pointer"
-                    onClick={() => alert('쓸고닦고 3대 안심 보증 규정 전문이 확인되었습니다.')}
+                    onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '쓸고닦고 3대 안심 보증 규정 전문이 확인되었습니다.')}
                     type="button"
                   >
                     보증 규정 확인
                   </button>
                   <button
                     className="px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary-container transition-colors shadow-xs cursor-pointer"
-                    onClick={() => alert('고객센터 (02-429-5459) 상담 연결이 준비 중입니다.')}
+                    onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', '고객센터 (02-429-5459) 상담 연결이 준비 중입니다.')}
                     type="button"
                   >
                     고객센터 상담문의

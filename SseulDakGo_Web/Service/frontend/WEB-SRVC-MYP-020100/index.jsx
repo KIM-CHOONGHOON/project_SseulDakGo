@@ -24,7 +24,6 @@ export default function WebSrvcMyp020100({ userInfo, onBack }) {
   const pageSize = 5;
   const totalCertPages = Math.max(1, Math.ceil(certs.length / pageSize));
   const pagedCerts = certs.slice((certPage - 1) * pageSize, certPage * pageSize);
-  const [toastMsg, setToastMsg] = useState('');
 
   useEffect(() => {
     const uNo = userInfo?.USER_NO || userInfo?.userNo || 'S20261100002';
@@ -63,11 +62,6 @@ export default function WebSrvcMyp020100({ userInfo, onBack }) {
       })
       .catch(() => { });
   }, [userInfo]);
-
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 2500);
-  };
 
   return (
     <main className="w-full pt-[72px] bg-[#f7f9fb] text-slate-800 flex-1 overflow-y-auto overflow-x-hidden">
@@ -220,7 +214,7 @@ export default function WebSrvcMyp020100({ userInfo, onBack }) {
                 <input type="text" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="예: 방역소독, 가전관리" className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800" />
               </div>
               <div className="flex items-end">
-                <button type="button" onClick={() => showToast('표준 자격 항목 검색을 완료했습니다.')} className="w-full bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-lg px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                <button type="button" onClick={() => window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '표준 자격 항목 검색을 완료했습니다.')} className="w-full bg-[#0d9488] hover:bg-[#0f766e] text-white rounded-lg px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
                   <span className="material-symbols-outlined text-base">search</span>
                   항목 검색
                 </button>
@@ -257,7 +251,7 @@ export default function WebSrvcMyp020100({ userInfo, onBack }) {
                       </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <button type="button" onClick={() => showToast(`${c.name} 증빙 사진을 확인합니다.`)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+                      <button type="button" onClick={() => window.__openCommonMsgModal?.('MSG_INF_COM_00001', 'INF', `${c.name} 증빙 사진을 확인합니다.`)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
                         <span className="material-symbols-outlined text-sm text-slate-500">image</span>자격증사진
                       </button>
                       <button type="button" onClick={() => setCerts((prev) => prev.filter((x) => x.id !== c.id))} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer">
@@ -313,9 +307,9 @@ export default function WebSrvcMyp020100({ userInfo, onBack }) {
                         }),
                       });
                       const json = await res.json();
-                      showToast(json?.message || '사업자 및 자격·수료 정보가 저장되었습니다.');
+                      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', json?.message || '사업자 및 자격·수료 정보가 저장되었습니다.');
                     } catch {
-                      showToast('저장 요청 중 오류가 발생했습니다.');
+                      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '저장 요청 중 오류가 발생했습니다.');
                     }
                   }}
                   className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
@@ -328,13 +322,6 @@ export default function WebSrvcMyp020100({ userInfo, onBack }) {
           </section>
       </div>
 
-      {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 text-xs font-medium">
-          <span className="material-symbols-outlined text-emerald-400 text-base">check_circle</span>
-          <span>{toastMsg}</span>
-        </div>
-      )}
-
       <WebSrvcMyp020101
         isOpen={isOcrModalOpen}
         userInfo={userInfo}
@@ -343,7 +330,7 @@ export default function WebSrvcMyp020100({ userInfo, onBack }) {
           if (data?.bizName) setBizName(data.bizName);
           if (data?.ceoName) setCeoName(data.ceoName);
           if (data?.bizNo) setBizNo(data.bizNo);
-          showToast('OCR 추출 정보가 사업자등록 폼에 반영되었습니다.');
+          window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', 'OCR 추출 정보가 사업자등록 폼에 반영되었습니다.');
         }}
       />
 

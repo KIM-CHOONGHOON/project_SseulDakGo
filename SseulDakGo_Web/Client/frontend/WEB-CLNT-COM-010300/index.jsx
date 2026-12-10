@@ -115,10 +115,15 @@ export default function WebClntCom010300Modal({
         </div>
 
         {/* Modal Body: 세로 방향 1줄 아래에 MSG_TEXT 출력 */}
-        <div className="px-6 py-5">
+        <div className="px-6 py-5 space-y-2.5">
           <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
             {data.msgText}
           </p>
+          {msgText && msgText.trim() !== (data.msgText || '').trim() && (
+            <p className="text-xs text-slate-600 bg-slate-100 rounded-lg px-3.5 py-2.5 border border-slate-200 leading-relaxed whitespace-pre-line">
+              {msgText}
+            </p>
+          )}
         </div>
 
         {/* Modal Footer */}

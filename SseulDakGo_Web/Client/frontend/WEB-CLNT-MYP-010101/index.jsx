@@ -1,29 +1,28 @@
 import React, { useState, useEffect } from 'react';
 
 export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpenWithdraw }) {
-  const [memberType, setMemberType] = useState('sole');
-  const [userName, setUserName] = useState('김충훈');
-  const [userPhone, setUserPhone] = useState('010-8942-9114');
-  const [userEmail, setUserEmail] = useState('ch.kim@sseuldakgo.com');
+  const [memberType, setMemberType] = useState('personal');
+  const [userName, setUserName] = useState('');
+  const [userPhone, setUserPhone] = useState('');
+  const [origUserPhone, setOrigUserPhone] = useState('');
+  const [smsCode, setSmsCode] = useState('');
+  const [smsSent, setSmsSent] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(true);
+  const [isPhoneAuthModalOpen, setIsPhoneAuthModalOpen] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
 
-  const [bizFileName, setBizFileName] = useState('사업자등록증_공간다원스테이.pdf');
-  const [bizName, setBizName] = useState('(주)공간다원 스테이');
-  const [bizCeo, setBizCeo] = useState('김충훈');
-  const [bizNum, setBizNum] = useState('120-88-29401');
-  const [bizDate, setBizDate] = useState('2022-03-15');
-  const [bizVerifyStatus, setBizVerifyStatus] = useState('VERIFIED');
+  const [bizFileName, setBizFileName] = useState('');
+  const [bizName, setBizName] = useState('');
+  const [bizCeo, setBizCeo] = useState('');
+  const [bizNum, setBizNum] = useState('');
+  const [bizDate, setBizDate] = useState('');
+  const [bizVerifyStatus, setBizVerifyStatus] = useState('UNVERIFIED');
 
   const [pwCurrent, setPwCurrent] = useState('');
   const [pwNew, setPwNew] = useState('');
   const [pwConfirm, setPwConfirm] = useState('');
-  const [toastMsg, setToastMsg] = useState('');
   const [saving, setSaving] = useState(false);
-
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 2800);
-  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -33,10 +32,15 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
       .then((json) => {
         if (json?.success && json.data) {
           const d = json.data;
-          setMemberType(d.memberType || 'sole');
-          setUserName(d.userName || userInfo?.USER_NM || '김충훈');
-          setUserPhone(d.userPhone || userInfo?.USER_TEL || '010-8942-9114');
-          setUserEmail(d.userEmail || userInfo?.USER_EMAIL || 'ch.kim@sseuldakgo.com');
+          setMemberType(d.memberType || 'personal');
+          setUserName(d.userName || userInfo?.USER_NM || '');
+          const loadedPhone = d.userPhone || userInfo?.USER_TEL || '';
+          setUserPhone(loadedPhone);
+          setOrigUserPhone(loadedPhone);
+          setPhoneVerified(true);
+          setSmsSent(false);
+          setSmsCode('');
+          setUserEmail(d.userEmail || userInfo?.USER_EMAIL || '');
           setLogoUrl(d.logoUrl || '');
           setBizFileName(d.bizFileName || '');
           setBizName(d.bizName || '');
@@ -61,19 +65,71 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
       });
       const json = await res.json();
       if (!res.ok || !json?.success) {
-        showToast(json?.message || '비밀번호 변경에 실패했습니다.');
+        window.__openCommonMsgModal?.(json?.msgCd || 'MSG_ERR_COM_00001', json?.msgTypeCd || 'ERR', json?.message || '비밀번호 변경에 실패했습니다.');
         return;
       }
       setPwCurrent('');
       setPwNew('');
       setPwConfirm('');
-      showToast(json.message || '비밀번호가 변경되었습니다.');
+      window.__openCommonMsgModal?.(json?.msgCd || 'MSG_SUC_COM_00002', json?.msgTypeCd || 'SUC', json?.message || '비밀번호가 변경되었습니다.');
     } catch {
-      showToast('비밀번호 변경 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '비밀번호 변경 중 오류가 발생했습니다.');
+    }
+  };
+
+  const formatPhone = (val) => {
+    const d = String(val || '').replace(/\D/g, '').slice(0, 11);
+    if (d.length <= 3) return d;
+    if (d.length <= 7) return `${d.slice(0, 3)}-${d.slice(3)}`;
+    return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+  };
+
+  const isPhoneChanged = Boolean(userPhone.trim()) && userPhone.trim() !== origUserPhone.trim();
+  const isValidPhoneFormat = /^\d{3}-\d{4}-\d{4}$/.test(userPhone.trim());
+
+  const handleSendSms = async () => {
+    try {
+      const res = await fetch('/api/clnt/myp/010101', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sendSms', phone: userPhone }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.success) {
+        setSmsSent(true);
+        window.__openCommonMsgModal?.(json?.msgCd || 'MSG_SUC_COM_00002', json?.msgTypeCd || 'SUC', json?.message || '인증번호가 발송되었습니다.');
+      } else {
+        window.__openCommonMsgModal?.(json?.msgCd || 'MSG_ERR_COM_00001', json?.msgTypeCd || 'ERR', json?.message || '인증번호 발송에 실패했습니다.');
+      }
+    } catch {
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '인증번호 발송 중 오류가 발생했습니다.');
+    }
+  };
+
+  const handleVerifySms = async () => {
+    try {
+      const res = await fetch('/api/clnt/myp/010101', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verifySms', phone: userPhone, code: smsCode }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.verified) {
+        setPhoneVerified(true);
+        window.__openCommonMsgModal?.(json?.msgCd || 'MSG_SUC_COM_00002', json?.msgTypeCd || 'SUC', json?.message || '휴대폰 인증이 완료되었습니다.');
+      } else {
+        window.__openCommonMsgModal?.(json?.msgCd || 'MSG_ERR_COM_00001', json?.msgTypeCd || 'ERR', json?.message || '인증번호 확인에 실패했습니다.');
+      }
+    } catch {
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '인증번호 확인 중 오류가 발생했습니다.');
     }
   };
 
   const handleSaveAll = async () => {
+    if (isPhoneChanged && !phoneVerified) {
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00001', 'ERR', '변경된 휴대폰 번호 인증을 완료해 주세요.');
+      return;
+    }
     setSaving(true);
     const uNo = userInfo?.USER_NO || userInfo?.userNo || 'C20261100001';
     try {
@@ -97,12 +153,13 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
       });
       const json = await res.json();
       if (res.ok && json?.success) {
-        showToast('[WEB-CLNT-MYP-010101] 내 정보가 성공적으로 저장되었습니다.');
+        window.__openCommonMsgModal?.(json?.msgCd || 'MSG_SUC_COM_00002', json?.msgTypeCd || 'SUC', json?.message || '정상적으로 수정되었습니다.');
+        onClose?.();
       } else {
-        showToast(json?.message || '저장에 실패했습니다.');
+        window.__openCommonMsgModal?.(json?.msgCd || 'MSG_ERR_COM_00002', json?.msgTypeCd || 'ERR', json?.message || '저장에 실패했습니다.');
       }
     } catch {
-      showToast('저장 중 오류가 발생했습니다.');
+      window.__openCommonMsgModal?.('MSG_ERR_COM_00002', 'ERR', '저장 중 오류가 발생했습니다.');
     } finally {
       setSaving(false);
     }
@@ -209,12 +266,33 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
                     <span className="material-symbols-outlined text-[13px]">verified</span>인증완료
                   </span>
                 </div>
-                <input
-                  type="tel"
-                  value={userPhone}
-                  onChange={(e) => setUserPhone(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#0052cc]"
-                />
+                <div className="flex items-center gap-2">
+                  <input
+                    type="tel"
+                    maxLength={13}
+                    value={userPhone}
+                    onChange={(e) => {
+                      const nextVal = formatPhone(e.target.value);
+                      setUserPhone(nextVal);
+                      if (nextVal.trim() === origUserPhone.trim()) {
+                        setPhoneVerified(true);
+                      } else {
+                        setPhoneVerified(false);
+                      }
+                    }}
+                    placeholder="010-0000-0000"
+                    className="w-full h-11 px-3.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#0052cc]"
+                  />
+                  {isPhoneChanged && isValidPhoneFormat && (
+                    <button
+                      type="button"
+                      onClick={() => setIsPhoneAuthModalOpen(true)}
+                      className="px-3.5 h-11 rounded-lg bg-[#003d9b] border-2 border-[#003d9b] text-white text-[12px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      본인인증 진행
+                    </button>
+                  )}
+                </div>
               </div>
               <div>
                 <label className="block text-[13px] font-semibold text-slate-900 mb-1.5">이메일</label>
@@ -271,6 +349,7 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
           </section>
 
           {/* Section 3: 사업자등록증 업로드 및 진위확인 */}
+          {memberType !== 'personal' && (
           <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -392,7 +471,7 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
                     type="button"
                     onClick={() => {
                       setBizVerifyStatus('VERIFIED');
-                      showToast('국세청 사업자등록 진위확인이 완료되었습니다.');
+                      window.__openCommonMsgModal?.('MSG_SUC_COM_00002', 'SUC', '국세청 사업자등록 진위확인이 완료되었습니다.');
                     }}
                     className="inline-flex items-center gap-1.5 px-4 h-10 rounded-lg bg-[#0052cc] hover:bg-[#003d9b] text-white text-[13px] font-semibold cursor-pointer"
                   >
@@ -402,6 +481,7 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
               </>
             )}
           </section>
+          )}
 
           {/* Section 5: 비밀번호 변경 */}
           <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
@@ -454,13 +534,18 @@ export default function WebClntMyp010101Modal({ isOpen, onClose, userInfo, onOpe
           </section>
         </main>
 
+        <WebClntCom010400Modal
+          isOpen={isPhoneAuthModalOpen}
+          onClose={() => setIsPhoneAuthModalOpen(false)}
+          initialPhone={userPhone}
+          userNo={userInfo?.USER_NO || userInfo?.userNo || ''}
+          onVerified={({ phone }) => {
+            if (phone) setUserPhone(phone);
+            setPhoneVerified(true);
+          }}
+        />
         {/* Sticky Footer */}
         <footer className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200 px-6 sm:px-8 py-4 flex items-center justify-between gap-4 shrink-0 relative">
-          {toastMsg && (
-            <div className="absolute -top-12 right-8 bg-slate-900 text-white px-4 py-2 rounded-xl shadow-lg text-xs font-bold">
-              {toastMsg}
-            </div>
-          )}
           <button
             type="button"
             onClick={() => {
