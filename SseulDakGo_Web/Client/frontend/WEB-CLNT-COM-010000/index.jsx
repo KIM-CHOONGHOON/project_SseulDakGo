@@ -15,6 +15,7 @@ import WebAdmnSys020000 from '../../../Admin/frontend/WEB-ADMN-SYS-020000/index.
 import WebClntCom010300Modal from '../WEB-CLNT-COM-010300/index.jsx';
 import WebClntCom010400Modal from '../WEB-CLNT-COM-010400/index.jsx';
 import WebClntMyp010102Modal from '../WEB-CLNT-MYP-010102/index.jsx';
+import WebClntReq010100Modal from '../WEB-CLNT-REQ-010100/index.jsx';
 
 /**
  * ============================================================================
@@ -838,7 +839,7 @@ function compressImageToDataUrl(file, maxWidth = 1024, quality = 0.75) {
   });
 }
 
-export default function WebClntReq010100Modal({
+export default function WebClntReq010100ModalLegacy({
   isOpen = false,
   initialTab = 'REGULAR',
   onClose,
@@ -8527,13 +8528,22 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                   <span className="font-label-sm text-label-sm text-on-surface-variant font-medium">실시간 운영 모드</span>
                 </div>
                 <h1 className="font-headline-lg text-headline-lg text-on-surface font-extrabold tracking-tight leading-tight">
-                  <span className="block text-[36px]"><span className="text-blue-800">{partnerCompNm || partnerName}</span> 파트너님,</span>
-                  <span className="block text-[36px]">환영합니다</span>
+                  <span className="block text-[32px] sm:text-[36px]">
+                    <span className="text-blue-800">{partnerCompNm || partnerName}</span> 파트너님,
+                  </span>
+                  <span className="block text-[32px] sm:text-[36px]">환영합니다</span>
                 </h1>
+                <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                  고객님이 직접 정한 요금 그대로! 선착순 단독 청소 청약하시고 실시간 진행 현황을 확인하세요.
+                  <br />
+                  청소 검증 및 청소 요금 정산은 이용자와 시공사의 책임하에 진행합니다.
+                  <br />
+                  <span className="text-base text-slate-900 font-bold">쓸고딱고 플랫폼 운영사는 청소/결과등록/결과검증/요금 정산은 책임 없습니다.</span>
+                </p>
               </div>
             </div>
 
-            <div className="flex flex-col gap-2.5 flex-1 lg:max-w-xl -mt-2">
+            <div className="flex flex-col gap-2.5 flex-1 lg:max-w-xl -mt-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center justify-center gap-1 w-36 px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm font-semibold shrink-0">
                   <span className="material-symbols-outlined text-[14px] text-primary">cleaning_services</span>청소 전문 분야
@@ -8580,6 +8590,12 @@ function WebSrvcCom010000({ userInfo, onNavigate, onPartnerProfileLoaded }) {
                 )}
               </div>
             </div>
+
+            <img
+              src="/storage/sseuldakgo/logo/청소기_쓸고딱고.jpg"
+              alt="쓸고닦고"
+              className="h-24 sm:h-28 w-auto object-contain rounded-xl shrink-0"
+            />
           </div>
         </section>
 
@@ -10225,7 +10241,11 @@ function WebClntCom010200({ userInfo, onOpenReqModal, onNavigate, onLogout, onUs
                     {profile.userNm} 고객님, 환영합니다!
                   </h1>
                   <p className="text-sm text-slate-600 mt-1.5 max-w-4xl leading-relaxed">
-                    고객님이 직접 정한 요금 그대로! 흥정·역경매 없는 1:1 단독 선착순 매칭으로 정기청소·입주이사청소·계절가전 분해케어를 간편하게 발주하고 실시간 진행 현황을 확인하세요.
+                    고객님이 직접 정한 요금 그대로! 시공사와 1:1 단독 선착순 매칭으로 청소 발주하고 실시간 진행 현황을 확인하세요.
+                    <br />
+                    청소 검증 및 청소 요금 정산은 이용자와 시공사의 책임하에 진행합니다.
+                    <br />
+                    <span className="text-base text-slate-900 font-bold">쓸고딱고 플랫폼 운영사는 청소/결과검증/요금 정산은 책임 없습니다.</span>
                   </p>
                 </div>
               </div>

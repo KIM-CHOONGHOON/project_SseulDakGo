@@ -1,39 +1,17 @@
+# WEB-CLNT-REQ-010100 — 청소 서비스 신청 및 발주서 작성 모달
 
+## 1. 프로그램 기본 정보
+- **화면 ID**: `WEB-CLNT-REQ-010100` (모달) / 대칭 APP ID: `APP-CLNT-REQ-010100`
+- **프론트엔드**: `SseulDakGo_Web/Client/frontend/WEB-CLNT-REQ-010100/index.jsx` (`WebClntReq010100Modal`)
+- **호출 연결**: `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx` 및 `scripts/build-preview.js`에서 독립 모달 `WEB-CLNT-REQ-010100/index.jsx` 직접 import·번들링 연결 완료
+- **백엔드 API**: `SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010100/route.js` (`POST /api/clnt/req/010100`)
 
-## 수정 이력 (2026-12-01) - 정기청소 희망 작업 시간대(WORK_TIME_SLOT) 추가
-- **내용:** `WEB-CLNT-REQ-010100` 정기청소(`REGULAR`) 탭에 희망 작업 시간대(`오전` / `오후` / `협의`) 선택 UI를 추가하고, `TB_ORDER_DTL.WORK_TIME_SLOT`에 저장되도록 연동.
-- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`, `SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010100/route.js`
+## 2. 사전 검증 및 공통 안내 모달 연동 흐름 (모달 오픈 시)
+1. **회원 기본 정보(`내 정보`) 검증**: `GET /api/clnt/myp/010101` 조회 후 `USER_NM`, `USER_TEL`, `USER_EMAIL` 미등록 시 `MSG_INF_MYP_00003` (`"회원님의 기본 정보를 등록하세요!"`) 공통 모달 출력.
+2. **청소 대상 건물(`TB_CLIENT_BUILDING`) 검증**: `GET /api/clnt/myp/010102` 조회 후 **등록 건물 0건 시 오류(`ERR`)로 판정**하여 `MSG_INF_MYP_00004` (`ERR`, `"청소 대상 건물을 등록하세요!"`) 공통 모달 출력 (1건 이상일 때만 정상 처리 및 자동 바인딩).
 
-
-## 수정 이력 (2026-12-01) - 정기청소 시간대 순서 및 기본값 FLEXIBLE 변경
-- **내용:** 정기청소 탭 `"희망 작업 시간대 *"` 버튼 순서를 `협의(FLEXIBLE)` / `오전(MORNING)` / `오후(AFTERNOON)`으로 변경하고, 기본값을 `'FLEXIBLE'`로 설정.
-- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`, `SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010100/route.js`
-
-
-## 수정 이력 (2026-12-01) - "협의" 라벨 → "시공사 직접 입력" 변경
-- **내용:** `WEB-CLNT-REQ-010100` 정기청소 "희망 작업 시간대 *" 버튼 중 `FLEXIBLE` 라벨을 `"협의"`에서 `"시공사 직접 입력"`으로 변경.
-- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
-
-
-## 수정 이력 (2026-12-01) - 비회원 임시저장 후 OPEN_LOGIN_MODAL 로그인 모달 연동
-- **내용:** `WebClntCom010000`에 `window.addEventListener('OPEN_LOGIN_MODAL', () => setIsLoginModalOpen(true))`를 등록하여 비회원이 `WEB-CLNT-REQ-010100` 안내 모달 확인 시 로그인 모달이 정상 열리도록 수정.
-- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
-
-
-## 수정 이력 (2026-12-01) - 로그인/회원가입 완료 후 임시저장 발주서 자동 재오픈
-- **내용:** `onSuccessLogin` 및 `onSuccessRegister` 콜백에서 고객(`userRoleCd === 'C'`)이면서 `SSEULDAKGO_GUEST_TEMP_REQ`가 존재하는 경우 `setIsReqModalOpen(true)`를 호출해 `WEB-CLNT-REQ-010100` 모달이 자동으로 다시 열리도록 수정.
-- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
-
-
-## 수정 이력 (2026-12-02) - 정기청소 계약 기간(3/6/9/12개월 4단계 택 1) 추가
-- **내용:** `WEB-CLNT-REQ-010100` 정기청소 세부 조건에 `[3개월(90일), 6개월(180일), 9개월(270일), 12개월(365일)]` 4단계 선택 UI를 추가(기본값 `90`)하고, 백엔드(`api_WEB_CLNT_REQ_010100/route.js`)에서 허용값 검증 후 `TB_ORDER_DTL.CONTRACT_TERM_DAYS`에 저장하도록 보완.
-- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`, `SseulDakGo_Web/Client/backend/api_WEB_CLNT_REQ_010100/route.js`
-
-
-## 수정 이력 (2026-12-02) - 3개 청소 유형(정기·입주/이사·계절가전) 희망 작업 시간대 UI 통일
-- **내용:**
-  - `입주/이사 청소`(`MOVE_IN`) 탭의 `"희망 작업 시간대"` 입력 UI를 `정기청소`(`REGULAR`)와 동일한 3버튼 선택 방식(`시공사 직접 입력(FLEXIBLE)` / `오전(MORNING)` / `오후(AFTERNOON)`)으로 통일.
-  - `계절 가전 청소`(`APPLIANCE`) 탭의 `"[계절 가전 청소] 시공 현장 주소"` 1줄 위에 동일한 `"희망 작업 시간대"` 3버튼 선택 UI를 추가.
-- **대상 파일:** `SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx`
-
-- **위치 통일 (2026-12-02 추가)**: 3개 탭(`REGULAR`, `MOVE_IN`, `APPLIANCE`) 모두 `"시공 현장 주소"` 1줄 위에 `"희망 작업 시간대 *"` 공통 영역이 노출되도록 통합하고 탭 하단 중복 블록을 제거.
+## 3. UI 및 기능 구조
+- **상단 고정 3탭**: `정기청소` (`REGULAR`), `입주/단기임대 청소` (`MOVE_IN`), `계절 가전 청소` (`APPLIANCE`).
+- **`집 (건물) 조회` 연동**: 등록된 건물 목록에서 선택 시 `bldgNo`, `roadAddress`, `detailAddress` 자동 바인딩.
+- **일정 및 시간 검증**: `희망 청소일` 오늘 기준 최대 6개월 이내 제한, `오전/오후` 시간 `HH(1~12):MM(00/30)` 단위 입력.
+- **저장 및 동의**: `hostAgreeYn` 필수 동의 체크 후 `POST /api/clnt/req/010100` 호출 및 `MSG_SUC_REQ_00001` 출력.

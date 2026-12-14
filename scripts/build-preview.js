@@ -14,6 +14,7 @@ if (!fs.existsSync(tempBuildDir)) {
 try {
   const tscPath = path.join(process.cwd(), 'node_modules', 'typescript', 'bin', 'tsc');
   execSync(`node "${tscPath}" SseulDakGo_Web/Client/frontend/WEB-CLNT-COM-010000/index.jsx --ignoreConfig --jsx react --target es2020 --module es2020 --outDir "${tempBuildDir}" --allowJs`, { stdio: 'inherit' });
+  execSync(`node "${tscPath}" SseulDakGo_Web/Client/frontend/WEB-CLNT-REQ-010100/index.jsx --ignoreConfig --jsx react --target es2020 --module es2020 --outDir "${tempBuildDir}_req010100" --allowJs`, { stdio: 'inherit' });
 } catch (e) {
   console.error('❌ TypeScript build error for WEB-CLNT-COM-010000:', e.message);
 }
@@ -67,6 +68,10 @@ const clntCom010400Path = path.join(tempBuildDir, 'Client', 'frontend', 'WEB-CLN
 if (fs.existsSync(clntCom010400Path)) {
   code += fs.readFileSync(clntCom010400Path, 'utf8') + '\n';
 }
+const clntReq010100Path = path.join(`${tempBuildDir}_req010100`, 'index.js');
+if (fs.existsSync(clntReq010100Path)) {
+  code += fs.readFileSync(clntReq010100Path, 'utf8') + '\n';
+}
 const srvcMyp020102Path = path.join(tempBuildDir, 'Service', 'frontend', 'WEB-SRVC-MYP-020102', 'index.js');
 if (fs.existsSync(srvcMyp020102Path)) {
   code += fs.readFileSync(srvcMyp020102Path, 'utf8') + '\n';
@@ -96,6 +101,7 @@ code += fs.readFileSync(mainJsPath, 'utf8');
 code = code.replace(/import\s+WebClntReq010101Modal\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebClntCom010400Modal\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebClntMyp010102Modal\s+from\s+['"][^'"]+['"];?/g, '');
+code = code.replace(/import\s+WebClntReq010100Modal\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebSrvcMyp010100\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebSrvcQot020200Modal\s+from\s+['"][^'"]+['"];?/g, '');
 code = code.replace(/import\s+WebAdmnSys010100\s+from\s+['"][^'"]+['"];?/g, '');
